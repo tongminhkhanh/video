@@ -61,9 +61,22 @@ jobs:
       - name: Dung video
         env:
           JOB: ${{ inputs.job }}
+          MUSE_URL: ${{ secrets.MUSE_URL }}
+          MUSE_KEY: ${{ secrets.MUSE_KEY }}
+          MUSE_MODEL: ${{ secrets.MUSE_MODEL }}
         run: |
           printf '%s' "$JOB" > job.json
           ~/venv/bin/python engine/lam_video.py job.json out
+
+      - name: Luu anh Muse vao kho
+        if: success()
+        run: |
+          git config user.name "hdvetay-bot"
+          git config user.email "hdvetay-bot@users.noreply.github.com"
+          git add -A engine/assets/kho
+          git diff --cached --quiet && exit 0
+          git commit -m "Kho hinh: luu anh Muse sinh khi dung video"
+          for i in 1 2 3; do git pull --rebase && git push && break; sleep 5; done
 
       - name: Dua video len
         if: always()
