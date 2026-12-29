@@ -20,7 +20,7 @@ KHO = os.path.join(HERE, 'assets', 'kho')
 META_PATH = os.path.join(KHO, '_tu_khoa.json')
 
 STYLE_PROMPT = (
-    'Draw ONE simple, clean, flat 2D hand-drawn marker doodle illustration for a Vietnamese primary school education whiteboard video. '
+    'Draw ONE simple, clean, flat 2D hand-drawn marker doodle illustration for an educational whiteboard explainer video. '
     'Bold clean dark ink outlines, simple flat pastel colors (#2046AA, #D62632, #EE8014, soft grey, natural skin tone). '
     'No shading, no gradients, no shadows. '
     'Pure solid pure-white background (#FFFFFF), centered with generous empty white margins on all sides. '
@@ -42,12 +42,17 @@ def available():
     return bool(url and key)
 
 
-def build_prompt(desc, context=''):
+def build_prompt(desc, context='', style=''):
     desc = (desc or '').strip()
     context = (context or '').strip()
+    style = (style or '').strip()
+    lines = [STYLE_PROMPT]
+    if style:
+        lines.append(f'Theme / art direction (keep white background, no text): {style[:180]}')
+    lines.append(f'Subject: {desc}')
     if context:
-        return f'{STYLE_PROMPT}\n\nSubject: {desc}\nContext (do NOT render any words): {context[:220]}'
-    return f'{STYLE_PROMPT}\n\nSubject: {desc}'
+        lines.append(f'Context (do NOT render any words): {context[:220]}')
+    return '\n\n'.join(lines)
 
 
 def _post_json(url, key, payload, timeout=120):
@@ -130,13 +135,13 @@ def _save_meta(meta):
         json.dump(meta, f, ensure_ascii=False, indent=1)
 
 
-def generate_to_kho(desc, name=None, extra_kws=(), context='', timeout=120):
+def generate_to_kho(desc, name=None, extra_kws=(), context='', style='', timeout=120):
     """Tạo 1 ảnh bằng Muse, tách nền, lưu vào engine/assets/kho/<slug>.png và cập nhật _tu_khoa.json."""
     label = (name or desc or 'muse_img').strip()[:60]
     key = XK.slug(label)
     if key == 'hinh':
         key = 'muse_' + XK.slug(desc or 'img')[:40]
-    prompt = build_prompt(desc or label, context=context)
+    prompt = build_prompt(desc or label, context=context, style=style)
     im = call_muse(prompt, timeout=timeout)
     out = XK.remove_bg(im)
     os.makedirs(KHO, exist_ok=True)
