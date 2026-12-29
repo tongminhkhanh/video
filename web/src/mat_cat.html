@@ -56,7 +56,7 @@
   <section id="app" class="hide">
     <div class="card">
       <h1>Mặt cắt Comic 2D – Đa Chủ Đề (kiểu Tân Hóa 11M view)</h1>
-      <p class="muted">Dùng được cho <b>mọi chủ đề</b> (địa lý, cơ thể người, kỹ thuật, đại dương, bài học Tiểu học): <b>Muse Comic 2D nét mực dày cel-shaded</b> + <b>chủ thể tách nền cử động thật</b> (<code>noi_nuoc</code>, <code>chay_ngang</code>, <code>bom_nhip</code>, <code>bay_luon</code>, <code>roi_xuong</code>) + <b>5 kiểu dải đáy mặt cắt</b> + <b>phụ đề Karaoke 2 màu trắng–vàng</b> và chú thích hộp vàng thanh mảnh. Tắt Muse sẽ tự chuyển sang 6 mô hình vector nhanh.</p>
+      <p class="muted">Dùng được cho <b>mọi chủ đề</b> (địa lý, cơ thể người, kỹ thuật, đại dương, bài học Tiểu học): <b>Muse Comic 2D nét mực dày</b> + <b>nhân vật Comic 2D có khớp &amp; nhép miệng</b> + <b>rối nhân vật Muse biến dạng lưới 2D</b> + <b>vật lý Matter.js</b> + <b>biến hình Flubber &amp; sticker Lottie</b> + <b>nét vẽ tay Rough.js</b> + <b>19 chuyển động &amp; 16 hiệu ứng</b> + <b>thanh chương &amp; số đếm động</b> + <b>phụ đề Karaoke 2 màu trắng–vàng</b>. Tắt Muse sẽ tự chuyển sang 6 mô hình vector nhanh.</p>
     </div>
 
     <div class="card">
@@ -122,12 +122,13 @@
         <button class="btn ghost sm" type="button" onclick="loadSample('ong_nuoc')">Ống chữ S bồn cầu (kỹ thuật)</button>
         <button class="btn ghost sm" type="button" onclick="loadSample('sau_rang')">Sâu răng ăn men (cơ thể)</button>
         <button class="btn ghost sm" type="button" onclick="loadSample('nha_phao')">Nhà phao Tân Hóa (nhà nổi thật)</button>
+        <button class="btn ghost sm" type="button" onclick="loadSample('showcase')">Đủ 5 hiệu ứng mới</button>
       </div>
     </div>
 
     <div class="card">
       <h2>Bước 2. Kịch bản Mặt cắt Comic 2D &amp; xuất video</h2>
-      <p class="muted">Hỗ trợ <code>ĐÁY: dat|bien|co_the|ky_thuat|hoc_duong</code>, <code>TIÊU ĐỀ:</code>, <code>CỠ: toan_canh|can_canh|cat_ngang</code>, <code>MÀU TĐ: do|vang|xanh|trang</code>, <code>MÔ HÌNH: muse</code> + <code>ẢNH:</code> (tiếng Anh Comic 2D nét mực đậm ít rối), <code>CHỦ THỂ: &lt;mô tả nền trắng&gt; | DONG: noi_nuoc|chay_ngang|bom_nhip|bay_luon|roi_xuong</code>, <code>NƯỚC: 0.2 -&gt; 0.7</code>, <code>HIỆU ỨNG:</code>, <code>CHÚ THÍCH: Nhãn @ x,y -&gt; tx,ty</code>, <code>MŨI TÊN:</code> và <code>KỂ:</code>.</p>
+      <p class="muted">Hỗ trợ <code>ĐÁY: dat|bien|co_the|ky_thuat|hoc_duong</code>, <code>TIÊU ĐỀ:</code>, <code>CỠ: toan_canh|can_canh|cat_ngang</code>, <code>MÀU TĐ: do|vang|xanh|trang</code>, <code>MÔ HÌNH: muse</code> + <code>ẢNH:</code>, <code>NHÂN VẬT: nong_dan|hoc_sinh|ky_su|bac_si|dan_thuong | hanh_dong: ... | bieu_cam: ... | vi_tri: trai|giua|phai</code>, <code>NHÂN VẬT MUSE: &lt;mô tả nền trắng&gt; | DONG: vay_tay|di_bo|nhay_mua|chay|giai_thich</code>, <code>VẬT LÝ: hat_roi|tuong_do|bap_benh|con_lac|bong_nay</code>, <code>BIẾN HÌNH: A -&gt; B</code>, <code>STICKER: bong_den|trai_tim|canh_bao|ngoi_sao|tich_xanh|dong_ho @ x,y</code>, <code>SỐ ĐẾM: 0 -&gt; 600 đơn vị</code>, <code>CHUYỂN: cat|mo_dan|truot_ngang|zoom_xuyen</code>, <code>CHỦ THỂ: &lt;mô tả&gt; | DONG: &lt;19 kiểu&gt;</code>, <code>HIỆU ỨNG: &lt;16 kiểu gồm net_tay, hat_chay, bot_khi, lua...&gt;</code>, <code>CHÚ THÍCH: Nhãn @ x,y -&gt; tx,ty | tu: &lt;từ khóa&gt;</code> và <code>KỂ:</code>.</p>
       <textarea id="script" oninput="onScript()" placeholder="TÊN: ...&#10;ĐÁY: ky_thuat&#10;BẢNG MÀU: khoa_hoc&#10;&#10;TIÊU ĐỀ: KHÔNG BỐC MÙI?&#10;CỠ: cat_ngang&#10;MÔ HÌNH: muse&#10;ẢNH: ...&#10;CHỦ THỂ: ... | DONG: noi_nuoc&#10;CHÚ THÍCH: nút nước chặn @ 0.50,0.45 -> 0.50,0.60&#10;KỂ: ..."></textarea>
       <p class="muted" id="stats" style="margin:6px 0 0"></p>
 
@@ -323,7 +324,60 @@ MÀU TĐ: vang
 MÔ HÌNH: muse
 ẢNH: cheerful cute Vietnamese village family in conical hats waving together on a floating wooden porch with two brown chickens, bright calm post-rain sky in top 25%, bold thick dark ink outlines, clean flat cel-shaded 2D comic style, no text, no watermark
 HIỆU ỨNG: nang, khoi
-KỂ: Nước lên nhà lên, nước rút nhà xuống! Mùa lũ quê mình chống kiểu gì, kể tôi nghe với!`
+KỂ: Nước lên nhà lên, nước rút nhà xuống! Mùa lũ quê mình chống kiểu gì, kể tôi nghe với!`,
+  showcase: `TÊN: Demo đủ 5 nâng cấp hoạt hình Mặt cắt 2D
+ĐÁY: ky_thuat
+BẢNG MÀU: khoa_hoc
+
+TIÊU ĐỀ: KỸ SƯ GIẢI THÍCH!
+CỠ: toan_canh
+MÀU TĐ: vang
+MÔ HÌNH: nha_phao | thung: co | cot: co | nguoi: khong
+NHÂN VẬT: ky_su | hanh_dong: chi_tay | bieu_cam: giai_thich | vi_tri: trai
+HIỆU ỨNG: net_tay
+CHÚ THÍCH: thùng phuy nổi @ 0.62,0.40 -> 0.62,0.62 | tu: nổi
+KỂ: Kỹ sư này đang tự nhép miệng và chỉ tay vào thùng phuy giúp cả ngôi nhà nổi lên mặt nước!
+
+TIÊU ĐỀ: VẬT LÝ & SỐ ĐẾM!
+CỠ: cat_ngang
+MÀU TĐ: do
+CHUYỂN: truot_ngang
+MÔ HÌNH: hang_dong
+VẬT LÝ: hat_roi
+SỐ ĐẾM: 0 -> 600 nhà phao
+HIỆU ỨNG: vong_lan
+KỂ: Từng hạt va chạm rơi theo trọng lực thật trong khi bộ đếm tăng vọt lên sáu trăm ngôi nhà!
+
+TIÊU ĐỀ: MƯA TỪ ĐÂU RA?
+CỠ: can_canh
+MÀU TĐ: xanh
+CHUYỂN: mo_dan
+MÔ HÌNH: to_moi
+BIẾN HÌNH: giot_nuoc -> may @ 0.34,0.44 | mau: xanh
+STICKER: bong_den @ 0.78,0.34
+MŨI TÊN: 0.24,0.52 -> 0.74,0.40 | vang
+HIỆU ỨNG: hat_chay
+KỂ: Một giọt nước biến hình mượt mà thành đám mây kèm bóng đèn bật sáng đúng lúc!
+
+TIÊU ĐỀ: RỐI MUSE CỬ ĐỘNG!
+CỠ: toan_canh
+MÀU TĐ: vang
+CHUYỂN: zoom_xuyen
+MÔ HÌNH: muse
+ẢNH: clean sunny Vietnamese schoolyard background with wooden fence and pastel sky in top 25%, bold dark ink outlines, flat cel-shaded 2D comic style, no text, no watermark
+NHÂN VẬT MUSE: a cute Vietnamese cartoon student wearing a red scarf waving happily | DONG: vay_tay | vi_tri: giua
+STICKER: ngoi_sao @ 0.80,0.34
+KỂ: Bạn học sinh do Muse vẽ vừa tách nền liền vẫy tay chào sinh động ngay giữa sân trường!
+
+TIÊU ĐỀ: BẠN THÍCH TÍNH NĂNG NÀO?
+CỠ: toan_canh
+MÀU TĐ: xanh
+CHUYỂN: mo_dan
+MÔ HÌNH: de_song
+NHÂN VẬT: hoc_sinh | hanh_dong: vay_chao | bieu_cam: cuoi | vi_tri: phai
+VẬT LÝ: bong_nay
+HIỆU ỨNG: phan_hoa
+KỂ: Đủ năm công nghệ hoạt hình chạy mượt ngay trên web! Bạn thích tính năng nào nhất, bình luận nhé!`
 };
 
 let KHUNG = localStorage.getItem('mc_khung') || 'doc';
@@ -377,7 +431,14 @@ ${$('idea').value.trim() ? 'CHỦ ĐỀ CỤ THỂ: ' + $('idea').value.trim() :
 QUY TẮC HÌNH ẢNH COMIC 2D & 6 NHỊP BẮT BUỘC:
 1) Mọi dòng ẢNH: phải viết tiếng Anh, phong cách 2D Vietnamese comic book illustration, bold thick dark ink outlines (#1b1714), clean flat cel-shaded colors, NOT realistic, NOT cluttered, ONE large hero subject filling 65-80% of middle frame, plain open sky/backdrop in top 24%, NO text, NO numbers, NO watermark.
 2) Luân phiên CỠ: giữa các cảnh: toan_canh -> can_canh -> cat_ngang.
-3) Ở 1–2 cảnh cần vật/con vật cử động thật, thêm CHỦ THỂ: (mô tả 1 vật tách rời nền trắng) | DONG: noi_nuoc | chay_ngang | bom_nhip | bay_luon | roi_xuong.
+3) Có thể dùng 5 tính năng hoạt hình mới đúng chỗ:
+- NHÂN VẬT: nong_dan|hoc_sinh|ky_su|bac_si|dan_thuong | hanh_dong: chi_tay|di_bo|chay|lam_viec|vac_do|vay_chao|nhay_len|ngoi_hoc|leo_doc|boi_loi|suy_nghi|om_dau | bieu_cam: cuoi|ngac_nhien|lo_lang|tu_tin|giai_thich | vi_tri: trai|giua|phai
+- NHÂN VẬT MUSE: <mô tả tiếng Anh full-body nền trắng> | DONG: vay_tay|di_bo|nhay_mua|chay|giai_thich | vi_tri: trai|giua|phai
+- VẬT LÝ: hat_roi|tuong_do|bap_benh|con_lac|bong_nay
+- BIẾN HÌNH: giot_nuoc|may|tia_set|ngoi_nha|trai_tim|rang|cay|banh_rang|mat_troi|ca|ngon_lua|bong_den -> <hình đích> [@ x,y]
+- STICKER: bong_den|trai_tim|canh_bao|ngoi_sao|tich_xanh|dong_ho @ x,y
+- SỐ ĐẾM: 0 -> 600 <đơn vị> và CHUYỂN: cat|mo_dan|truot_ngang|zoom_xuyen
+- CHỦ THỂ: <1 vật nền trắng> | DONG: noi_nuoc|chay_ngang|bom_nhip|bay_luon|roi_xuong|xoay_tron|lac_lu|rung_lac|bat_nay|truot_doc|phong_to|cat_mo|nen_gian|quy_dao|song_luon|do_nghieng|keo_day|moc_len|tach_doi
 4) Cấu trúc 6 nhịp: Hook nghịch lý 3s (<= 14 chữ) -> Bối cảnh -> Cách cũ/Biến cố -> Tư duy đảo ngược -> Giải thích cơ chế 2 bước -> Số liệu quy mô + câu hỏi mở kéo bình luận.
 
 ĐỊNH DẠNG BẮT BUỘC (không markdown, không **, số trong câu KỂ viết bằng chữ):
@@ -388,12 +449,19 @@ BẢNG MÀU: ${pal}
 TIÊU ĐỀ: <Chữ in hoa ngắn <= 20 ký tự trên bầu trời>
 CỠ: <toan_canh | can_canh | cat_ngang>
 MÀU TĐ: <do | vang | xanh | trang>
+CHUYỂN: <tùy chọn: cat | mo_dan | truot_ngang | zoom_xuyen>
 MÔ HÌNH: muse
 ẢNH: <English 2D comic cutaway description without text>
-CHỦ THỂ: <tùy chọn: 1 object on solid white background> | DONG: <noi_nuoc|chay_ngang|bom_nhip|bay_luon|roi_xuong>
+NHÂN VẬT: <tùy chọn>
+NHÂN VẬT MUSE: <tùy chọn>
+VẬT LÝ: <tùy chọn>
+BIẾN HÌNH: <tùy chọn>
+STICKER: <tùy chọn>
+SỐ ĐẾM: <tùy chọn: 0 -> 600 nhà phao>
+CHỦ THỂ: <tùy chọn: 1 object on solid white background> | DONG: <kiểu động>
 NƯỚC: <tùy chọn: 0.2 -> 0.55>
-HIỆU ỨNG: <tùy chọn: mua, khoi, gio, nang, set, nong_lanh>
-CHÚ THÍCH: <Nhãn ngắn <= 20 ký tự @ x,y -> tx,ty (tọa độ 0..1)>
+HIỆU ỨNG: <tùy chọn: mua, khoi, gio, nang, set, nong_lanh, bot_khi, lua, hat_chay, tia_sang, vong_lan, la_roi, tuyet, phan_hoa, nhay_nhiet, net_tay>
+CHÚ THÍCH: <Nhãn ngắn <= 20 ký tự @ x,y -> tx,ty | tu: từ_khóa>
 MŨI TÊN: <tùy chọn: x1,y1 -> x2,y2 | xanh/do/vang>
 KỂ: <1–2 câu tiếng Việt tự nhiên 15–26 chữ, con số viết bằng chữ>${presetBlock(curStylePreset())}`;
   copyTxt(prompt, btn, 'Đã chép lệnh viết Mặt cắt Comic 2D!');
@@ -413,11 +481,11 @@ CHƯA viết kịch bản. Tôi sẽ chọn số rồi nhắn tiếp.`;
 }
 
 function copyPolish(btn) {
-  const prompt = `Hãy nâng cấp kịch bản Mặt cắt Comic 2D ở trên (giữ đúng định dạng ĐÁY / TIÊU ĐỀ / CỠ / MÀU TĐ / MÔ HÌNH: muse / ẢNH / CHỦ THỂ / NƯỚC / HIỆU ỨNG / CHÚ THÍCH / MŨI TÊN / KỂ):
+  const prompt = `Hãy nâng cấp kịch bản Mặt cắt Comic 2D ở trên (giữ đúng định dạng ĐÁY / TIÊU ĐỀ / CỠ / MÀU TĐ / CHUYỂN / MÔ HÌNH / ẢNH / NHÂN VẬT / NHÂN VẬT MUSE / VẬT LÝ / BIẾN HÌNH / STICKER / SỐ ĐẾM / CHỦ THỂ / NƯỚC / HIỆU ỨNG / CHÚ THÍCH / MŨI TÊN / KỂ):
 1) Hook cảnh 1 gọn dưới 14 chữ, tạo nghịch lý ngay.
 2) Cắt gọn mỗi dòng KỂ còn 15–25 chữ tự nhiên, con số viết bằng chữ.
 3) Luân phiên CỠ: toan_canh/can_canh/cat_ngang và giữ mọi dòng ẢNH: ít rối, 1 chủ thể lớn chiếm 65–80% khung.
-4) Thêm CHÚ THÍCH: vàng chỉ đúng cơ chế ở các cảnh chính và đảm bảo cảnh cuối có câu hỏi mở.${presetBlock(curStylePreset())}`;
+4) Thêm CHÚ THÍCH: vàng kèm | tu: <từ khóa> khớp đúng lời KỂ, phối hợp 1–2 STICKER:/BIẾN HÌNH:/SỐ ĐẾM:/VẬT LÝ:/NHÂN VẬT: hợp lý và đảm bảo cảnh cuối có câu hỏi mở.${presetBlock(curStylePreset())}`;
   copyTxt(prompt, btn, 'Đã chép lệnh siết nhịp!');
 }
 
@@ -450,8 +518,10 @@ function onScript() {
   const scs = (t.match(/^(?:TIÊU ĐỀ|TIEU DE|TĐ|TD)\s*:/gim) || []).length;
   const muses = (t.match(/^(?:MÔ HÌNH|MO HINH)\s*:\s*muse/gim) || []).length;
   const subs = (t.match(/^(?:CHỦ THỂ|CHU THE|SUBJECT)\s*:/gim) || []).length;
+  const chars = (t.match(/^(?:NHÂN VẬT|NHAN VAT|CHAR)\s*:/gim) || []).length;
+  const pups = (t.match(/^(?:NHÂN VẬT MUSE|NHAN VAT MUSE|PUPPET)\s*:/gim) || []).length;
   const words = (t.match(/^(?:KỂ|KE|SAY|LỜI|LOI)\s*:.*/gim) || []).join(' ').split(/\s+/).filter(Boolean).length;
-  $('stats').textContent = scs ? `Ước tính: ${Math.min(14, scs)} cảnh (${muses} Muse · ${subs} chủ thể động) · ~${Math.max(10, Math.round(words / 3.4))} giây` : 'Chưa có cảnh nào.';
+  $('stats').textContent = scs ? `Ước tính: ${Math.min(14, scs)} cảnh (${muses} Muse · ${subs} chủ thể · ${chars} nhân vật · ${pups} rối Muse) · ~${Math.max(10, Math.round(words / 3.4))} giây` : 'Chưa có cảnh nào.';
 }
 
 function nhacKey(x) { return x && typeof x === 'object' ? (x.key || x.id || x.name || '') : String(x || ''); }
@@ -519,7 +589,11 @@ function qaBadge(qa) {
 function renderResult(id, info) {
   const hasDoc = !!(info.file || info.khung === 'doc' || info.khung === 'ca_hai');
   const hasNgang = !!(info.file_ngang || info.khung === 'ngang' || info.khung === 'ca_hai');
-  let html = `<div class="ok">Xong: <b>${escH(info.title || 'Mặt cắt Comic 2D')}</b> · ${info.scenes || 0} cảnh${info.muse_ok ? ` (${info.muse_ok} Muse` + (info.subjects_ok ? `, ${info.subjects_ok} chủ thể` : '') + ')' : ''} · ${Math.round(info.seconds || 0)}s ${qaBadge(info.qa)}</div>`;
+  const extras = [];
+  if (info.muse_ok) extras.push(`${info.muse_ok} Muse`);
+  if (info.subjects_ok) extras.push(`${info.subjects_ok} chủ thể`);
+  if (info.puppets_ok) extras.push(`${info.puppets_ok} rối Muse`);
+  let html = `<div class="ok">Xong: <b>${escH(info.title || 'Mặt cắt Comic 2D')}</b> · ${info.scenes || 0} cảnh${extras.length ? ` (${extras.join(', ')})` : ''} · ${Math.round(info.seconds || 0)}s ${qaBadge(info.qa)}</div>`;
   if (hasDoc) html += `<p style="margin:8px 0 4px"><b>Bản dọc 9:16</b></p><video controls playsinline src="/mc/v/${id}"></video><p class="row"><a class="btn" href="/mc/v/${id}/tai">Lưu video dọc</a> <a class="btn or" href="/mc/v/${id}/bia">Thumbnail 9:16</a>${info.has_sheet ? ` <a class="btn ghost" href="/mc/v/${id}/sheet">Soi lưới cảnh</a>` : ''}</p>`;
   if (hasNgang) html += `<p style="margin:12px 0 4px"><b>Bản ngang 16:9</b></p><video controls playsinline src="/mc/v/${id}/ngang"></video><p class="row"><a class="btn" href="/mc/v/${id}/ngang_tai">Lưu video ngang</a> <a class="btn or" href="/mc/v/${id}/bia_ngang">Thumbnail 16:9</a>${info.has_sheet && !hasDoc ? ` <a class="btn ghost" href="/mc/v/${id}/sheet">Soi lưới cảnh</a>` : ''}</p>`;
   if (info.dang_kenh) html += `<label>Gói đăng kênh</label><textarea style="min-height:150px;font-family:inherit" readonly>${escH(info.dang_kenh)}</textarea><p class="row" style="margin-top:6px"><a class="btn ghost sm" href="/mc/v/${id}/kenh">Tải dang_kenh.txt</a></p>`;
