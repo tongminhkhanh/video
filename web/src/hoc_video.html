@@ -89,6 +89,7 @@
             <option value="dau_dau">Đầu Đậu 3D (kiểu Ricks Clips)</option>
             <option value="do_vui">Đố vui / Trắc nghiệm Shorts</option>
             <option value="so_do">Sơ đồ động &amp; Isometric 2.5D</option>
+            <option value="mat_cat">Mặt cắt 2D (3 tầng + chú thích)</option>
           </select>
         </div>
         <div>
@@ -130,6 +131,7 @@
             <option value="dau_dau">Đầu Đậu 3D (kiểu Ricks Clips)</option>
             <option value="do_vui">Đố vui / Trắc nghiệm Shorts</option>
             <option value="so_do">Sơ đồ động &amp; Isometric 2.5D</option>
+            <option value="mat_cat">Mặt cắt 2D (3 tầng + chú thích)</option>
           </select>
         </div>
         <div>
@@ -172,6 +174,7 @@
             <option value="dau_dau">Đầu Đậu 3D</option>
             <option value="do_vui">Đố vui / Trắc nghiệm</option>
             <option value="so_do">Sơ đồ động &amp; Iso</option>
+            <option value="mat_cat">Mặt cắt 2D (3 tầng)</option>
           </select>
         </div>
       </div>
@@ -232,7 +235,8 @@ const MODE_MAP = {
   kham_pha_xep_giay: { label: 'Khám phá 3D Xếp giấy', href: '/kham-pha', fmt: 'TÊN: / CHẾ ĐỘ: xep_giay / PHONG CÁCH: / CẢNH: (nền trống giữa) / CHỦ THỂ: <vật xếp giấy nền trắng> | DONG: bay_luon|boi_song|phong_len|lan_chay|bat_nay|xoay_vong / SỐ: / KỂ:.' },
   dau_dau: { label: 'Đầu Đậu 3D', href: '/dau-dau', fmt: 'TÊN: / SÂN KHẤU: lop_hoc|san_truong|phong_nha|dau_truong|cong_vien|lai_muse / NHÂN VẬT: / DIỄN: <Tên> [bieu_cam: ..., tay: ...] | goc: ... | nhan: ... / <Tên>: <thoại>.' },
   do_vui: { label: 'Đố vui Shorts', href: '/do-vui', fmt: 'TÊN: / CÂU: / A: / B: / C: / D: / ĐÁP ÁN: / GIẢI THÍCH:.' },
-  so_do: { label: 'Sơ đồ động & Iso', href: '/so-do', fmt: 'TÊN: / LOẠI: flow|chart|iso|vs / TIÊU ĐỀ: / MỤC: / KỂ:.' }
+  so_do: { label: 'Sơ đồ động & Iso', href: '/so-do', fmt: 'TÊN: / LOẠI: flow|chart|iso|vs / TIÊU ĐỀ: / MỤC: / KỂ:.' },
+  mat_cat: { label: 'Mặt cắt 2D (3 tầng)', href: '/mat-cat', fmt: 'TÊN: / BẢNG MÀU: tan_hoa|sa_mac|dai_duong|dong_que|khoa_hoc / TIÊU ĐỀ: / MÔ HÌNH: nha_phao|hang_dong|to_moi|gieng_nuoc|ruong_bac_thang|de_song|muse / NƯỚC: / HIỆU ỨNG: / CHÚ THÍCH: / KỂ:.' }
 };
 
 let LOCAL_SHEET_DATA = '', LOCAL_PALETTE = [], LOCAL_DUR = 0, LOCAL_RES = '';

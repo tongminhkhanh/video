@@ -1,0 +1,580 @@
+<!doctype html><html lang="vi"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mặt cắt 2D – Hoạt hình giải thích 3 tầng</title>
+<style>
+  :root { --bg:#f7f3e9; --card:#fff; --ink:#17130f; --muted:#6b6359; --ac:#2b6b5e; --or:#d97706; --red:#c8202c; --line:#e4dccb; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; }
+  main { max-width:920px; margin:0 auto; padding:18px 16px 64px; }
+  h1 { margin:0 0 6px; font-size:24px; }
+  h2 { margin:0 0 10px; font-size:18px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:18px; margin-bottom:16px; }
+  .muted { color:var(--muted); font-size:14px; }
+  label { display:block; font-size:14px; font-weight:600; color:#4b433a; margin:12px 0 6px; }
+  input[type=text], input[type=password], select, textarea { width:100%; border:1.5px solid var(--line); border-radius:12px; padding:11px 12px; font:inherit; background:#fff; color:var(--ink); }
+  textarea { min-height:280px; resize:vertical; font-family:ui-monospace,Consolas,monospace; font-size:13.5px; line-height:1.55; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .grid3 { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+  .promptbtns { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:12px; }
+  .promptbtns button { border:1.5px solid var(--line); border-radius:12px; padding:11px 10px; background:#fff; color:var(--ink); font:700 14px/1.25 inherit; cursor:pointer; text-align:left; }
+  .promptbtns button.main { background:var(--ac); color:#fff; border-color:var(--ac); }
+  .promptbtns small { display:block; font-weight:400; font-size:12.5px; margin-top:4px; opacity:.88; }
+  .btn { border:0; border-radius:12px; padding:11px 16px; font:700 15px/1.2 inherit; cursor:pointer; background:var(--ac); color:#fff; text-decoration:none; display:inline-flex; align-items:center; justify-content:center; gap:6px; }
+  .btn.or { background:var(--or); }
+  .btn.ghost { background:#f1e8d8; color:var(--ink); }
+  .btn.red { background:var(--red); }
+  .btn.sm { padding:8px 12px; font-size:13.5px; }
+  .btn[disabled] { opacity:.5; cursor:not-allowed; }
+  .tabs3 { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+  .chip { border:1.5px solid var(--line); border-radius:12px; padding:10px 8px; font:600 14px inherit; background:#fff; color:var(--ink); cursor:pointer; text-align:center; }
+  .chip.on { border-color:var(--ac); background:#d5f2eb; color:#134e4a; }
+  .hide { display:none!important; }
+  .ok { background:#e7f6ec; color:#155d37; border-radius:12px; padding:12px 14px; margin:10px 0; }
+  .warn { background:#fdecec; color:#9a1d24; border-radius:12px; padding:12px 14px; margin:10px 0; }
+  .spin { display:inline-block; width:16px; height:16px; border:2.5px solid #d5ccb9; border-top-color:var(--ac); border-radius:50%; animation:sp .8s linear infinite; vertical-align:-3px; margin-right:8px; }
+  @keyframes sp { to { transform:rotate(360deg); } }
+  video { width:100%; max-height:520px; border-radius:14px; background:#000; margin-top:8px; }
+  .item { border-top:1px solid var(--line); padding:12px 0; }
+  .item:first-child { border-top:0; padding-top:0; }
+  .badge { display:inline-block; font-size:12px; font-weight:700; padding:3px 8px; border-radius:99px; background:#d5f2eb; color:#134e4a; margin-right:6px; }
+  .badge.okb { background:#dcfce7; color:#166534; }
+  .badge.wb { background:#fee2e2; color:#991b1b; }
+  @media(max-width:720px){ .grid2, .grid3, .promptbtns { grid-template-columns:1fr; } .btn:not(.ghost):not(.sm) { width:100%; } }
+</style>
+</head><body>
+<main>
+  <section id="login" class="card hide">
+    <h1>Mặt cắt 2D – Hoạt hình giải thích</h1>
+    <p class="muted">Nhập mật khẩu trang web để bắt đầu.</p>
+    <label>Mật khẩu</label>
+    <input type="password" id="pw" onkeydown="if(event.key==='Enter')login()">
+    <p><button class="btn" onclick="login()">Vào xưởng</button></p>
+    <div id="loginErr"></div>
+  </section>
+
+  <section id="app" class="hide">
+    <div class="card">
+      <h1>Mặt cắt 2D Lai – Hoạt hình giải thích 3 tầng</h1>
+      <p class="muted">Phong cách <b>kiểu video Tân Hóa 11 triệu view</b>: <b>tầng trời trên</b> đặt tiêu đề lớn viền đen, <b>tầng giữa</b> chạy 6 mô hình cơ học vector (<code>nha_phao</code>, <code>hang_dong</code>, <code>to_moi</code>, <code>gieng_nuoc</code>, <code>ruong_bac_thang</code>, <code>de_song</code>) hoặc <b>tranh mặt cắt Muse lai</b> kèm nước dâng trong suốt, mưa, khói, mũi tên dòng chảy &amp; thẻ chú thích vàng, <b>tầng đáy nâu đất</b> dành riêng cho phụ đề sạch bóng.</p>
+    </div>
+
+    <div class="card">
+      <h2>Bước 1. Chọn chủ đề &amp; chép lệnh AI viết kịch bản 6 nhịp</h2>
+      <div class="grid3">
+        <div>
+          <label>Chủ đề mẫu</label>
+          <select id="topic" onchange="onTopic()">
+            <option value="nha_phao">Nhà phao chống lũ</option>
+            <option value="to_moi">Tổ mối mát như điều hòa</option>
+            <option value="gieng_nuoc">Giếng làng lọc nước ngọt</option>
+            <option value="ruong_bac_thang">Ruộng bậc thang Tây Bắc</option>
+            <option value="de_song">Đê sông cao hơn mái nhà</option>
+            <option value="tu_do">Tự do (mọi chủ đề khoa học / địa lý)</option>
+          </select>
+        </div>
+        <div>
+          <label>Thời lượng mục tiêu</label>
+          <select id="dur" onchange="localStorage.setItem('mc_dur', this.value)">
+            <option value="45">Khoảng 45 giây (6–7 cảnh)</option>
+            <option value="60" selected>Khoảng 55–65 giây (8–10 cảnh)</option>
+            <option value="90">Khoảng 90 giây (11–13 cảnh)</option>
+          </select>
+        </div>
+        <div>
+          <label>Bảng màu mặt cắt</label>
+          <select id="palette" onchange="localStorage.setItem('mc_pal', this.value)">
+            <option value="tan_hoa">Tân Hóa (xanh ngọc · nâu đất)</option>
+            <option value="sa_mac">Sa mạc (cam đất · trời nắng)</option>
+            <option value="dai_duong">Đại dương (xanh biển · rạn đất)</option>
+            <option value="dong_que">Đồng quê (lúa xanh · mái ngói)</option>
+            <option value="khoa_hoc">Khoa học (tím than · xanh băng)</option>
+          </select>
+        </div>
+      </div>
+
+      <label>Ý tưởng / chủ đề cụ thể <span class="muted">(trống thì AI tự chọn góc nhìn hấp dẫn)</span></label>
+      <input type="text" id="idea" oninput="localStorage.setItem('mc_idea', this.value)" placeholder="VD: Vì sao nhà phao ở Tân Hóa lũ ngập tới nóc mà vẫn ngồi nấu cơm?">
+
+      <label>Công thức đối thủ đã học <span class="muted">(tùy chọn — tạo tại <a href="/hoc-video">Học đối thủ</a>)</span></label>
+      <select id="stylePreset" onchange="localStorage.setItem('mc_spreset', this.value)"><option value="">Không dùng (mặc định)</option></select>
+
+      <div class="promptbtns">
+        <button class="main" type="button" onclick="copyWrite(this)">Chép lệnh viết kịch bản Mặt cắt 2D<small>Đúng 6 nhịp triệu view + thẻ chú thích vàng + chế độ lai.</small></button>
+        <button type="button" onclick="copySuggest10(this)">Gợi ý 10 chủ đề Mặt cắt triệu view<small>Ưu tiên cơ chế tự nhiên &amp; câu hỏi quê bạn.</small></button>
+        <button type="button" onclick="copyPolish(this)">Siết nhịp &amp; thêm thẻ chú thích<small>Bổ sung NƯỚC:, HIỆU ỨNG:, MŨI TÊN: và câu chốt kéo comment.</small></button>
+      </div>
+
+      <div class="row" style="margin-top:12px">
+        <span class="muted">Mẫu thử sẵn:</span>
+        <button class="btn ghost sm" type="button" onclick="loadSample('nha_phao')">Nhà phao chống lũ (6 cảnh)</button>
+        <button class="btn ghost sm" type="button" onclick="loadSample('to_moi')">Tổ mối tự làm mát (lai Muse)</button>
+        <button class="btn ghost sm" type="button" onclick="loadSample('gieng_nuoc')">Giếng làng lọc nước ngọt</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Bước 2. Kịch bản Mặt cắt 2D &amp; xuất video</h2>
+      <p class="muted">Mỗi cảnh ngăn bằng <code>CẢNH:</code> hoặc <code>TIÊU ĐỀ:</code>. Hỗ trợ <code>MÔ HÌNH:</code> (<code>nha_phao</code>, <code>hang_dong</code>, <code>to_moi</code>, <code>gieng_nuoc</code>, <code>ruong_bac_thang</code>, <code>de_song</code>, <code>muse</code>, <code>auto</code> kèm <code>| thung: co | cot: co | gac: co | nguoi: nau_com/vac_thung/chao</code>), <code>ẢNH:</code> (tiếng Anh khi dùng Muse), <code>NƯỚC: 0.2 -&gt; 0.7</code>, <code>HIỆU ỨNG: mua, khoi, gio, nang, set, nong_lanh</code>, <code>CHÚ THÍCH: Nhãn @ 0.5,0.4 -&gt; 0.6,0.55</code>, <code>MŨI TÊN: 0.2,0.4 -&gt; 0.7,0.5 | xanh</code> và <code>KỂ:</code>. Tối đa 14 cảnh.</p>
+      <textarea id="script" oninput="onScript()" placeholder="TÊN: ...&#10;BẢNG MÀU: tan_hoa&#10;&#10;TIÊU ĐỀ: LŨ NGẬP NÓC!&#10;MÔ HÌNH: nha_phao | thung: co | cot: co | nguoi: nau_com&#10;NƯỚC: 0.42 -&gt; 0.65&#10;HIỆU ỨNG: mua, khoi&#10;CHÚ THÍCH: nhà phao @ 0.62,0.56 -&gt; 0.62,0.62&#10;KỂ: ..."></textarea>
+      <p class="muted" id="stats" style="margin:6px 0 0"></p>
+
+      <label>Khung hình</label>
+      <div class="tabs3">
+        <button class="chip on" id="kDoc" type="button" onclick="setKhung('doc')">Dọc 9:16<br><small>TikTok · Reels · Shorts</small></button>
+        <button class="chip" id="kNgang" type="button" onclick="setKhung('ngang')">Ngang 16:9<br><small>YouTube</small></button>
+        <button class="chip" id="kCaHai" type="button" onclick="setKhung('ca_hai')">Cả hai<br><small>Dọc + Ngang</small></button>
+      </div>
+
+      <label>Kiểu phụ đề (nằm gọn trong dải đất nâu)</label>
+      <div class="tabs3">
+        <button class="chip on" id="sViral" type="button" onclick="setSub('viral')">Cụm 2–3 chữ<br><small>Chuẩn video mẫu</small></button>
+        <button class="chip" id="sPop" type="button" onclick="setSub('pop')">Pop từng từ<br><small>Nhịp nhanh</small></button>
+        <button class="chip" id="sOff" type="button" onclick="setSub('off')">Tắt phụ đề<br><small>Chỉ hình + tiếng</small></button>
+      </div>
+
+      <label>Giọng kể</label>
+      <select id="voice" onchange="localStorage.setItem('mc_voice', this.value)"></select>
+
+      <label>Nhạc nền</label>
+      <div class="row">
+        <select id="nhac" style="flex:1" onchange="nhacSave()"></select>
+        <button class="btn ghost sm" type="button" id="nhacPlay" onclick="nhacNghe()">▶ Nghe</button>
+      </div>
+      <div id="nhacMoTa" class="muted" style="margin-top:4px"></div>
+      <audio id="nhacAudio" class="hide" controls loop style="width:100%;margin-top:6px"></audio>
+      <div id="nhacVolBox" class="row" style="margin-top:8px">
+        <span class="muted">Âm lượng: <b id="nvTxt">30%</b></span>
+        <input type="range" id="nhacVol" min="0" max="100" value="30" style="flex:1;max-width:260px" oninput="nhacSave()">
+      </div>
+      <details style="margin-top:8px">
+        <summary class="muted" style="cursor:pointer">Dùng nhạc của mình (tải lên mp3 / m4a / wav / aac / ogg)</summary>
+        <input type="file" id="nhacFile" accept="audio/*,.mp3,.m4a,.wav,.aac,.ogg" style="margin-top:6px">
+        <input type="text" id="nhacTen" placeholder="Tên bài nhạc" style="margin-top:6px">
+        <input type="text" id="nhacNguon" placeholder="Nguồn (tùy chọn)" style="margin-top:6px">
+        <p class="row" style="margin-top:8px"><button class="btn ghost sm" type="button" id="nhacUp" onclick="nhacUpload()">Tải nhạc lên</button> <span id="nhacMsg" class="muted"></span></p>
+      </details>
+
+      <label style="display:flex;gap:10px;align-items:center;font-weight:500"><input type="checkbox" id="tighten" checked onchange="localStorage.setItem('mc_tighten', this.checked?'1':'0')" style="width:auto"> Siết nhịp thoại Shorts (cắt khoảng lặng thừa)</label>
+      <label style="display:flex;gap:10px;align-items:center;font-weight:500"><input type="checkbox" id="useMuse" checked onchange="localStorage.setItem('mc_muse', this.checked?'1':'0')" style="width:auto"> Cho phép gọi <b>Muse</b> vẽ nền lai cho cảnh <code>MÔ HÌNH: muse</code> (lỗi hoặc tắt sẽ tự rơi về mô hình vector)</label>
+      <label style="display:flex;gap:10px;align-items:center;font-weight:500"><input type="checkbox" id="foley" checked onchange="localStorage.setItem('mc_foley', this.checked?'1':'0')" style="width:auto"> Hiệu ứng âm thanh Foley (whoosh đổi cảnh, pop mở chú thích)</label>
+
+      <p style="margin-top:16px"><button class="btn" id="go" onclick="make()">Tạo video Mặt cắt 2D</button></p>
+      <div id="job"></div>
+    </div>
+
+    <div class="card">
+      <div class="row" style="justify-content:space-between">
+        <h2 style="margin:0">Bước 3. Video đã dựng &amp; Soi lưới cảnh</h2>
+        <button class="btn ghost sm" type="button" onclick="loadList()">Làm mới</button>
+      </div>
+      <div id="list" style="margin-top:12px"><p class="muted">Đang tải...</p></div>
+    </div>
+  </section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const escH = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function api(p, opt = {}) {
+  const r = await fetch(p, { ...opt, headers: { 'content-type': 'application/json', ...(opt.headers || {}) } });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error || ('Lỗi ' + r.status));
+  return d;
+}
+function show(id) { $('login').classList.toggle('hide', id !== 'login'); $('app').classList.toggle('hide', id !== 'app'); }
+
+const TOPICS = {
+  nha_phao: { name: 'Nhà phao chống lũ miền Trung (cơ chế nổi + cột giữ)', ph: 'VD: Lũ ngập tới nóc mà vẫn ngồi nấu cơm nhờ thùng phuy rỗng' },
+  to_moi: { name: 'Tổ mối khổng lồ tự làm mát bằng ống đối lưu nhiệt', ph: 'VD: Bên ngoài nắng bốn mươi độ mà lòng tổ mối mát như điều hòa' },
+  gieng_nuoc: { name: 'Giếng làng cổ lọc nước mặn thành nước ngọt tự nhiên', ph: 'VD: Bao quanh là nước mặn nhưng múc giếng làng lên lại ngọt lịm' },
+  ruong_bac_thang: { name: 'Ruộng bậc thang Tây Bắc dẫn nước không sạt lở', ph: 'VD: Mưa xối xả trên núi cao mà nghìn thửa ruộng vẫn êm ru' },
+  de_song: { name: 'Đê sông cao hơn nóc nhà làng và cách giữ đê mùa lũ', ph: 'VD: Vì sao mặt sông cao hơn cả mái nhà mà cả làng vẫn ngủ yên?' },
+  tu_do: { name: 'Tự do (bất kỳ cơ chế khoa học, địa lý, kiến trúc nào)', ph: 'Nhập ý tưởng câu chuyện của bạn...' }
+};
+
+const SAMPLES = {
+  nha_phao: `TÊN: Lũ ngập tới nóc mà vẫn ngồi nấu cơm!
+BẢNG MÀU: tan_hoa
+
+TIÊU ĐỀ: LŨ NGẬP NÓC!
+MÔ HÌNH: nha_phao | thung: co | cot: co | nguoi: nau_com
+NƯỚC: 0.45 -> 0.56
+HIỆU ỨNG: mua, khoi
+CHÚ THÍCH: nhà phao @ 0.62,0.34 -> 0.62,0.52
+KỂ: Lũ ngập tới nóc nhà, vậy mà bà con vẫn ngồi yên nấu cơm bốc khói!
+
+TIÊU ĐỀ: CHỈ MỘT LỖ THOÁT
+MÔ HÌNH: hang_dong
+NƯỚC: 0.25 -> 0.58
+HIỆU ỨNG: mua
+CHÚ THÍCH: hang thoát nước @ 0.72,0.44 -> 0.72,0.66
+KỂ: Ba bề là núi đá dựng đứng, nước dồn về thung lũng mà chỉ thoát qua đúng một cái hang nhỏ.
+
+TIÊU ĐỀ: GÁC SÁT MÁI
+MÔ HÌNH: nha_phao | gac: co | nguoi: chao
+NƯỚC: 0.10 -> 0.34
+HIỆU ỨNG: mua
+CHÚ THÍCH: gác sát mái @ 0.58,0.40 -> 0.62,0.58
+KỂ: Ngày trước cứ lũ về là đưa đồ lên gác sát mái rồi cả nhà chạy lên núi tránh lũ.
+
+TIÊU ĐỀ: NƯỚC LÊN, NHÀ LÊN!
+MÔ HÌNH: nha_phao | thung: co | nguoi: vac_thung
+NƯỚC: 0.15 -> 0.52
+HIỆU ỨNG: mua
+CHÚ THÍCH: thùng phuy rỗng @ 0.34,0.48 -> 0.52,0.66
+KỂ: Bà con mới lót hàng chục thùng phuy rỗng bịt kín dưới sàn, nước dâng tới đâu là cả căn nhà nổi theo tới đó!
+
+TIÊU ĐỀ: DỰNG CỘT GIỮ NHÀ
+MÔ HÌNH: nha_phao | thung: co | cot: co | nguoi: nau_com
+NƯỚC: 0.30 -> 0.68
+HIỆU ỨNG: mua, khoi
+CHÚ THÍCH: cột sắt giữ @ 0.30,0.40 -> 0.48,0.50
+KỂ: Nổi rồi lỡ trôi thì sao? Dựng hai cột sắt quanh nhà, nhà chỉ trượt lên trượt xuống chứ không đi đâu được.
+
+TIÊU ĐỀ: KỂ TÔI NGHE VỚI!
+MÔ HÌNH: nha_phao | thung: co | cot: co | nguoi: chao
+NƯỚC: 0.62 -> 0.22
+HIỆU ỨNG: nang, khoi
+KỂ: Nước lên nhà lên, nước rút nhà xuống! Mùa lũ quê mình chống kiểu gì, kể tôi nghe với!`,
+  to_moi: `TÊN: Tổ mối giữa sa mạc mát như điều hòa nhờ đâu?
+BẢNG MÀU: sa_mac
+
+TIÊU ĐỀ: NẮNG 40 ĐỘ!
+MÔ HÌNH: to_moi
+HIỆU ỨNG: nang
+CHÚ THÍCH: ống khói giữa @ 0.50,0.31 -> 0.50,0.44
+KỂ: Ngoài trời nắng gần bốn mươi độ, nhưng trong lòng tổ mối lại mát rượi suốt cả ngày đêm!
+
+TIÊU ĐỀ: KHÍ NÓNG BỐC LÊN
+MÔ HÌNH: to_moi
+HIỆU ỨNG: nong_lanh
+CHÚ THÍCH: lỗ gió mát @ 0.22,0.48 -> 0.34,0.55
+KỂ: Khí nóng thoát ngược lên ống khói giữa đỉnh, kéo luồng gió mát tràn vào từ các khe nhỏ quanh chân tổ.
+
+TIÊU ĐỀ: TỔ CHÌM DƯỚI ĐẤT
+MÔ HÌNH: muse
+ẢNH: 2D cartoon cross-section cutaway of a giant termite mound above an underground cool chamber filled with glowing white fungus gardens, bold dark ink outlines, warm terracotta clay and cool cyan airflow streaks, open clear warm sky at top, earthy soil strip at bottom, no text, no numbers, no watermark
+HIỆU ỨNG: nong_lanh
+CHÚ THÍCH: buồng nấm ẩm @ 0.52,0.58 -> 0.52,0.68
+KỂ: Nhờ hệ thống thông gió tự nhiên này, nấm nuôi sống cả đàn mối luôn phát triển ở nhiệt độ ổn định quanh năm.
+
+TIÊU ĐỀ: BÀI HỌC CHO CON NGƯỜI
+MÔ HÌNH: to_moi
+HIỆU ỨNG: nang, gio
+CHÚ THÍCH: không tốn điện @ 0.72,0.38 -> 0.54,0.50
+KỂ: Kiến trúc sư ngày nay còn bắt chước nguyên lý tổ mối để xây tòa nhà mát mẻ mà tiết kiệm điện.
+
+TIÊU ĐỀ: QUÊ BẠN THẾ NÀO?
+MÔ HÌNH: to_moi
+HIỆU ỨNG: nang
+KỂ: Nhà ở quê bạn có mẹo chống nóng tự nhiên nào hay không, kể cho tôi nghe với!`,
+  gieng_nuoc: `TÊN: Giữa vùng nước mặn mà giếng làng vẫn ngọt lịm?
+BẢNG MÀU: dai_duong
+
+TIÊU ĐỀ: BIỂN MẶN QUANH LÀNG
+MÔ HÌNH: gieng_nuoc
+NƯỚC: 0.0
+HIỆU ỨNG: nang
+CHÚ THÍCH: nước mặn mặt @ 0.22,0.52 -> 0.18,0.66
+KỂ: Cả vùng sát biển toàn nước mặn chát, vậy mà múc giếng làng lên lại trong vắt ngọt lịm!
+
+TIÊU ĐỀ: CÁT VÀ SỎI LỌC
+MÔ HÌNH: gieng_nuoc
+HIỆU ỨNG: mua
+CHÚ THÍCH: tầng cát mịn @ 0.24,0.66 -> 0.24,0.75
+KỂ: Bí mật nằm sâu dưới lòng đất với lớp cát mịn, đá sỏi xếp chồng như một máy lọc khổng lồ.
+
+TIÊU ĐỀ: MẠCH NƯỚC NGẦM
+MÔ HÌNH: gieng_nuoc
+CHÚ THÍCH: tầng nước ngọt @ 0.44,0.75 -> 0.44,0.82
+KỂ: Từng giọt nước mưa ngấm chậm qua nhiều tầng đất, giữ lại cặn bẩn rồi tụ thành mạch nước ngọt sạch bên dưới.
+
+TIÊU ĐỀ: GIẾNG ĐÁ BỀN VỮNG
+MÔ HÌNH: gieng_nuoc
+HIỆU ỨNG: nang
+CHÚ THÍCH: thành giếng gạch @ 0.72,0.58 -> 0.68,0.67
+KỂ: Ông cha chỉ cần đào đúng tới mạch này và xây thành gạch kín để ngăn nước mặn mặt chảy tràn vào.
+
+TIÊU ĐỀ: QUÊ BẠN CÒN GIẾNG?
+MÔ HÌNH: gieng_nuoc
+HIỆU ỨNG: nang
+KỂ: Ở quê bạn giờ còn giữ được giếng cổ nào không, bình luận kể tên nhé!`
+};
+
+let KHUNG = localStorage.getItem('mc_khung') || 'doc';
+let SUB_MODE = localStorage.getItem('mc_sub') || 'viral';
+let NHAC = [], DONE_TITLES = [], STYLE_PRESETS = [], POLL = null;
+
+function curTopic() { return TOPICS[$('topic').value] || TOPICS.nha_phao; }
+function onTopic() { localStorage.setItem('mc_topic', $('topic').value); $('idea').placeholder = curTopic().ph; }
+function avoidLine() { return DONE_TITLES.length ? `\nĐÃ LÀM RỒI (đừng trùng): ${[...new Set(DONE_TITLES)].slice(0, 15).join('; ')}.` : ''; }
+
+async function copyTxt(text, btn, okMsg) {
+  let ok = 1;
+  try { await navigator.clipboard.writeText(text); }
+  catch (e) { const a = document.createElement('textarea'); a.value = text; document.body.append(a); a.select(); ok = document.execCommand('copy'); a.remove(); }
+  const old = btn.dataset.o || (btn.dataset.o = btn.innerHTML);
+  btn.textContent = ok ? okMsg : 'Không chép được';
+  setTimeout(() => { btn.innerHTML = old; }, 2200);
+}
+
+function curStylePreset() { const id = $('stylePreset') ? $('stylePreset').value : ''; return STYLE_PRESETS.find(x => x.id === id) || null; }
+function presetBlock(pr) {
+  if (!pr) return '';
+  return `\n\nCÔNG THỨC ĐỐI THỦ ĐÃ HỌC ("${pr.name}"):\n- Hook 3s: ${pr.hook_rule || '-'}\n- Nhịp cắt: ${pr.pacing_rule || '-'}\n- Bố cục: ${pr.camera_rule || '-'}\n- Phụ đề: ${pr.caption_rule || '-'}\n- Phong cách: ${pr.visual_style || '-'}\n- Bảng màu: ${(pr.palette || []).join(', ')}\n- Ghi chú: ${pr.prompt_addon || '-'}`;
+}
+async function loadStylePresets() {
+  const d = await api('/api/presets').catch(() => ({ items: [] }));
+  STYLE_PRESETS = (d.items || []).filter(x => !x.mode || x.mode === 'mat_cat');
+  const el = $('stylePreset');
+  if (!el) return;
+  el.innerHTML = '<option value="">Không dùng (mặc định)</option>' + STYLE_PRESETS.map(x => `<option value="${escH(x.id)}">${escH(x.name)}</option>`).join('');
+  const saved = localStorage.getItem('mc_spreset') || '';
+  if ([...el.options].some(o => o.value === saved)) el.value = saved;
+}
+
+function copyWrite(btn) {
+  const tp = curTopic(), dur = $('dur').value, pal = $('palette').value;
+  const sc = dur === '45' ? '6–7' : dur === '60' ? '8–9' : '11–13';
+  const prompt = `Bạn là biên kịch hoạt hình giải thích Mặt cắt 2D kiểu video Tân Hóa (11 triệu view).
+Mảng: ${tp.name}.
+Bảng màu: ${pal}.
+Thời lượng mục tiêu: ${dur} giây (${sc} cảnh ngắn).
+${$('idea').value.trim() ? 'CHỦ ĐỀ CỤ THỂ: ' + $('idea').value.trim() : 'CHỦ ĐỀ: tự chọn 1 hiện tượng/cơ chế hấp dẫn nhất.'}${avoidLine()}
+
+CẤU TRÚC 6 NHỊP BẮT BUỘC:
+1) Hook nghịch lý 3 giây đầu (<= 14 chữ).
+2) Bối cảnh địa lý / tự nhiên.
+3) Cách cũ & biến cố đỉnh điểm.
+4) Tư duy đảo ngược bất ngờ.
+5) Giải thích cơ chế 2 bước thật dễ hiểu.
+6) Số liệu quy mô + 1 câu hỏi mở về quê hương người xem để kéo bình luận.
+
+ĐỊNH DẠNG BẮT BUỘC (không markdown, không **, số trong câu KỂ viết bằng chữ):
+TÊN: <Tiêu đề dưới 58 ký tự>
+BẢNG MÀU: ${pal}
+
+TIÊU ĐỀ: <Chữ in hoa ngắn <= 20 ký tự trên bầu trời>
+MÔ HÌNH: <chọn: nha_phao | hang_dong | to_moi | gieng_nuoc | ruong_bac_thang | de_song | muse> (với nha_phao có thể thêm | thung: co | cot: co | gac: co | nguoi: nau_com/vac_thung/chao)
+ẢNH: <chỉ ghi khi MÔ HÌNH là muse — tiếng Anh flat 2D cutaway illustration, no text, no watermark>
+NƯỚC: <tùy chọn: 0.2 -> 0.7>
+HIỆU ỨNG: <tùy chọn: mua, khoi, gio, nang, set, nong_lanh>
+CHÚ THÍCH: <Nhãn ngắn <= 20 ký tự @ x,y -> tx,ty (tọa độ 0..1)>
+MŨI TÊN: <tùy chọn: x1,y1 -> x2,y2 | xanh/do/vang>
+KỂ: <1–2 câu tiếng Việt tự nhiên 15–26 chữ, con số viết bằng chữ>${presetBlock(curStylePreset())}`;
+  copyTxt(prompt, btn, 'Đã chép lệnh viết Mặt cắt 2D!');
+}
+
+function copySuggest10(btn) {
+  const tp = curTopic();
+  const prompt = `Gợi ý 10 ý tưởng video Hoạt hình Mặt cắt 2D (3 tầng trời/mặt cắt/đất) thuộc mảng: ${tp.name}.${avoidLine()}
+Mỗi ý tưởng ghi 4 dòng:
+1) Tiêu đề gây tò mò
+2) Câu Hook nghịch lý 3 giây (<= 14 chữ)
+3) Cơ chế ẩn bên dưới mặt cắt
+4) Câu hỏi kéo bình luận địa phương ở cuối video
+
+CHƯA viết kịch bản. Tôi sẽ chọn số rồi nhắn tiếp.`;
+  copyTxt(prompt, btn, 'Đã chép gợi ý 10 chủ đề!');
+}
+
+function copyPolish(btn) {
+  const prompt = `Hãy nâng cấp kịch bản Mặt cắt 2D ở trên (giữ đúng định dạng TIÊU ĐỀ / MÔ HÌNH / ẢNH / NƯỚC / HIỆU ỨNG / CHÚ THÍCH / MŨI TÊN / KỂ):
+1) Hook cảnh 1 gọn dưới 14 chữ, tạo nghịch lý ngay.
+2) Cắt gọn mỗi dòng KỂ còn 15–25 chữ tự nhiên, con số viết bằng chữ.
+3) Thêm 1–2 CHÚ THÍCH: vàng chỉ đúng vị trí cơ chế cho từng cảnh quan trọng.
+4) Đảm bảo cảnh cuối có câu hỏi mở về quê hương người xem.${presetBlock(curStylePreset())}`;
+  copyTxt(prompt, btn, 'Đã chép lệnh siết nhịp!');
+}
+
+function setKhung(k) {
+  KHUNG = ['doc', 'ngang', 'ca_hai'].includes(k) ? k : 'doc';
+  localStorage.setItem('mc_khung', KHUNG);
+  $('kDoc').classList.toggle('on', KHUNG === 'doc');
+  $('kNgang').classList.toggle('on', KHUNG === 'ngang');
+  $('kCaHai').classList.toggle('on', KHUNG === 'ca_hai');
+}
+function setSub(m) {
+  SUB_MODE = ['viral', 'pop', 'off'].includes(m) ? m : 'viral';
+  localStorage.setItem('mc_sub', SUB_MODE);
+  $('sViral').classList.toggle('on', SUB_MODE === 'viral');
+  $('sPop').classList.toggle('on', SUB_MODE === 'pop');
+  $('sOff').classList.toggle('on', SUB_MODE === 'off');
+}
+function loadSample(k) {
+  $('script').value = SAMPLES[k] || SAMPLES.nha_phao;
+  if (k === 'to_moi') $('palette').value = 'sa_mac';
+  else if (k === 'gieng_nuoc') $('palette').value = 'dai_duong';
+  else $('palette').value = 'tan_hoa';
+  localStorage.setItem('mc_pal', $('palette').value);
+  onScript();
+}
+function onScript() {
+  const t = $('script').value;
+  localStorage.setItem('mc_script', t);
+  const scs = (t.match(/^(?:TIÊU ĐỀ|TIEU DE|TĐ|TD)\s*:/gim) || []).length;
+  const muses = (t.match(/^(?:MÔ HÌNH|MO HINH)\s*:\s*muse/gim) || []).length;
+  const words = (t.match(/^(?:KỂ|KE|SAY|LỜI|LOI)\s*:.*/gim) || []).join(' ').split(/\s+/).filter(Boolean).length;
+  $('stats').textContent = scs ? `Ước tính: ${Math.min(14, scs)} cảnh (${muses} cảnh Muse lai) · ~${Math.max(10, Math.round(words / 3.4))} giây` : 'Chưa có cảnh nào.';
+}
+
+function nhacKey(x) { return x && typeof x === 'object' ? (x.key || x.id || x.name || '') : String(x || ''); }
+async function loadNhac() {
+  const nh = await api('/api/nhac').catch(() => ({ list: [] }));
+  NHAC = Array.isArray(nh) ? nh : (nh.list || nh.nhac || []);
+  let h = '<option value="nhe_nhang">Nhẹ nhàng (mặc định)</option><option value="tuoi_sang">Tươi sáng</option><option value="tat">Tắt nhạc nền</option>';
+  if (NHAC.length) h = NHAC.map(x => `<option value="${escH(nhacKey(x))}">${escH(x.ten || x.name || nhacKey(x))}</option>`).join('') + '<option value="tat">Tắt nhạc nền</option>';
+  $('nhac').innerHTML = h;
+  const saved = localStorage.getItem('mc_nhac') || 'nhe_nhang';
+  $('nhac').value = [...$('nhac').options].some(o => o.value === saved) ? saved : (NHAC[0] ? nhacKey(NHAC[0]) : 'tat');
+  $('nhacVol').value = localStorage.getItem('mc_nvol') || '30';
+  nhacShow();
+}
+function nhacShow() {
+  const k = $('nhac').value, n = NHAC.find(x => nhacKey(x) === k);
+  $('nhacMoTa').textContent = k === 'tat' ? 'Video không có nhạc nền.' : (n ? (n.mo_ta || '') : '');
+  $('nhacVolBox').style.display = k === 'tat' ? 'none' : 'flex';
+  $('nhacPlay').style.display = (k === 'tat' || !(n && n.file)) ? 'none' : '';
+  $('nvTxt').textContent = $('nhacVol').value + '%';
+  $('nhacAudio').volume = Math.min(1, 0.15 + $('nhacVol').value / 120);
+}
+function nhacSave() {
+  localStorage.setItem('mc_nhac', $('nhac').value); localStorage.setItem('mc_nvol', $('nhacVol').value);
+  const a = $('nhacAudio'); if (!a.classList.contains('hide') && a.dataset.k !== $('nhac').value) { a.pause(); a.classList.add('hide'); }
+  nhacShow();
+}
+function nhacNghe() {
+  const n = NHAC.find(x => nhacKey(x) === $('nhac').value); if (!n || !n.file) return;
+  const a = $('nhacAudio'); a.src = '/a/nhac/' + n.file; a.dataset.k = nhacKey(n); a.classList.remove('hide'); nhacShow(); a.play().catch(() => {});
+}
+async function nhacUpload() {
+  const f = $('nhacFile').files[0], ten = $('nhacTen').value.trim();
+  if (!f) return alert('Chọn file nhạc trước.'); if (!ten) return alert('Đặt tên cho bài nhạc.');
+  if (f.size > 14e6) return alert('File quá lớn (tối đa khoảng 14 MB).');
+  const ext = (f.name.split('.').pop() || '').toLowerCase();
+  if (!['mp3', 'm4a', 'aac', 'wav', 'ogg'].includes(ext)) return alert('Chỉ hỗ trợ mp3, m4a, aac, wav, ogg.');
+  $('nhacUp').disabled = true; $('nhacMsg').textContent = 'Đang tải lên...';
+  try {
+    const buf = new Uint8Array(await f.arrayBuffer()); let bin = '';
+    for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode(...buf.subarray(i, i + 0x8000));
+    const d = await api('/api/nhac', { method: 'POST', body: JSON.stringify({ b64: btoa(bin), ext, ten, nguon: $('nhacNguon').value.trim() }) });
+    localStorage.setItem('mc_nhac', d.key); await loadNhac();
+    $('nhacFile').value = ''; $('nhacTen').value = ''; $('nhacNguon').value = '';
+    $('nhacMsg').textContent = 'Đã tải lên!';
+  } catch (e) { $('nhacMsg').textContent = e.message; }
+  $('nhacUp').disabled = false;
+}
+async function loadMeta() {
+  const g = await api('/api/giong').catch(() => ({ voices: [], clones: [] }));
+  let vh = '<optgroup label="Giọng siêu nhanh (Edge-TTS)"><option value="edge:vi-VN-HoaiMyNeural">Hoài My (Edge-TTS)</option><option value="edge:vi-VN-NamMinhNeural">Nam Minh (Edge-TTS)</option></optgroup>';
+  vh += '<optgroup label="Tự chọn (VieNeu-TTS)"><option value="auto:nu">Nữ (giọng Bắc)</option><option value="auto:nam">Nam (giọng Bắc)</option></optgroup>';
+  if ((g.clones || []).length) vh += '<optgroup label="Giọng nhân bản">' + g.clones.map(c => `<option value="clone:${escH(c)}">${escH(c.replace(/\.[^.]+$/, '').replace(/_/g, ' '))}</option>`).join('') + '</optgroup>';
+  if ((g.voices || []).length) vh += '<optgroup label="Giọng VieNeu">' + g.voices.map(v => `<option value="${escH(v)}">${escH(v)}</option>`).join('') + '</optgroup>';
+  $('voice').innerHTML = vh;
+  $('voice').value = localStorage.getItem('mc_voice') || 'edge:vi-VN-HoaiMyNeural';
+  await loadNhac();
+}
+function qaBadge(qa) {
+  if (!qa) return '';
+  return qa.pass
+    ? `<span class="badge okb">QA OK · chết ${qa.dead_pct}%</span>`
+    : `<span class="badge wb" title="${escH((qa.warnings || []).join(' | '))}">QA cảnh báo</span>`;
+}
+function renderResult(id, info) {
+  const hasDoc = !!(info.file || info.khung === 'doc' || info.khung === 'ca_hai');
+  const hasNgang = !!(info.file_ngang || info.khung === 'ngang' || info.khung === 'ca_hai');
+  let html = `<div class="ok">Xong: <b>${escH(info.title || 'Mặt cắt 2D')}</b> · ${info.scenes || 0} cảnh${info.muse_ok ? ` (${info.muse_ok} Muse)` : ''} · ${Math.round(info.seconds || 0)}s ${qaBadge(info.qa)}</div>`;
+  if (hasDoc) html += `<p style="margin:8px 0 4px"><b>Bản dọc 9:16</b></p><video controls playsinline src="/mc/v/${id}"></video><p class="row"><a class="btn" href="/mc/v/${id}/tai">Lưu video dọc</a> <a class="btn or" href="/mc/v/${id}/bia">Thumbnail 9:16</a>${info.has_sheet ? ` <a class="btn ghost" href="/mc/v/${id}/sheet">Soi lưới cảnh</a>` : ''}</p>`;
+  if (hasNgang) html += `<p style="margin:12px 0 4px"><b>Bản ngang 16:9</b></p><video controls playsinline src="/mc/v/${id}/ngang"></video><p class="row"><a class="btn" href="/mc/v/${id}/ngang_tai">Lưu video ngang</a> <a class="btn or" href="/mc/v/${id}/bia_ngang">Thumbnail 16:9</a>${info.has_sheet && !hasDoc ? ` <a class="btn ghost" href="/mc/v/${id}/sheet">Soi lưới cảnh</a>` : ''}</p>`;
+  if (info.dang_kenh) html += `<label>Gói đăng kênh</label><textarea style="min-height:150px;font-family:inherit" readonly>${escH(info.dang_kenh)}</textarea><p class="row" style="margin-top:6px"><a class="btn ghost sm" href="/mc/v/${id}/kenh">Tải dang_kenh.txt</a></p>`;
+  return html;
+}
+async function make() {
+  const script = $('script').value.trim();
+  if (script.length < 20) return alert('Kịch bản quá ngắn.');
+  $('go').disabled = true;
+  $('job').innerHTML = '<p><span class="spin"></span>Đang gửi lệnh dựng hoạt hình Mặt cắt 2D lên GitHub Actions...</p>';
+  try {
+    const j = await api('/api/mc/tao', {
+      method: 'POST',
+      body: JSON.stringify({
+        script,
+        khung: KHUNG,
+        sub_style: SUB_MODE,
+        palette: $('palette').value,
+        voice: $('voice').value,
+        nhac: $('nhac').value,
+        nhac_vol: +$('nhacVol').value,
+        tighten: $('tighten').checked,
+        use_muse: $('useMuse').checked,
+        foley: $('foley').checked,
+      }),
+    });
+    localStorage.setItem('mc_job', j.id);
+    watch(j.id);
+  } catch (e) {
+    $('job').innerHTML = `<div class="warn">${escH(e.message)}</div>`;
+    $('go').disabled = false;
+  }
+}
+function watch(id) {
+  clearInterval(POLL);
+  const t0 = Date.now();
+  const tick = async () => {
+    let s; try { s = await api('/api/mc/trangthai/' + id); } catch (e) { return; }
+    const sec = Math.round((Date.now() - t0) / 1000);
+    if (s.state === 'xong') {
+      clearInterval(POLL); $('go').disabled = false; localStorage.removeItem('mc_job');
+      $('job').innerHTML = renderResult(id, s.info || {}); loadList();
+    } else if (s.state === 'loi') {
+      clearInterval(POLL); $('go').disabled = false; localStorage.removeItem('mc_job');
+      $('job').innerHTML = `<div class="warn">${escH(s.error || 'Lỗi')}${s.url ? ` – <a href="${escH(s.url)}" target="_blank">xem chi tiết</a>` : ''}</div>`;
+    } else {
+      $('job').innerHTML = `<p><span class="spin"></span>${s.state === 'cho' ? 'Đang chờ máy dựng...' : 'Đang vẽ mô hình mặt cắt 2D, ghép nước dâng/chú thích & xuất video...'} <span class="muted">${sec}s</span></p>`;
+    }
+  };
+  tick(); POLL = setInterval(tick, 8000);
+}
+async function loadList() {
+  try {
+    const d = await api(window.dsUrl ? window.dsUrl('/api/mc/ds') : '/api/mc/ds');
+    const items = d.items || [];
+    DONE_TITLES = items.map(it => it.title).filter(Boolean);
+    $('list').innerHTML = items.length ? items.map(it => {
+      const k = it.khung || (it.ngang ? 'ca_hai' : 'doc');
+      const hasDoc = k === 'doc' || k === 'ca_hai', hasNgang = k === 'ngang' || k === 'ca_hai' || !!it.ngang;
+      return `<div class="item"><div><b>${escH(it.title || it.id)}</b></div>
+        <div class="muted" style="margin:4px 0 8px"><span class="badge">${it.scenes || 0} cảnh</span>${qaBadge(it.qa)}${Math.round(it.seconds || 0)}s · ${new Date(it.at).toLocaleString('vi-VN')}</div>
+        <div class="row">${hasDoc ? `<a class="btn sm" href="/mc/v/${it.id}">Xem dọc</a><a class="btn ghost sm" href="/mc/v/${it.id}/tai">Tải dọc</a><a class="btn ghost sm" href="/mc/v/${it.id}/bia">Bìa dọc</a>` : ''}
+        ${hasNgang ? `<a class="btn sm" href="/mc/v/${it.id}/ngang">Xem ngang</a><a class="btn ghost sm" href="/mc/v/${it.id}/ngang_tai">Tải ngang</a><a class="btn ghost sm" href="/mc/v/${it.id}/bia_ngang">Bìa ngang</a>` : ''}
+        ${it.has_sheet ? `<a class="btn ghost sm" href="/mc/v/${it.id}/sheet">Soi lưới cảnh</a>` : ''}
+        ${it.has_kenh ? `<a class="btn ghost sm" href="/mc/v/${it.id}/kenh">Gói đăng kênh</a>` : ''}
+        <button class="btn red sm" type="button" onclick="delVid('${it.id}')">Xóa</button></div></div>`;
+    }).join('') : '<p class="muted">Chưa có video Mặt cắt 2D nào.</p>';
+    if (window.nutCu) window.nutCu($('list'), d.an || 0, loadList);
+  } catch (e) { $('list').innerHTML = `<div class="warn">${escH(e.message)}</div>`; }
+}
+async function delVid(id) { if (!confirm('Xóa video này?')) return; await api('/api/mc/xoa', { method: 'POST', body: JSON.stringify({ id }) }); loadList(); }
+async function login() {
+  $('loginErr').innerHTML = '';
+  try { await api('/api/login', { method: 'POST', body: JSON.stringify({ pw: $('pw').value }) }); start(); }
+  catch (e) { $('loginErr').innerHTML = `<div class="warn">${escH(e.message)}</div>`; }
+}
+async function start() {
+  try { await api('/api/mc/ds'); } catch (e) { return show('login'); }
+  show('app');
+  $('topic').value = localStorage.getItem('mc_topic') || 'nha_phao';
+  $('dur').value = localStorage.getItem('mc_dur') || '60';
+  $('palette').value = localStorage.getItem('mc_pal') || 'tan_hoa';
+  $('idea').value = localStorage.getItem('mc_idea') || '';
+  onTopic(); setKhung(KHUNG); setSub(SUB_MODE);
+  $('tighten').checked = localStorage.getItem('mc_tighten') !== '0';
+  $('useMuse').checked = localStorage.getItem('mc_muse') !== '0';
+  $('foley').checked = localStorage.getItem('mc_foley') !== '0';
+  $('script').value = localStorage.getItem('mc_script') || SAMPLES.nha_phao;
+  onScript(); loadMeta(); loadStylePresets(); loadList();
+  const j = localStorage.getItem('mc_job'); if (j) watch(j);
+}
+start();
+</script>
+</body></html>

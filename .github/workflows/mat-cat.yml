@@ -1,0 +1,94 @@
+name: Dung phim mat cat 2D
+run-name: "mc ${{ inputs.job_id }}"
+
+on:
+  workflow_dispatch:
+    inputs:
+      job_id:
+        description: "Mã video"
+        required: true
+      job:
+        description: "Nội dung (JSON: script, khung, palette, voice, sub_style...)"
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: mc-${{ inputs.job_id }}
+
+env:
+  GIT_HTTP_LOW_SPEED_LIMIT: 1000
+  GIT_HTTP_LOW_SPEED_TIME: 20
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Lay ma nguon
+        uses: actions/checkout@v4
+
+      - name: Cai Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Cai ffmpeg
+        run: |
+          for i in 1 2 3; do sudo timeout -k 5 90 apt-get update -qq && sudo timeout -k 5 240 apt-get install -y -qq ffmpeg && break; sleep 10; done
+
+      - name: Nho thu vien
+        id: venv
+        uses: actions/cache@v4
+        with:
+          path: ~/venv
+          key: venv-${{ runner.os }}-py312-${{ hashFiles('requirements.txt') }}-v1
+
+      - name: Nho mo hinh va trinh duyet
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/huggingface
+            ~/.cache/vieneu
+            ~/.cache/ms-playwright
+          key: dd-models-v1
+
+      - name: Cai thu vien
+        if: steps.venv.outputs.cache-hit != 'true'
+        run: |
+          python -m venv ~/venv
+          ~/venv/bin/pip install -r requirements.txt
+          ~/venv/bin/pip install vieneu==3.8.7 tokenizers==0.22.2 huggingface-hub==1.33.0 --extra-index-url https://download.pytorch.org/whl/cpu
+
+      - name: Cai trinh ve Playwright
+        run: |
+          ~/venv/bin/python -c "import playwright" 2>/dev/null || ~/venv/bin/pip install -q playwright
+          ~/venv/bin/playwright install --with-deps chromium-headless-shell || ~/venv/bin/playwright install chromium
+
+      - name: Dung phim mat cat 2D
+        env:
+          JOB: ${{ inputs.job }}
+          MUSE_URL: ${{ secrets.MUSE_URL }}
+          MUSE_KEY: ${{ secrets.MUSE_KEY }}
+          MUSE_MODEL: ${{ secrets.MUSE_MODEL }}
+        run: |
+          ~/venv/bin/python -c "import edge_tts" 2>/dev/null || ~/venv/bin/pip install -q edge-tts
+          ~/venv/bin/python -c "import faster_whisper" 2>/dev/null || ~/venv/bin/pip install -q faster-whisper tokenizers==0.22.2 huggingface-hub==1.33.0
+          printf '%s' "$JOB" > job.json
+          ~/venv/bin/python engine/mat_cat.py job.json out
+
+      - name: Dua video len
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          JOB_ID: ${{ inputs.job_id }}
+        run: |
+          [ -f out/info.json ] || echo '{"ok": false, "error": "Máy dựng bị dừng giữa chừng."}' > out/info.json
+          TAG="mc-$JOB_ID"
+          ASSETS="out/info.json"
+          for f in out/*.mp4 out/bia.jpg out/bia_ngang.jpg out/contact_sheet.jpg out/dang_kenh.txt; do
+            [ -f "$f" ] && ASSETS="$ASSETS $f"
+          done
+          gh release delete "$TAG" --yes --cleanup-tag 2>/dev/null || true
+          gh release create "$TAG" $ASSETS --title "$TAG" --notes-file out/info.json --prerelease

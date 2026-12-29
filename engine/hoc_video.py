@@ -57,6 +57,10 @@ MODE_RULES = {
         'Sơ đồ động & Isometric 2.5D',
         'Định dạng: TÊN: / từng cảnh gồm LOẠI: flow|chart|iso|vs / TIÊU ĐỀ: / MỤC: (các bước hoặc số liệu) / KỂ:.',
     ),
+    'mat_cat': (
+        'Mặt cắt 2D Lai (3 tầng trời / sân khấu cơ học / đất phụ đề)',
+        'Định dạng: TÊN: / BẢNG MÀU: tan_hoa|sa_mac|dai_duong|dong_que|khoa_hoc / từng cảnh gồm TIÊU ĐỀ: / MÔ HÌNH: nha_phao|hang_dong|to_moi|gieng_nuoc|ruong_bac_thang|de_song|muse / NƯỚC: 0.2 -> 0.7 / HIỆU ỨNG: mua, khoi / CHÚ THÍCH: Nhãn @ x,y -> tx,ty / KỂ:.',
+    ),
 }
 
 

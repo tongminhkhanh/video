@@ -14,6 +14,7 @@ import DD_PAGE from './dau_dau.html';
 import SD_PAGE from './so_do.html';
 import TK_PAGE from './tong_ket.html';
 import HV_PAGE from './hoc_video.html';
+import MC_PAGE from './mat_cat.html';
 import SUA_CANH from './sua_canh.html';     // bảng sửa từng cảnh
 import CHUNG from './chung.html';           // thanh chuyển phần mềm, lưu vào Ảnh, xem phim trong trang: dùng chung cho mọi trang
 
@@ -28,6 +29,7 @@ const DD_WF = 'dau-dau.yml';          // hoạt hình nhân vật Đầu Đậu 
 const SD_WF = 'so-do.yml';            // sơ đồ động & khối tầng Isometric 2.5D
 const TK_WF = 'tong-ket.yml';         // video tổng kết Wrapped & xuất CSV hàng loạt
 const HV_WF = 'hoc-video.yml';        // phân tích video đối thủ (FB/YT/TikTok/IG) & trích công thức
+const MC_WF = 'mat-cat.yml';          // hoạt hình Mặt cắt 2D lai (vector + Muse + 3 tầng)
 const KC_WF = 'ke-chuyen.yml';        // phim người que (kênh Chuyện du học)
 const PH_WF = 'phim-hay.yml';         // phim hoạt hình 2D, máy dựng ở kho kenhgt247/Phim-hay
 const AM_WF = 'anime.yml';            // phim anime vẽ bằng code, máy dựng ở anime/
@@ -371,6 +373,9 @@ export default {
     }
     if (p === '/hoc-video' || p === '/hoc-video/') {
       return trang(HV_PAGE);
+    }
+    if (p === '/mat-cat' || p === '/mat-cat/') {
+      return trang(MC_PAGE);
     }
     // ---------- biểu tượng ứng dụng (thêm vào màn hình chính) ----------
     if (p === '/apple-touch-icon.png' || p === '/apple-touch-icon-precomposed.png' || p === '/icon-180.png' || p === '/icon-512.png' || p === '/favicon.ico') {
@@ -929,7 +934,7 @@ export default {
         const name = String(b.name || '').trim().slice(0, 80);
         if (name.length < 2) return err('Tên công thức quá ngắn.');
         const slugId = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().replace(/[^a-z0-9_]+/g, '_').replace(/^_|_$/g, '').slice(0, 42) || ('preset_' + Date.now().toString(36));
-        const validModes = ['kham_pha', 'kham_pha_xep_giay', 'dau_dau', 'do_vui', 'so_do'];
+        const validModes = ['kham_pha', 'kham_pha_xep_giay', 'dau_dau', 'do_vui', 'so_do', 'mat_cat'];
         const palette = Array.isArray(b.palette)
           ? b.palette.map(x => String(x || '').trim()).filter(x => /^#[0-9a-fA-F]{6}$/.test(x)).slice(0, 5)
           : [];
@@ -993,7 +998,7 @@ export default {
         } catch (e) { okUrl = false; }
         if (!okUrl) return err('Hãy dán link hợp lệ từ Facebook (Reels/Watch/fb.watch), YouTube Shorts, TikTok hoặc Instagram.');
         const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-        const validModes = ['auto', 'kham_pha', 'kham_pha_xep_giay', 'dau_dau', 'do_vui', 'so_do'];
+        const validModes = ['auto', 'kham_pha', 'kham_pha_xep_giay', 'dau_dau', 'do_vui', 'so_do', 'mat_cat'];
         const job = JSON.stringify({
           id,
           url: link.slice(0, 800),
@@ -1086,6 +1091,45 @@ export default {
         if (rel) {
           await gh(env, `/releases/${rel.id}`, { method: 'DELETE' });
           await gh(env, `/git/refs/tags/sd-${id}`, { method: 'DELETE' });
+        }
+        return json({ ok: true });
+      }
+      // ---------- HOẠT HÌNH MẶT CẮT 2D LAI (VECTOR + MUSE + 3 TẦNG) ----------
+      if (p === '/api/mc/tao' && req.method === 'POST') {
+        const { script, khung, sub_style, palette, voice, nhac, nhac_vol, tighten, use_muse, foley } = await req.json();
+        if (!script || script.trim().length < 20) return err('Kịch bản quá ngắn.');
+        if (script.length > 45000) return err('Kịch bản quá dài.');
+        const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+        const validPals = ['tan_hoa', 'sa_mac', 'dai_duong', 'dong_que', 'khoa_hoc'];
+        const job = JSON.stringify({
+          id, script,
+          khung: ['doc', 'ngang', 'ca_hai'].includes(khung) ? khung : 'doc',
+          sub_style: ['viral', 'pop', 'off'].includes(sub_style) ? sub_style : 'viral',
+          palette: validPals.includes(palette) ? palette : 'tan_hoa',
+          voice: String(voice || 'edge:vi-VN-HoaiMyNeural').slice(0, 60),
+          nhac: String(nhac ?? 'nhe_nhang').replace(/[^a-z0-9_]/g, '').slice(0, 50) || 'tat',
+          nhac_vol: Math.max(0, Math.min(100, Number(nhac_vol ?? 30) || 0)),
+          tighten: tighten !== false,
+          use_muse: use_muse !== false,
+          foley: foley !== false,
+        });
+        const r = await gh(env, `/actions/workflows/${MC_WF}/dispatches`, {
+          method: 'POST', body: JSON.stringify({ ref: 'main', inputs: { job_id: id, job } }),
+        });
+        if (!r.ok) return err('GitHub không nhận lệnh dựng Mặt cắt 2D (' + r.status + '): ' + (await r.text()).slice(0, 200), 502);
+        return json({ ok: true, id });
+      }
+      k = p.match(/^\/api\/mc\/trangthai\/([a-z0-9]+)$/);
+      if (k) return json(await status(env, k[1], 'mc', MC_WF));
+      k = p.match(/^\/mc\/v\/([a-z0-9]+)(?:\/(tai|bia|bia_ngang|sheet|kenh|ngang|ngang_tai))?$/);
+      if (k) return videoProxy(req, env, k[1], k[2] === 'tai' ? '1' : k[2] || '', 'mc');
+      if (p === '/api/mc/ds') return json(await dsPhim(env, new URL(req.url), 'mc-', i => ({ ngang: !!i.file_ngang, khung: i.khung || 'doc', scenes: i.scenes || 0, muse_ok: i.muse_ok || 0, has_sheet: !!i.has_sheet, has_kenh: !!i.has_kenh, qa: i.qa || null, qa_audio: i.qa_audio || null, dang_kenh: i.dang_kenh || '' })));
+      if (p === '/api/mc/xoa' && req.method === 'POST') {
+        const id = String((await req.json()).id || '').replace(/[^a-z0-9]/g, '');
+        const rel = id && await ghJson(env, `/releases/tags/mc-${id}`);
+        if (rel) {
+          await gh(env, `/releases/${rel.id}`, { method: 'DELETE' });
+          await gh(env, `/git/refs/tags/mc-${id}`, { method: 'DELETE' });
         }
         return json({ ok: true });
       }

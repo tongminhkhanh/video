@@ -75,6 +75,19 @@
         "#2563eb"
       ],
       "prompt_addon": "Tương phản biểu cảm mạnh giữa người nói (smugsmile/grin/sly) và người nghe (shock/nervous/laugh)."
+    },
+    {
+      "id": "mat_cat_nha_phao_3tang",
+      "name": "Mặt cắt 2D 3 tầng (kiểu Nhà phao Tân Hóa · 52s)",
+      "mode": "mat_cat",
+      "source": "Học từ video 11 triệu view",
+      "hook_rule": "Mở đầu bằng nghịch lý đời thường dưới 14 chữ: tai họa đang xảy ra nhưng nhân vật vẫn sinh hoạt bình thường.",
+      "pacing_rule": "8–10 cảnh ngắn (~5s/cảnh, 3.3 chữ/giây), đi đúng 6 nhịp: Hook -> Địa lý -> Cách cũ/Biến cố -> Tư duy đảo ngược -> Cơ chế 2 bước -> Số liệu + hỏi kéo bình luận quê bạn.",
+      "visual_style": "flat 2D cartoon cross-section illustration, bold clean dark ink outlines, warm muted natural palette (#8cbd9f, #698e80, #7c543d), clean open sky at top 25%, earthy underground cutaway at bottom 25%, no text, no numbers, no watermark",
+      "camera_rule": "Bố cục 3 tầng cố định: trời trên đặt tiêu đề lớn viền đen, giữa là mô hình mặt cắt cơ học + thẻ vàng chỉ vị trí, đáy nâu đất dành riêng cho phụ đề.",
+      "caption_rule": "Tiêu đề lớn viền đen đổi theo từng cảnh ở đỉnh; phụ đề cụm 2–3 chữ to ở dải đất nâu đáy.",
+      "palette": ["#7c543d", "#8cbd9f", "#698e80", "#5a7450", "#9e8c68"],
+      "prompt_addon": "Kết thúc luôn có 1 câu hỏi mở về địa phương để kéo bình luận (VD: Quê bạn chống kiểu gì, kể tôi nghe với!)."
     }
   ]
 }
