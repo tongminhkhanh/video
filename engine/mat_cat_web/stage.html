@@ -410,7 +410,7 @@
       headTilt = -0.05 + p * 0.4;
     } else if (act === 'vay_chao') {
       const wv = Math.sin(t * 9.0) * 0.34;
-      lArm = [0.26, 0.20]; rArm = [2.35, -0.5 + wv];
+      lArm = [-0.22, -0.20]; rArm = [2.42, 0.22 + wv];
       bodyOffY = Math.sin(t * 4.5) * 4;
     } else if (act === 'lam_viec') {
       const hm = Math.sin(t * 8.5) * 0.55;
@@ -507,7 +507,7 @@
 
     // Blinking (every ~2.8s for 0.14s)
     const blink = (t % 2.8) > 2.66;
-    const eyeY = -24;
+    const eyeY = -20;
     if (blink) {
       inkStyle(3);
       g.beginPath(); g.moveTo(-12, eyeY); g.lineTo(-4, eyeY); g.moveTo(4, eyeY); g.lineTo(12, eyeY); g.stroke();
@@ -526,41 +526,41 @@
     // Eyebrows
     inkStyle(2.8);
     if (expr === 'lo_lang') {
-      g.beginPath(); g.moveTo(-13, -31); g.lineTo(-4, -34); g.moveTo(13, -31); g.lineTo(4, -34); g.stroke();
+      g.beginPath(); g.moveTo(-13, -27); g.lineTo(-4, -30); g.moveTo(13, -27); g.lineTo(4, -30); g.stroke();
     } else if (expr === 'tu_tin') {
-      g.beginPath(); g.moveTo(-13, -33); g.lineTo(-4, -30); g.moveTo(13, -33); g.lineTo(4, -30); g.stroke();
+      g.beginPath(); g.moveTo(-13, -29); g.lineTo(-4, -26); g.moveTo(13, -29); g.lineTo(4, -26); g.stroke();
     } else if (expr === 'ngac_nhien') {
-      g.beginPath(); g.arc(-8, -33, 5, Math.PI, 0); g.arc(8, -33, 5, Math.PI, 0); g.stroke();
+      g.beginPath(); g.arc(-8, -28, 5, Math.PI, 0); g.arc(8, -28, 5, Math.PI, 0); g.stroke();
     }
 
     // Rosy cheeks
     g.fillStyle = 'rgba(255, 110, 110, 0.35)';
-    g.beginPath(); g.ellipse(-14, -16, 4.5, 2.6, 0, 0, Math.PI * 2); g.ellipse(14, -16, 4.5, 2.6, 0, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.ellipse(-14, -13, 4.5, 2.6, 0, 0, Math.PI * 2); g.ellipse(14, -13, 4.5, 2.6, 0, 0, Math.PI * 2); g.fill();
 
     // Real-time lip-sync mouth driven by audio RMS envelope (0..1)
     const mo = clamp(Number(mouth || 0), 0, 1);
     if (mo > 0.14 || expr === 'ngac_nhien') {
-      const mh = expr === 'ngac_nhien' ? 7.5 : (2.8 + mo * 7.8);
-      const mw = expr === 'ngac_nhien' ? 5.5 : (5.5 + mo * 4.5);
+      const mh = expr === 'ngac_nhien' ? 6.8 : (2.6 + mo * 6.8);
+      const mw = expr === 'ngac_nhien' ? 5.2 : (5.2 + mo * 4.0);
       g.fillStyle = '#991b1b'; inkStyle(2.6);
-      g.beginPath(); g.ellipse(0, -11, mw, mh, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+      g.beginPath(); g.ellipse(0, -9, mw, mh, 0, 0, Math.PI * 2); g.fill(); g.stroke();
     } else if (expr === 'lo_lang') {
-      inkStyle(2.8); g.beginPath(); g.arc(0, -7, 6, 1.15 * Math.PI, 1.85 * Math.PI); g.stroke();
+      inkStyle(2.8); g.beginPath(); g.arc(0, -5, 6, 1.15 * Math.PI, 1.85 * Math.PI); g.stroke();
     } else {
-      inkStyle(2.8); g.beginPath(); g.arc(0, -14, 7, 0.15 * Math.PI, 0.85 * Math.PI); g.stroke();
+      inkStyle(2.8); g.beginPath(); g.arc(0, -12, 7, 0.15 * Math.PI, 0.85 * Math.PI); g.stroke();
     }
 
-    // Hat / hair
+    // Hat / hair (kept strictly above eye/eyebrow line at y <= -32)
     if (role.hat === 'non_la') {
       g.fillStyle = '#e7c97a'; inkStyle(3.8);
-      g.beginPath(); g.moveTo(-40, -34); g.lineTo(0, -64); g.lineTo(40, -34); g.closePath(); g.fill(); g.stroke();
+      g.beginPath(); g.moveTo(-40, -35); g.lineTo(0, -65); g.lineTo(40, -35); g.closePath(); g.fill(); g.stroke();
     } else if (role.hat === 'helmet') {
       g.fillStyle = '#ffd43b'; inkStyle(3.8);
-      g.beginPath(); g.arc(0, -30, 26, Math.PI, 0); g.lineTo(30, -28); g.lineTo(-30, -28); g.closePath(); g.fill(); g.stroke();
-      g.fillStyle = '#fcc419'; rr(-6, -54, 12, 22, 4); g.fill(); g.stroke();
+      g.beginPath(); g.arc(0, -32, 24, Math.PI, 0); g.lineTo(29, -31); g.lineTo(-29, -31); g.closePath(); g.fill(); g.stroke();
+      g.fillStyle = '#fcc419'; rr(-6, -57, 12, 22, 4); g.fill(); g.stroke();
     } else {
       g.fillStyle = '#2b211b'; inkStyle(3.2);
-      g.beginPath(); g.arc(0, -27, 25, Math.PI * 0.96, Math.PI * 0.04); g.quadraticCurveTo(10, -40, 0, -35); g.quadraticCurveTo(-12, -40, -24, -27); g.closePath(); g.fill(); g.stroke();
+      g.beginPath(); g.arc(0, -24, 24.5, Math.PI * 1.10, Math.PI * 1.90); g.quadraticCurveTo(10, -36, 0, -32); g.quadraticCurveTo(-12, -36, -23.3, -31.5); g.closePath(); g.fill(); g.stroke();
     }
     g.restore();
 
