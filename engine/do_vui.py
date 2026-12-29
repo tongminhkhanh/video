@@ -12,7 +12,7 @@ import wave
 
 import cv2
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path:
@@ -50,6 +50,7 @@ def parse_quiz(text):
         'style': 'bright clean educational flat illustration, friendly playful style, crisp outlines, vibrant colors, no text, no numbers, no watermark',
         'hook': '',
         'outro': '',
+        'outro_img': '',
         'cta': 'Luyện miễn phí tại thitong.io.vn',
         'countdown': 3,
         'khung': '',
@@ -58,6 +59,7 @@ def parse_quiz(text):
     }
     questions = []
     cur = None
+    pending_img = ''
 
     def flush_cur():
         nonlocal cur
@@ -107,7 +109,8 @@ def parse_quiz(text):
         m_q = re.match(r'^(?:cau|câu|question|q)\s*\d*\s*[:.]\s*(.+)$', line, re.I)
         if m_q:
             flush_cur()
-            cur = {'q': m_q.group(1).strip(), 'img': '', 'opts': [], 'ans': '', 'explain': ''}
+            cur = {'q': m_q.group(1).strip(), 'img': pending_img, 'opts': [], 'ans': '', 'explain': ''}
+            pending_img = ''
             continue
         m_opt = re.match(r'^([A-Da-d])\s*[\).:]\s*(.+)$', line)
         if m_opt and cur is not None:
@@ -131,7 +134,10 @@ def parse_quiz(text):
                 continue
             if cur is not None:
                 if k_norm in ('anh', 'canh', 'hinh', 'mo ta anh', 'img', 'scene'):
-                    cur['img'] = val
+                    if cur['opts'] or cur['ans']:
+                        pending_img = val
+                    else:
+                        cur['img'] = val
                     continue
                 if k_norm in ('dap an', 'dung', 'answer', 'ans'):
                     cur['ans'] = val
@@ -139,10 +145,15 @@ def parse_quiz(text):
                 if k_norm in ('giai thich', 'vi sao', 'ly do', 'explain', 'note'):
                     cur['explain'] = val
                     continue
+            elif k_norm in ('anh', 'canh', 'hinh', 'mo ta anh', 'img', 'scene'):
+                pending_img = val
+                continue
         if cur is not None and not cur['opts'] and not cur['ans']:
             cur['q'] = (cur['q'] + ' ' + line).strip()
 
     flush_cur()
+    if pending_img:
+        meta['outro_img'] = pending_img
     meta['questions'] = questions[:MAX_QUESTIONS]
     if not meta['title'] and questions:
         meta['title'] = ' '.join(questions[0]['q'].split()[:8])
@@ -444,10 +455,18 @@ def build_option_card(letter, text, x, y, cw, ch, state='normal'):
     bs = int(ch * 0.66)
     bx, by = 18, (ch - bs) // 2
     d.rounded_rectangle((bx, by, bx + bs, by + bs), radius=bs // 2, fill=badge_bg)
-    f_l = KP.font_load(max(28, int(bs * 0.56)), 'ExtraBold')
-    lbl = '✓' if state == 'correct' else letter
-    bb = d.textbbox((0, 0), lbl, font=f_l)
-    d.text((bx + (bs - (bb[2] - bb[0])) / 2 - bb[0], by + (bs - (bb[3] - bb[1])) / 2 - bb[1]), lbl, font=f_l, fill=badge_fg)
+    if state == 'correct':
+        # Vẽ dấu tích vector để không bị ô vuông lỗi font (Montserrat không có glyph ✓)
+        pts = [
+            (bx + bs * 0.25, by + bs * 0.53),
+            (bx + bs * 0.44, by + bs * 0.71),
+            (bx + bs * 0.77, by + bs * 0.31),
+        ]
+        d.line(pts, fill=badge_fg, width=max(6, int(bs * 0.11)), joint='curve')
+    else:
+        f_l = KP.font_load(max(28, int(bs * 0.56)), 'ExtraBold')
+        bb = d.textbbox((0, 0), letter, font=f_l)
+        d.text((bx + (bs - (bb[2] - bb[0])) / 2 - bb[0], by + (bs - (bb[3] - bb[1])) / 2 - bb[1]), letter, font=f_l, fill=badge_fg)
 
     tx0 = bx + bs + 22
     max_tw = cw - tx0 - 24
@@ -491,34 +510,100 @@ def build_explain_toast(text, x, y, cw, ch):
     return to_ov(im, x, y)
 
 
+def fit_contain_padded(pil_img, tw, th):
+    """Đặt trọn ảnh vào khung (tw, th) không cắt mất đầu/tay chân.
+    Nền phẳng/trắng dùng chính màu viền; ảnh phong cảnh dùng nền mờ chính nó."""
+    rgb = pil_img.convert('RGB')
+    iw, ih = rgb.size
+    arr = np.asarray(rgb, dtype=np.float32)
+    b = 4
+    ring = np.concatenate([
+        arr[:b, :, :].reshape(-1, 3),
+        arr[-b:, :, :].reshape(-1, 3),
+        arr[:, :b, :].reshape(-1, 3),
+        arr[:, -b:, :].reshape(-1, 3),
+    ], axis=0)
+    if float(ring.std()) < 18.0:
+        med = tuple(int(round(v)) for v in np.median(ring, axis=0))
+        canvas = Image.new('RGB', (tw, th), med)
+    else:
+        canvas = KP.fit_cover(rgb, tw, th).filter(ImageFilter.GaussianBlur(18))
+
+    scale = min(tw / max(1, iw), th / max(1, ih))
+    nw = max(1, min(tw, int(round(iw * scale))))
+    nh = max(1, min(th, int(round(ih * scale))))
+    fg = rgb.resize((nw, nh), Image.LANCZOS)
+    canvas.paste(fg, ((tw - nw) // 2, (th - nh) // 2))
+    return canvas
+
+
+def gentle_zoom_frame(bgr_img, progress, max_zoom=1.035):
+    """Zoom nhẹ 1.00 -> 1.035 mượt để ảnh có sức sống mà không cắt mất chi tiết biên."""
+    h, w = bgr_img.shape[:2]
+    t = max(0.0, min(1.0, float(progress)))
+    e = t * t * (3.0 - 2.0 * t)
+    z = 1.0 + (max_zoom - 1.0) * e
+    if z <= 1.0005:
+        return bgr_img
+    M = np.array([[z, 0.0, (1.0 - z) * w * 0.5], [0.0, z, (1.0 - z) * h * 0.5]], dtype=np.float32)
+    return cv2.warpAffine(bgr_img, M, (w, h), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+
+
+def make_rounded_mask(w, h, radius=28):
+    m = Image.new('L', (w, h), 0)
+    ImageDraw.Draw(m).rounded_rectangle((0, 0, w - 1, h - 1), radius=radius, fill=255)
+    return (np.asarray(m, dtype=np.float32) / 255.0)[:, :, None]
+
+
+def paste_rounded_card(frame, pic_bgr, mask_f32, x, y, border_bgr=(11, 158, 245), radius=28):
+    h, w = pic_bgr.shape[:2]
+    roi = frame[y:y + h, x:x + w].astype(np.float32)
+    frame[y:y + h, x:x + w] = np.clip(roi * (1.0 - mask_f32) + pic_bgr.astype(np.float32) * mask_f32, 0, 255).astype(np.uint8)
+    if border_bgr is not None:
+        pts_img = Image.new('RGBA', (w, h), (0, 0, 0, 0))
+        ImageDraw.Draw(pts_img).rounded_rectangle((2, 2, w - 3, h - 3), radius=radius, outline=(border_bgr[2], border_bgr[1], border_bgr[0], 235), width=4)
+        KP.blend_overlay(frame, to_ov(pts_img, x, y), 1.0)
+
+
 def build_intro_overlay(title, n_q, cta, w, h):
     portrait = h > w
     im = Image.new('RGBA', (w, h), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
-    badge = f'THỬ THÁCH {n_q} CÂU'
-    f_tag = KP.font_load(38 if portrait else 34, 'ExtraBold')
-    tw = int(d.textlength(badge, font=f_tag)) + 72
-    th = 80
-    bx = (w - tw) // 2
-    by = int(h * (0.28 if portrait else 0.22))
-    d.rounded_rectangle((bx, by, bx + tw, by + th), radius=40, fill=(245, 158, 11, 255))
-    d.text((bx + 36, by + 18), badge, font=f_tag, fill=(15, 23, 42, 255))
+    if portrait:
+        cx, max_tw = w // 2, int(w * 0.86)
+        by = 776
+        f_tag = KP.font_load(38, 'ExtraBold')
+        f_t = KP.font_load(70, 'ExtraBold')
+        f_c = KP.font_load(36, 'Bold')
+        cy = 1460
+    else:
+        cx, max_tw = 1408, 860
+        by = 230
+        f_tag = KP.font_load(34, 'ExtraBold')
+        f_t = KP.font_load(64, 'ExtraBold')
+        f_c = KP.font_load(32, 'Bold')
+        cy = 720
 
-    f_t = KP.font_load(74 if portrait else 68, 'ExtraBold')
-    lines = wrap_lines(d, title, f_t, int(w * 0.86), max_lines=4)
-    lh = int((74 if portrait else 68) * 1.22)
+    badge = f'THỬ THÁCH {n_q} CÂU'
+    tw = int(d.textlength(badge, font=f_tag)) + 72
+    th = 76
+    bx = cx - tw // 2
+    d.rounded_rectangle((bx, by, bx + tw, by + th), radius=th // 2, fill=(245, 158, 11, 255))
+    d.text((bx + 36, by + (th - f_tag.size) // 2 - 4), badge, font=f_tag, fill=(15, 23, 42, 255))
+
+    lines = wrap_lines(d, title, f_t, max_tw, max_lines=4)
+    lh = int(f_t.size * 1.24)
     ty = by + th + 48
     for ln in lines:
         lw = d.textlength(ln, font=f_t)
-        d.text(((w - lw) / 2 + 4, ty + 6), ln, font=f_t, fill=(0, 0, 0, 175))
-        d.text(((w - lw) / 2, ty), ln, font=f_t, fill=(255, 255, 255, 255))
+        d.text((cx - lw / 2 + 3, ty + 5), ln, font=f_t, fill=(0, 0, 0, 175))
+        d.text((cx - lw / 2, ty), ln, font=f_t, fill=(255, 255, 255, 255))
         ty += lh
 
-    f_c = KP.font_load(36 if portrait else 32, 'Bold')
-    cw = int(d.textlength(cta, font=f_c)) + 64
-    cy = int(h * (0.76 if portrait else 0.78))
-    d.rounded_rectangle(((w - cw) // 2, cy, (w + cw) // 2, cy + 76), radius=38, fill=(255, 255, 255, 240))
-    d.text(((w - d.textlength(cta, font=f_c)) / 2, cy + 17), cta, font=f_c, fill=(15, 23, 42, 255))
+    cw = min(max_tw + 20, int(d.textlength(cta, font=f_c)) + 64)
+    ch = 78
+    d.rounded_rectangle((cx - cw // 2, cy, cx + cw // 2, cy + ch), radius=ch // 2, fill=(255, 255, 255, 245))
+    d.text((cx - d.textlength(cta, font=f_c) / 2, cy + (ch - f_c.size) // 2 - 4), cta, font=f_c, fill=(15, 23, 42, 255))
     return to_ov(im, 0, 0)
 
 
@@ -526,30 +611,40 @@ def build_outro_overlay(n_q, cta, w, h):
     portrait = h > w
     im = Image.new('RGBA', (w, h), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
-    f_big = KP.font_load(76 if portrait else 70, 'ExtraBold')
-    f_sub = KP.font_load(44 if portrait else 38, 'Bold')
-    f_cta = KP.font_load(40 if portrait else 36, 'ExtraBold')
+    if portrait:
+        cx, max_tw = w // 2, int(w * 0.86)
+        y0 = 790
+        sub_dy = 230
+        cy = 1170
+        f_big = KP.font_load(74, 'ExtraBold')
+        f_sub = KP.font_load(44, 'Bold')
+        f_cta = KP.font_load(40, 'ExtraBold')
+    else:
+        cx, max_tw = 1408, 860
+        y0 = 260
+        sub_dy = 210
+        cy = 620
+        f_big = KP.font_load(66, 'ExtraBold')
+        f_sub = KP.font_load(38, 'Bold')
+        f_cta = KP.font_load(36, 'ExtraBold')
 
-    y0 = int(h * (0.28 if portrait else 0.22))
     for txt, font, col, dy in (
         (f'BẠN ĐÚNG MẤY / {n_q} CÂU?', f_big, (255, 225, 53, 255), 0),
-        ('Bình luận điểm số bên dưới!', f_sub, (255, 255, 255, 255), 140),
+        ('Bình luận điểm số bên dưới!', f_sub, (255, 255, 255, 255), sub_dy),
     ):
-        lines = wrap_lines(d, txt, font, int(w * 0.86), max_lines=2)
+        lines = wrap_lines(d, txt, font, max_tw, max_lines=2)
         ty = y0 + dy
         for ln in lines:
             lw = d.textlength(ln, font=font)
-            d.text(((w - lw) / 2 + 3, ty + 5), ln, font=font, fill=(0, 0, 0, 180))
-            d.text(((w - lw) / 2, ty), ln, font=font, fill=col)
+            d.text((cx - lw / 2 + 3, ty + 5), ln, font=font, fill=(0, 0, 0, 180))
+            d.text((cx - lw / 2, ty), ln, font=font, fill=col)
             ty += int(font.size * 1.25)
 
-    cw = min(int(w * 0.88), int(d.textlength(cta, font=f_cta)) + 76)
+    cw = min(max_tw + 20, int(d.textlength(cta, font=f_cta)) + 76)
     ch = 92
-    cx = (w - cw) // 2
-    cy = int(h * (0.64 if portrait else 0.66))
-    d.rounded_rectangle((cx, cy, cx + cw, cy + ch), radius=46, fill=(245, 158, 11, 255))
+    d.rounded_rectangle((cx - cw // 2, cy, cx + cw // 2, cy + ch), radius=ch // 2, fill=(245, 158, 11, 255))
     lw = d.textlength(cta, font=f_cta)
-    d.text(((w - lw) / 2, cy + (ch - f_cta.size) // 2 - 4), cta, font=f_cta, fill=(15, 23, 42, 255))
+    d.text((cx - lw / 2, cy + (ch - f_cta.size) // 2 - 4), cta, font=f_cta, fill=(15, 23, 42, 255))
     return to_ov(im, 0, 0)
 
 
@@ -573,20 +668,17 @@ def draw_countdown(frame, rem_sec, total_cd, cx, cy, r, bar_x, bar_y, bar_w):
 def make_quiz_cover(pil_img, title, brand, n_q, out_path, w, h):
     portrait = h > w
     bg = make_gradient_bg(w, h)
+    sx, sy, sw, sh = (56, 176, 968, 544) if portrait else (64, 240, 860, 484)
     if pil_img is not None:
-        img_rgb = np.asarray(KP.fit_cover(pil_img, w, h))
-        img_bgr = cv2.cvtColor(img_rgb, cv2.COLOR_RGB2BGR)
-        bg = cv2.addWeighted(img_bgr, 0.34, bg, 0.66, 0.0)
-    im = Image.fromarray(cv2.cvtColor(bg, cv2.COLOR_BGR2RGB)).convert('RGBA')
-    ov = build_intro_overlay(title, n_q, brand, w, h)
-    ov_rgba = np.zeros((h, w, 4), dtype=np.uint8)
-    ov_rgba[:, :, :3] = ov[0][:, :, [2, 1, 0]].astype(np.uint8)
-    ov_rgba[:, :, 3] = np.clip(ov[1][:, :, 0] * 255.0, 0, 255).astype(np.uint8)
-    im.alpha_composite(Image.fromarray(ov_rgba, 'RGBA'))
-    im.convert('RGB').save(out_path, quality=92)
+        card_rgb = np.asarray(fit_contain_padded(pil_img, sw, sh))
+        card_bgr = cv2.cvtColor(card_rgb, cv2.COLOR_RGB2BGR)
+        paste_rounded_card(bg, card_bgr, make_rounded_mask(sw, sh, 28), sx, sy)
+    KP.blend_overlay(bg, build_brand_pill(brand, '', w, h), 1.0)
+    KP.blend_overlay(bg, build_intro_overlay(title, n_q, brand, w, h), 1.0)
+    Image.fromarray(cv2.cvtColor(bg, cv2.COLOR_BGR2RGB)).save(out_path, quality=92)
 
 
-def render_quiz_variant(parsed, raw_imgs, tl, wav_path, out_mp4, out_cover, w, h):
+def render_quiz_variant(parsed, raw_imgs, tl, wav_path, out_mp4, out_cover, w, h, outro_img=None):
     """Dựng 1 bản video đố vui (dọc 9:16 hoặc ngang 16:9)."""
     portrait = h > w
     qs = parsed['questions']
@@ -594,41 +686,46 @@ def render_quiz_variant(parsed, raw_imgs, tl, wav_path, out_mp4, out_cover, w, h
     brand = parsed['brand'] or 'THITONG.IO.VN'
     cta = parsed['cta'] or 'Luyện miễn phí tại thitong.io.vn'
     total_sec = tl['total']
-    log(f'Dựng Đố vui {w}x{h} ({total_sec:.1f}s, {n_q} câu)...')
+    max_opts = max(len(q['opts']) for q in qs)
+    log(f'Dựng Đố vui {w}x{h} ({total_sec:.1f}s, {n_q} câu, max_opts={max_opts})...')
 
     base_bg = make_gradient_bg(w, h)
     make_quiz_cover(raw_imgs[0] if raw_imgs else None, parsed['title'], brand, n_q, out_cover, w, h)
 
     if portrait:
-        img_box = (56, 160, 968, 520)
-        q_box = (56, 706, 968, 250)
-        bar_geom = (96, 990, 888)
-        cd_geom = (540, 1082, 54)
-        opt_rects = [(56, 1164 + i * 138, 968, 118) for i in range(4)]
-        exp_box = (56, 1732, 968, 126)
+        show_box = (56, 176, 968, 544)
+        if max_opts <= 3:
+            img_box = (56, 154, 968, 600)
+            q_box = (56, 778, 968, 240)
+            bar_geom = (96, 1044, 888)
+            cd_geom = (540, 1130, 52)
+            opt_rects = [(56, 1212 + i * 144, 968, 122) for i in range(4)]
+            exp_box = (56, 1666, 968, 156)
+        else:
+            img_box = (56, 154, 968, 544)
+            q_box = (56, 718, 968, 232)
+            bar_geom = (96, 974, 888)
+            cd_geom = (540, 1058, 50)
+            opt_rects = [(56, 1134 + i * 136, 968, 116) for i in range(4)]
+            exp_box = (56, 1700, 968, 150)
     else:
-        img_box = (64, 134, 790, 480)
-        q_box = (64, 640, 790, 250)
-        bar_geom = (64, 926, 790)
+        show_box = (64, 240, 860, 484)
+        img_box = (64, 134, 820, 462)
+        q_box = (64, 620, 820, 260)
+        bar_geom = (64, 910, 820)
         cd_geom = (1380, 244, 52)
-        opt_rects = [
-            (900, 336, 956, 116),
-            (900, 474, 956, 116),
-            (900, 612, 956, 116),
-            (900, 750, 956, 116),
-        ]
-        exp_box = (900, 898, 956, 122)
+        opt_rects = [(924, 336 + i * 138, 932, 116) for i in range(4)]
+        exp_box = (924, 898, 932, 122)
 
-    img_hi_w, img_hi_h = int(round(img_box[2] * 1.12)), int(round(img_box[3] * 1.12))
-    q_img_bgr = []
-    for im in raw_imgs:
-        rgb = np.asarray(KP.fit_cover(im, img_hi_w, img_hi_h))
-        q_img_bgr.append(cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR))
+    ix, iy, iw, ih = img_box
+    sx, sy, sw, sh = show_box
+    q_img_bgr = [cv2.cvtColor(np.asarray(fit_contain_padded(im, iw, ih)), cv2.COLOR_RGB2BGR) for im in raw_imgs]
+    intro_card_bgr = cv2.cvtColor(np.asarray(fit_contain_padded(raw_imgs[0], sw, sh)), cv2.COLOR_RGB2BGR)
+    outro_src = outro_img if outro_img is not None else raw_imgs[0]
+    outro_card_bgr = cv2.cvtColor(np.asarray(fit_contain_padded(outro_src, sw, sh)), cv2.COLOR_RGB2BGR)
 
-    mask_img = np.zeros((img_box[3], img_box[2], 1), dtype=np.float32)
-    mask_pil = Image.new('L', (img_box[2], img_box[3]), 0)
-    ImageDraw.Draw(mask_pil).rounded_rectangle((0, 0, img_box[2] - 1, img_box[3] - 1), radius=28, fill=255)
-    mask_img[:, :, 0] = np.asarray(mask_pil, dtype=np.float32) / 255.0
+    mask_img = make_rounded_mask(iw, ih, 28)
+    mask_show = make_rounded_mask(sw, sh, 28)
 
     intro_ov = build_intro_overlay(VT.strip_display_tags(parsed['title']), n_q, cta, w, h)
     outro_ov = build_outro_overlay(n_q, cta, w, h)
@@ -670,15 +767,15 @@ def render_quiz_variant(parsed, raw_imgs, tl, wav_path, out_mp4, out_cover, w, h
 
             if t < tl['questions'][0]['start']:
                 p = t / max(0.2, tl['questions'][0]['start'])
-                pic = KP.ken_burns_frame(q_img_bgr[0], w, h, p, 0)
-                frame = cv2.addWeighted(pic, 0.25, frame, 0.75, 0.0)
+                pic = gentle_zoom_frame(intro_card_bgr, p)
+                paste_rounded_card(frame, pic, mask_show, sx, sy)
                 KP.blend_overlay(frame, brand_intro, 1.0)
                 op = min(1.0, t / 0.35)
                 KP.blend_overlay(frame, intro_ov, op)
             elif t >= tl['outro'][0]:
                 dt = t - tl['outro'][0]
-                pic = KP.ken_burns_frame(q_img_bgr[0], w, h, min(1.0, dt / 4.0), 1)
-                frame = cv2.addWeighted(pic, 0.22, frame, 0.78, 0.0)
+                pic = gentle_zoom_frame(outro_card_bgr, min(1.0, dt / 4.0))
+                paste_rounded_card(frame, pic, mask_show, sx, sy)
                 KP.blend_overlay(frame, brand_intro, 1.0)
                 KP.blend_overlay(frame, outro_ov, min(1.0, dt / 0.35))
             else:
@@ -690,9 +787,8 @@ def render_quiz_variant(parsed, raw_imgs, tl, wav_path, out_mp4, out_cover, w, h
                 sp = tl['questions'][qi]
                 q = qs[qi]
                 q_prog = (t - sp['start']) / max(0.2, sp['end'] - sp['start'])
-                pic = KP.ken_burns_frame(q_img_bgr[qi], iw, ih, q_prog, qi)
-                roi = frame[iy:iy + ih, ix:ix + iw].astype(np.float32)
-                frame[iy:iy + ih, ix:ix + iw] = np.clip(roi * (1.0 - mask_img) + pic.astype(np.float32) * mask_img, 0, 255).astype(np.uint8)
+                pic = gentle_zoom_frame(q_img_bgr[qi], q_prog)
+                paste_rounded_card(frame, pic, mask_img, ix, iy, border_bgr=(255, 255, 255))
 
                 KP.blend_overlay(frame, brand_qs[qi], 1.0)
                 KP.blend_overlay(frame, q_cards[qi], min(1.0, (t - sp['start']) / 0.22))
@@ -754,23 +850,33 @@ def run(job, out_dir):
             desc = q['img'] or f'friendly bright illustration symbolizing Vietnamese school quiz question: {q["q"][:120]}'
             if can_muse:
                 try:
-                    im = MUSE.call_muse_scene(desc, style=parsed['style'], aspect='ngang' if khung == 'ngang' else 'doc', timeout=120)
+                    # Khung thẻ câu hỏi luôn nằm ngang (~16:9), nên gọi Muse ngang để không cắt mất mặt/đầu nhân vật
+                    im = MUSE.call_muse_scene(desc, style=parsed['style'], aspect='ngang', timeout=120)
                     raw_imgs.append(im)
                     muse_ok += 1
-                    log(f'Muse câu {i + 1}/{len(qs)}: OK')
+                    log(f'Muse câu {i + 1}/{len(qs)}: OK ({im.size[0]}x{im.size[1]})')
                     continue
                 except Exception as e:
                     log(f'Muse câu {i + 1}/{len(qs)} lỗi ({e}), dùng nền chuyển sắc.')
             raw_imgs.append(KP.fallback_image(i, 1280, 720))
 
+        outro_pil = None
+        if parsed.get('outro_img') and can_muse:
+            try:
+                outro_pil = MUSE.call_muse_scene(parsed['outro_img'], style=parsed['style'], aspect='ngang', timeout=120)
+                muse_ok += 1
+                log(f'Muse ảnh outro: OK ({outro_pil.size[0]}x{outro_pil.size[1]})')
+            except Exception as e:
+                log(f'Muse ảnh outro lỗi ({e}), dùng ảnh câu 1.')
+
         base = KP.slug(parsed['title'])
         file_doc, file_ngang = '', ''
         if khung in ('doc', 'ca_hai'):
             file_doc = base + '.mp4'
-            render_quiz_variant(parsed, raw_imgs, tl, wav_path, os.path.join(out_dir, file_doc), os.path.join(out_dir, 'bia.jpg'), 1080, 1920)
+            render_quiz_variant(parsed, raw_imgs, tl, wav_path, os.path.join(out_dir, file_doc), os.path.join(out_dir, 'bia.jpg'), 1080, 1920, outro_img=outro_pil)
         if khung in ('ngang', 'ca_hai'):
             file_ngang = base + '_ngang_16x9.mp4'
-            render_quiz_variant(parsed, raw_imgs, tl, wav_path, os.path.join(out_dir, file_ngang), os.path.join(out_dir, 'bia_ngang.jpg'), 1920, 1080)
+            render_quiz_variant(parsed, raw_imgs, tl, wav_path, os.path.join(out_dir, file_ngang), os.path.join(out_dir, 'bia_ngang.jpg'), 1920, 1080, outro_img=outro_pil)
 
         info = {
             'ok': True,
