@@ -321,6 +321,12 @@
         <input type="text" id="paV" placeholder="Cách đọc (VD: I O E)" style="flex:1">
         <button class="btn" onclick="paAdd()">Thêm</button>
       </div>
+      <div class="row" style="margin-top:8px">
+        <button class="btn or" type="button" onclick="paLoadPreset()">Nạp nhanh 23 từ chuẩn</button>
+        <input type="file" id="paCsvFile" accept=".csv,.txt" class="hide" onchange="paImportCsv(this)">
+        <button class="btn ghost" type="button" onclick="$('paCsvFile').click()">Nhập file CSV</button>
+        <button class="btn ghost" type="button" onclick="paExportCsv()">Xuất file CSV</button>
+      </div>
       <label>Tìm</label>
       <input type="text" id="paQ" oninput="paRender()" placeholder="Gõ để tìm...">
       <div id="paList" style="margin-top:8px"></div>
@@ -1007,6 +1013,62 @@ async function paDel(k) { if (confirm('Xoá "' + k + '"?')) await paSave({ remov
 async function quickAdd(w) {
   const v = prompt(`Máy nên đọc "${w}" thế nào? (VD: IOE → I O E)`);
   if (v && v.trim()) await paSave({ add: { [w]: v.trim() } });
+}
+const PA_PRESET = {
+  'UBND': 'ủy ban nhân dân', 'TP.HCM': 'thành phố Hồ Chí Minh', 'CSGT': 'cảnh sát giao thông',
+  'THPT': 'trung học phổ thông', 'THCS': 'trung học cơ sở', 'VNĐ': 'việt nam đồng',
+  'KTX': 'ký túc xá', 'SGK': 'sách giáo khoa', 'GD&ĐT': 'giáo dục và đào tạo',
+  'IOE': 'I O E', 'VioEdu': 'Vi Ô Ê Đu', 'Violympic': 'Vi Ô Lim Pích',
+  'thitong.io.vn': 'thi tông chấm i ô chấm vê en', 'ChatGPT': 'chát gi pi ti',
+  'ZeroTTS': 'di rô ti ti ét', 'Turbo': 'tua bô', 'MB': 'mê ga bai', 'GB': 'gi ga bai',
+  'CPU': 'xi pi diu', 'GPU': 'gi pi diu', 'USB': 'diu ét bi', 'PDF': 'pi đi ép', 'MP3': 'em pi ba'
+};
+async function paLoadPreset() {
+  const add = {};
+  for (const [k, v] of Object.entries(PA_PRESET)) if (!PA[k]) add[k] = v;
+  const n = Object.keys(add).length;
+  if (!n) return alert('Tất cả 23 từ chuẩn đã có sẵn trong từ điển rồi.');
+  await paSave({ add });
+  alert(`Đã nạp thêm ${n} từ chuẩn mới (giữ nguyên các từ bạn đã tùy chỉnh).`);
+}
+function paParseCsvLine(line) {
+  const out = []; let cur = '', q = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (ch === '"') { if (q && line[i + 1] === '"') { cur += '"'; i++; } else q = !q; }
+    else if (ch === ',' && !q) { out.push(cur.trim()); cur = ''; }
+    else cur += ch;
+  }
+  out.push(cur.trim());
+  return out;
+}
+async function paImportCsv(inp) {
+  const f = inp.files[0]; if (!f) return;
+  try {
+    const txt = (await f.text()).replace(/^\uFEFF/, '');
+    const add = {};
+    for (const raw of txt.split(/\r?\n/)) {
+      if (!raw.trim()) continue;
+      const cols = paParseCsvLine(raw);
+      const k = (cols[0] || '').trim(), v = (cols[1] || '').trim();
+      if (!k || !v) continue;
+      if (/^(từ gốc|tu goc|chữ viết|chu viet|key)$/i.test(k)) continue;
+      add[k] = v;
+    }
+    const n = Object.keys(add).length;
+    if (!n) return alert('Không tìm thấy cặp "Từ gốc,Cách đọc" hợp lệ trong file CSV.');
+    await paSave({ add });
+    alert(`Đã nhập ${n} từ từ file CSV.`);
+  } catch (e) { alert('Lỗi đọc CSV: ' + e.message); }
+  inp.value = '';
+}
+function paExportCsv() {
+  const esc = s => '"' + String(s).replace(/"/g, '""') + '"';
+  const rows = ['Từ gốc,Cách đọc'];
+  for (const k of Object.keys(PA).sort((a, b) => a.localeCompare(b))) rows.push(`${esc(k)},${esc(PA[k])}`);
+  const blob = new Blob(['\uFEFF' + rows.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'tu-dien-phat-am.csv';
+  document.body.appendChild(a); a.click(); a.remove();
 }
 
 // ---------------- nhạc nền & chế độ màu / Muse ----------------

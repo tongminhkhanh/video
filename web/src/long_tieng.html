@@ -1,0 +1,364 @@
+<!doctype html><html lang="vi"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Lồng tiếng Việt theo phụ đề .srt</title>
+<style>
+  :root { --bg:#f7f3e9; --card:#fff; --ink:#17130f; --muted:#6b6359; --ac:#0f766e; --or:#ee8014; --red:#c8202c; --line:#e4dccb; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; }
+  main { max-width:920px; margin:0 auto; padding:18px 16px 64px; }
+  h1 { margin:0 0 6px; font-size:24px; }
+  h2 { margin:0 0 10px; font-size:18px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:18px; margin-bottom:16px; }
+  .muted { color:var(--muted); font-size:14px; }
+  label { display:block; font-size:14px; font-weight:600; color:#4b433a; margin:12px 0 6px; }
+  input[type=text], input[type=password], select, textarea { width:100%; border:1.5px solid var(--line); border-radius:12px; padding:11px 12px; font:inherit; background:#fff; color:var(--ink); }
+  textarea { min-height:240px; resize:vertical; font-family:ui-monospace,Consolas,monospace; font-size:13.5px; line-height:1.5; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .btn { border:0; border-radius:12px; padding:11px 16px; font:700 15px/1.2 inherit; cursor:pointer; background:var(--ac); color:#fff; text-decoration:none; display:inline-flex; align-items:center; justify-content:center; gap:6px; }
+  .btn.or { background:var(--or); }
+  .btn.ghost { background:#f1e8d8; color:var(--ink); }
+  .btn.red { background:var(--red); }
+  .btn[disabled] { opacity:.5; cursor:not-allowed; }
+  .tabs2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .chip { border:1.5px solid var(--line); border-radius:12px; padding:10px 8px; font:600 14px inherit; background:#fff; color:var(--ink); cursor:pointer; text-align:center; }
+  .chip.on { border-color:var(--ac); background:#ccfbf1; color:#115e59; }
+  .hide { display:none!important; }
+  .ok { background:#e7f6ec; color:#155d37; border-radius:12px; padding:12px 14px; margin:10px 0; }
+  .warn { background:#fdecec; color:#9a1d24; border-radius:12px; padding:12px 14px; margin:10px 0; }
+  .spin { display:inline-block; width:16px; height:16px; border:2.5px solid #d5ccb9; border-top-color:var(--ac); border-radius:50%; animation:sp .8s linear infinite; vertical-align:-3px; margin-right:8px; }
+  @keyframes sp { to { transform:rotate(360deg); } }
+  video { width:100%; max-height:520px; border-radius:14px; background:#000; margin-top:8px; }
+  .item { border-top:1px solid var(--line); padding:12px 0; }
+  .item:first-child { border-top:0; padding-top:0; }
+  .badge { display:inline-block; font-size:12px; font-weight:700; padding:3px 8px; border-radius:99px; background:#ccfbf1; color:#115e59; margin-right:6px; }
+  @media(max-width:680px){ .grid2 { grid-template-columns:1fr; } .btn:not(.ghost):not(.sm) { width:100%; } }
+</style>
+</head><body>
+<main>
+  <section id="login" class="card hide">
+    <h1>Lồng tiếng Việt theo phụ đề .srt</h1>
+    <p class="muted">Nhập mật khẩu trang web để bắt đầu.</p>
+    <label>Mật khẩu</label>
+    <input type="password" id="pw" onkeydown="if(event.key==='Enter')login()">
+    <p><button class="btn" onclick="login()">Vào xưởng</button></p>
+    <div id="loginErr"></div>
+  </section>
+
+  <section id="app" class="hide">
+    <div class="card">
+      <h1>Lồng tiếng Việt khớp file phụ đề .srt</h1>
+      <p class="muted">Thả file <code>.srt</code> / <code>.vtt</code> tiếng Việt (tự động đọc khớp đúng từng mốc giây, câu nào dài sẽ <b>co giãn tốc độ mượt</b> không méo giọng). Hỗ trợ dán link video gốc (MP4 / YouTube / TikTok / Facebook) để ghép thẳng + hạ tiếng gốc, hoặc để trống để xuất file <b>long_tieng.mp3</b> nạp CapCut kèm video xem trước phụ đề.</p>
+    </div>
+
+    <div class="card">
+      <h2>Bước 1. Nhập phụ đề .srt &amp; link video gốc (tùy chọn)</h2>
+      <div class="row">
+        <input type="file" id="srtFile" accept=".srt,.vtt,.txt" class="hide" onchange="loadSrtFile(this)">
+        <button class="btn ghost sm" type="button" onclick="$('srtFile').click()">Chọn file .srt / .vtt từ máy</button>
+        <button class="btn or sm" type="button" onclick="copyTranslate(this)">Chép lệnh dịch .srt sang tiếng Việt</button>
+        <button class="btn ghost sm" type="button" onclick="loadSample()">Nạp mẫu thử .srt</button>
+      </div>
+      <label>Nội dung phụ đề .srt (hỗ trợ <code>[en]...[/en]</code> và <code>[nghỉ 1s]</code>, tối đa 180 câu)</label>
+      <textarea id="srt" oninput="onSrt()" placeholder="1&#10;00:00:00,500 --> 00:00:03,500&#10;Xin chào! Đây là bản lồng tiếng khớp mốc thời gian."></textarea>
+      <p class="muted" id="stats" style="margin:6px 0 0"></p>
+
+      <label>Link video gốc <span class="muted">(tùy chọn: MP4 trực tiếp hoặc YouTube / TikTok / Facebook; để trống = xuất MP3 + video xem trước)</span></label>
+      <input type="text" id="videoUrl" oninput="localStorage.setItem('lt_vurl', this.value)" placeholder="https://... (để trống nếu chỉ muốn xuất MP3 nạp vào CapCut)">
+    </div>
+
+    <div class="card">
+      <h2>Bước 2. Tùy chọn giọng đọc &amp; xuất bản</h2>
+      <label>Tiêu đề video</label>
+      <input type="text" id="title" oninput="localStorage.setItem('lt_title', this.value)" placeholder="VD: Lồng tiếng – Khám phá đại dương sâu">
+
+      <div class="grid2">
+        <div>
+          <label>Giọng đọc tiếng Việt</label>
+          <select id="voice" onchange="localStorage.setItem('lt_voice', this.value)"></select>
+        </div>
+        <div>
+          <label>Tốc độ co giãn tối đa cho câu dài</label>
+          <select id="maxSpeed" onchange="localStorage.setItem('lt_speed', this.value)">
+            <option value="1.25">1.25x (tự nhiên nhất)</option>
+            <option value="1.35" selected>1.35x (khuyến nghị)</option>
+            <option value="1.5">1.5x (cho phụ đề dày)</option>
+          </select>
+        </div>
+      </div>
+
+      <label>Khung video xem trước <span class="muted">(khi không dán link video gốc)</span></label>
+      <div class="tabs2">
+        <button class="chip on" id="kNgang" type="button" onclick="setKhung('ngang')">Ngang 16:9</button>
+        <button class="chip" id="kDoc" type="button" onclick="setKhung('doc')">Dọc 9:16</button>
+      </div>
+
+      <div class="row" style="margin-top:12px">
+        <span class="muted">Âm lượng tiếng gốc video: <b id="ovTxt">15%</b></span>
+        <input type="range" id="origVol" min="0" max="50" value="15" style="flex:1;max-width:260px" oninput="$('ovTxt').textContent=this.value+'%';localStorage.setItem('lt_ovol',this.value)">
+      </div>
+
+      <label>Nhạc nền thêm (tùy chọn)</label>
+      <div class="row">
+        <select id="nhac" style="flex:1" onchange="nhacSave()"></select>
+        <button class="btn ghost sm" type="button" id="nhacPlay" onclick="nhacNghe()">▶ Nghe</button>
+      </div>
+      <div id="nhacMoTa" class="muted" style="margin-top:4px"></div>
+      <audio id="nhacAudio" class="hide" controls loop style="width:100%;margin-top:6px"></audio>
+      <div id="nhacVolBox" class="row" style="margin-top:8px">
+        <span class="muted">Âm lượng nhạc: <b id="nvTxt">20%</b></span>
+        <input type="range" id="nhacVol" min="0" max="100" value="20" style="flex:1;max-width:260px" oninput="nhacSave()">
+      </div>
+      <details style="margin-top:8px">
+        <summary class="muted" style="cursor:pointer">Dùng nhạc của mình (tải lên mp3 / m4a / wav / aac / ogg)</summary>
+        <input type="file" id="nhacFile" accept="audio/*,.mp3,.m4a,.wav,.aac,.ogg" style="margin-top:6px">
+        <input type="text" id="nhacTen" placeholder="Tên bài nhạc" style="margin-top:6px">
+        <input type="text" id="nhacNguon" placeholder="Nguồn (tùy chọn)" style="margin-top:6px">
+        <p class="row" style="margin-top:8px"><button class="btn ghost sm" type="button" id="nhacUp" onclick="nhacUpload()">Tải nhạc lên</button> <span id="nhacMsg" class="muted"></span></p>
+      </details>
+
+      <label style="display:flex;gap:10px;align-items:center;font-weight:500"><input type="checkbox" id="burnSubs" checked onchange="localStorage.setItem('lt_burn', this.checked?'1':'0')" style="width:auto"> Đốt phụ đề tiếng Việt lên video gốc (khi có video_url)</label>
+
+      <p style="margin-top:16px"><button class="btn" id="go" onclick="make()">Bắt đầu lồng tiếng SRT</button></p>
+      <div id="job"></div>
+    </div>
+
+    <div class="card">
+      <div class="row" style="justify-content:space-between">
+        <h2 style="margin:0">Bước 3. Bản lồng tiếng đã xuất</h2>
+        <button class="btn ghost sm" type="button" onclick="loadList()">Làm mới</button>
+      </div>
+      <div id="list" style="margin-top:12px"><p class="muted">Đang tải...</p></div>
+    </div>
+  </section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const escH = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function api(p, opt = {}) {
+  const r = await fetch(p, { ...opt, headers: { 'content-type': 'application/json', ...(opt.headers || {}) } });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error || ('Lỗi ' + r.status));
+  return d;
+}
+function show(id) { $('login').classList.toggle('hide', id !== 'login'); $('app').classList.toggle('hide', id !== 'app'); }
+
+const SAMPLE_SRT = `1
+00:00:00,400 --> 00:00:03,400
+Ở độ sâu hơn một nghìn mét dưới đáy biển, ánh sáng Mặt Trời hoàn toàn biến mất.
+
+2
+00:00:03,800 --> 00:00:07,200
+Nhưng hàng nghìn loài sinh vật kỳ lạ vẫn tự phát sáng như dải ngân hà!
+
+3
+00:00:07,600 --> 00:00:11,200
+Hiện tượng này gọi là phát quang sinh học, giúp chúng săn mồi và tránh kẻ thù.`;
+
+let KHUNG = localStorage.getItem('lt_khung') || 'ngang';
+let NHAC = [];
+let POLL = null;
+
+function setKhung(k) {
+  KHUNG = k === 'doc' ? 'doc' : 'ngang';
+  localStorage.setItem('lt_khung', KHUNG);
+  $('kNgang').classList.toggle('on', KHUNG === 'ngang');
+  $('kDoc').classList.toggle('on', KHUNG === 'doc');
+}
+
+function loadSample() {
+  $('srt').value = SAMPLE_SRT;
+  if (!$('title').value.trim()) $('title').value = 'Bí ẩn đại dương phát sáng';
+  onSrt();
+}
+
+function loadSrtFile(inp) {
+  const f = inp.files[0];
+  if (!f) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    $('srt').value = String(reader.result || '').replace(/^\uFEFF/, '');
+    if (!$('title').value.trim()) $('title').value = f.name.replace(/\.[^.]+$/, '');
+    onSrt();
+  };
+  reader.readAsText(f, 'utf-8');
+  inp.value = '';
+}
+
+function onSrt() {
+  const t = $('srt').value;
+  localStorage.setItem('lt_srt', t);
+  const n = (t.match(/-->/g) || []).length;
+  $('stats').textContent = n ? `Nhận diện: ${Math.min(180, n)} dòng phụ đề (tối đa 180)` : 'Chưa thấy mốc thời gian --> nào.';
+}
+
+async function copyTranslate(btn) {
+  const prompt = `Hãy dịch file phụ đề SRT dưới đây sang tiếng Việt tự nhiên để lồng tiếng video (KHÔNG làm lệch số thứ tự và mốc thời gian):
+- Giữ nguyên 100% các dòng số thứ tự và mốc 00:00:00,000 --> 00:00:00,000.
+- Dịch gọn, súc tích sao cho thời lượng đọc tiếng Việt khớp vừa khít khoảng thời gian mỗi câu.
+- Con số viết bằng chữ nếu cần đọc rõ; từ tiếng Anh cần giữ nguyên thì bọc [en]...[/en].
+- Chỉ trả về đúng nội dung file .srt trong 1 khối mã.
+
+(Dán nội dung .srt gốc của bạn bên dưới dòng này)`;
+  let ok = 1;
+  try { await navigator.clipboard.writeText(prompt); }
+  catch (e) { const a = document.createElement('textarea'); a.value = prompt; document.body.append(a); a.select(); ok = document.execCommand('copy'); a.remove(); }
+  const old = btn.dataset.o || (btn.dataset.o = btn.innerHTML);
+  btn.textContent = ok ? 'Đã chép lệnh dịch SRT!' : 'Không chép được';
+  setTimeout(() => { btn.innerHTML = old; }, 2200);
+}
+
+function nhacKey(x) { return x && typeof x === 'object' ? (x.key || x.id || x.name || '') : String(x || ''); }
+async function loadNhac() {
+  const nh = await api('/api/nhac').catch(() => ({ list: [] }));
+  NHAC = Array.isArray(nh) ? nh : (nh.list || nh.nhac || []);
+  let h = '<option value="tat">Tắt nhạc thêm (khuyến nghị khi lồng video có tiếng gốc)</option>';
+  if (NHAC.length) h = '<option value="tat">Tắt nhạc thêm</option>' + NHAC.map(x => `<option value="${escH(nhacKey(x))}">${escH(x.ten || x.name || nhacKey(x))}</option>`).join('');
+  $('nhac').innerHTML = h;
+  const saved = localStorage.getItem('lt_nhac') || 'tat';
+  $('nhac').value = [...$('nhac').options].some(o => o.value === saved) ? saved : 'tat';
+  $('nhacVol').value = localStorage.getItem('lt_nvol') || '20';
+  nhacShow();
+}
+function nhacShow() {
+  const k = $('nhac').value, n = NHAC.find(x => nhacKey(x) === k);
+  $('nhacMoTa').textContent = k === 'tat' ? 'Không chèn thêm nhạc nền.' : (n ? (n.mo_ta || '') : '');
+  $('nhacVolBox').style.display = k === 'tat' ? 'none' : 'flex';
+  $('nhacPlay').style.display = (k === 'tat' || !(n && n.file)) ? 'none' : '';
+  $('nvTxt').textContent = $('nhacVol').value + '%';
+  $('nhacAudio').volume = Math.min(1, 0.15 + $('nhacVol').value / 120);
+}
+function nhacSave() {
+  localStorage.setItem('lt_nhac', $('nhac').value); localStorage.setItem('lt_nvol', $('nhacVol').value);
+  const a = $('nhacAudio'); if (!a.classList.contains('hide') && a.dataset.k !== $('nhac').value) { a.pause(); a.classList.add('hide'); }
+  nhacShow();
+}
+function nhacNghe() {
+  const n = NHAC.find(x => nhacKey(x) === $('nhac').value); if (!n || !n.file) return;
+  const a = $('nhacAudio'); a.src = '/a/nhac/' + n.file; a.dataset.k = nhacKey(n); a.classList.remove('hide'); nhacShow(); a.play().catch(() => {});
+}
+async function nhacUpload() {
+  const f = $('nhacFile').files[0], ten = $('nhacTen').value.trim();
+  if (!f) return alert('Chọn file nhạc trước.'); if (!ten) return alert('Đặt tên cho bài nhạc.');
+  if (f.size > 14e6) return alert('File quá lớn (tối đa khoảng 14 MB).');
+  const ext = (f.name.split('.').pop() || '').toLowerCase();
+  if (!['mp3', 'm4a', 'aac', 'wav', 'ogg'].includes(ext)) return alert('Chỉ hỗ trợ mp3, m4a, aac, wav, ogg.');
+  $('nhacUp').disabled = true; $('nhacMsg').textContent = 'Đang tải lên...';
+  try {
+    const buf = new Uint8Array(await f.arrayBuffer()); let bin = '';
+    for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode(...buf.subarray(i, i + 0x8000));
+    const d = await api('/api/nhac', { method: 'POST', body: JSON.stringify({ b64: btoa(bin), ext, ten, nguon: $('nhacNguon').value.trim() }) });
+    localStorage.setItem('lt_nhac', d.key); await loadNhac();
+    $('nhacFile').value = ''; $('nhacTen').value = ''; $('nhacNguon').value = '';
+    $('nhacMsg').textContent = 'Đã tải lên!';
+  } catch (e) { $('nhacMsg').textContent = e.message; }
+  $('nhacUp').disabled = false;
+}
+
+async function loadMeta() {
+  const g = await api('/api/giong').catch(() => ({ voices: [], clones: [] }));
+  let vh = '<optgroup label="Giọng siêu nhanh (Edge-TTS, ~5 giây)"><option value="edge:vi-VN-HoaiMyNeural">Hoài My (Edge-TTS · siêu nhanh)</option><option value="edge:vi-VN-NamMinhNeural">Nam Minh (Edge-TTS · siêu nhanh)</option></optgroup>';
+  vh += '<optgroup label="Tự chọn (VieNeu-TTS)"><option value="auto:nu">Nữ (tự chọn giọng Bắc)</option><option value="auto:nam">Nam (tự chọn giọng Bắc)</option></optgroup>';
+  if ((g.clones || []).length) vh += '<optgroup label="Giọng nhân bản">' + g.clones.map(c => `<option value="clone:${escH(c)}">${escH(c.replace(/\.[^.]+$/, '').replace(/_/g, ' '))}</option>`).join('') + '</optgroup>';
+  if ((g.voices || []).length) vh += '<optgroup label="Giọng VieNeu">' + g.voices.map(v => `<option value="${escH(v)}">${escH(v)}</option>`).join('') + '</optgroup>';
+  $('voice').innerHTML = vh;
+  $('voice').value = localStorage.getItem('lt_voice') || 'edge:vi-VN-HoaiMyNeural';
+  await loadNhac();
+}
+
+function renderResult(id, info) {
+  return `<div class="ok">Xong: <b>${escH(info.title || 'Lồng tiếng')}</b> · ${info.cues || 0} câu (co giãn ${info.stretched || 0} câu) · ${Math.round(info.seconds || 0)}s</div>
+    <video controls playsinline src="/lt/v/${id}"></video>
+    <p class="row"><a class="btn" href="/lt/v/${id}/tai">Lưu video MP4</a> <a class="btn or" href="/lt/v/${id}/audio">Tải riêng MP3 lồng tiếng</a> <a class="btn ghost" href="/lt/v/${id}/bia">Ảnh bìa</a></p>`;
+}
+
+async function make() {
+  const srt = $('srt').value.trim();
+  if (!srt.includes('-->')) return alert('Chưa thấy mốc thời gian hợp lệ trong nội dung SRT.');
+  $('go').disabled = true;
+  $('job').innerHTML = '<p><span class="spin"></span>Đang gửi lệnh lồng tiếng SRT lên GitHub Actions...</p>';
+  try {
+    const j = await api('/api/lt/tao', {
+      method: 'POST',
+      body: JSON.stringify({
+        title: $('title').value.trim(),
+        srt,
+        video_url: $('videoUrl').value.trim(),
+        khung: KHUNG,
+        voice: $('voice').value,
+        max_speed: +$('maxSpeed').value,
+        orig_vol: +$('origVol').value,
+        nhac: $('nhac').value,
+        nhac_vol: +$('nhacVol').value,
+        burn_subs: $('burnSubs').checked,
+      }),
+    });
+    localStorage.setItem('lt_job', j.id);
+    watch(j.id);
+  } catch (e) {
+    $('job').innerHTML = `<div class="warn">${escH(e.message)}</div>`;
+    $('go').disabled = false;
+  }
+}
+
+function watch(id) {
+  clearInterval(POLL);
+  const t0 = Date.now();
+  const tick = async () => {
+    let s; try { s = await api('/api/lt/trangthai/' + id); } catch (e) { return; }
+    const sec = Math.round((Date.now() - t0) / 1000);
+    if (s.state === 'xong') {
+      clearInterval(POLL); $('go').disabled = false; localStorage.removeItem('lt_job');
+      $('job').innerHTML = renderResult(id, s.info || {}); loadList();
+    } else if (s.state === 'loi') {
+      clearInterval(POLL); $('go').disabled = false; localStorage.removeItem('lt_job');
+      $('job').innerHTML = `<div class="warn">${escH(s.error || 'Lỗi')}${s.url ? ` – <a href="${escH(s.url)}" target="_blank">xem chi tiết</a>` : ''}</div>`;
+    } else {
+      $('job').innerHTML = `<p><span class="spin"></span>${s.state === 'cho' ? 'Đang chờ máy dựng...' : 'Đang đọc từng câu khớp mốc giây & ghép video...'} <span class="muted">${sec}s</span></p>`;
+    }
+  };
+  tick(); POLL = setInterval(tick, 8000);
+}
+
+async function loadList() {
+  try {
+    const d = await api(window.dsUrl ? window.dsUrl('/api/lt/ds') : '/api/lt/ds');
+    const items = d.items || [];
+    $('list').innerHTML = items.length ? items.map(it => `<div class="item">
+      <div><b>${escH(it.title || it.id)}</b></div>
+      <div class="muted" style="margin:4px 0 8px"><span class="badge">${it.cues || 0} câu</span>${it.has_source_video ? 'Ghép video gốc · ' : 'MP3 + xem trước · '}${Math.round(it.seconds || 0)}s · ${new Date(it.at).toLocaleString('vi-VN')}</div>
+      <div class="row">
+        <a class="btn sm" href="/lt/v/${it.id}">Xem</a>
+        <a class="btn ghost sm" href="/lt/v/${it.id}/tai">Tải MP4</a>
+        <a class="btn or sm" href="/lt/v/${it.id}/audio">Tải MP3</a>
+        <button class="btn red sm" type="button" onclick="delVid('${it.id}')">Xóa</button>
+      </div>
+    </div>`).join('') : '<p class="muted">Chưa có bản lồng tiếng SRT nào.</p>';
+    if (window.nutCu) window.nutCu($('list'), d.an || 0, loadList);
+  } catch (e) { $('list').innerHTML = `<div class="warn">${escH(e.message)}</div>`; }
+}
+
+async function delVid(id) { if (!confirm('Xóa bản lồng tiếng này?')) return; await api('/api/lt/xoa', { method: 'POST', body: JSON.stringify({ id }) }); loadList(); }
+async function login() {
+  $('loginErr').innerHTML = '';
+  try { await api('/api/login', { method: 'POST', body: JSON.stringify({ pw: $('pw').value }) }); start(); }
+  catch (e) { $('loginErr').innerHTML = `<div class="warn">${escH(e.message)}</div>`; }
+}
+
+async function start() {
+  try { await api('/api/lt/ds'); } catch (e) { return show('login'); }
+  show('app');
+  $('title').value = localStorage.getItem('lt_title') || '';
+  $('videoUrl').value = localStorage.getItem('lt_vurl') || '';
+  $('maxSpeed').value = localStorage.getItem('lt_speed') || '1.35';
+  const ov = localStorage.getItem('lt_ovol') || '15';
+  $('origVol').value = ov; $('ovTxt').textContent = ov + '%';
+  $('burnSubs').checked = localStorage.getItem('lt_burn') !== '0';
+  setKhung(KHUNG);
+  $('srt').value = localStorage.getItem('lt_srt') || SAMPLE_SRT;
+  onSrt(); loadMeta(); loadList();
+  const j = localStorage.getItem('lt_job'); if (j) watch(j);
+}
+start();
+</script>
+</body></html>

@@ -17,6 +17,7 @@ sys.path.insert(0, HERE)
 import stroke
 import kichban as KB
 import muse as MUSE
+import voice_tags as VT
 
 A = os.path.join(HERE, 'assets') + '/'
 W, H, FPS = 1080, 1920, 30
@@ -69,8 +70,7 @@ def phat_am():
     return _PA
 
 
-def clean_say(text):
-    """Chuẩn hoá lời đọc cho giọng máy (chữ trên bảng giữ nguyên)."""
+def _clean_vi(text):
     rx, mp = phat_am()
     if rx:
         text = rx.sub(lambda m: mp.get(m.group(1).lower(), m.group(1)), text)
@@ -83,6 +83,11 @@ def clean_say(text):
     t = re.sub(r'[\[\]{}<>#|_~^@]', ' ', t)
     t = re.sub(r'\s*,\s*,+', ', ', t)
     return re.sub(r'\s+', ' ', t).strip()
+
+
+def clean_say(text):
+    """Chuẩn hoá lời đọc tiếng Việt, giữ nguyên thẻ [nghỉ Xs], cảm xúc và [en]...[/en]."""
+    return VT.clean_preserving_tags(text, _clean_vi)
 
 
 # =========================================================== giọng đọc
@@ -133,20 +138,26 @@ def tts_edge(texts, voice_name, work):
     return outs
 
 
-def tts_all(texts, voice, work):
-    """Đọc từng ô bằng VieNeu-TTS hoặc Edge-TTS. FAKE_TTS=1: tạo im lặng để thử."""
+def _fake_wavs(texts, work, prefix='say'):
+    outs = [os.path.join(work, f'{prefix}_{i:03d}.wav') for i in range(len(texts))]
+    for t, o in zip(texts, outs):
+        n = int(44100 * max(0.35, len(t.split()) / 3.3))
+        with wave.open(o, 'wb') as w:
+            w.setnchannels(1); w.setsampwidth(2); w.setframerate(44100)
+            tone = (np.sin(np.arange(n) / 44100 * 2 * np.pi * 180) * 600).astype(np.int16)
+            w.writeframes(tone.tobytes())
+    return outs
+
+
+def _tts_raw(texts, voice, work):
+    """Đọc danh sách câu liền mạch bằng VieNeu-TTS hoặc Edge-TTS."""
     outs = [os.path.join(work, f'say_{i:03d}.wav') for i in range(len(texts))]
     if os.environ.get('FAKE_TTS'):
-        for t, o in zip(texts, outs):
-            n = int(44100 * max(1.0, len(t.split()) / 3.3))
-            with wave.open(o, 'wb') as w:
-                w.setnchannels(1); w.setsampwidth(2); w.setframerate(44100)
-                tone = (np.sin(np.arange(n) / 44100 * 2 * np.pi * 180) * 600).astype(np.int16)
-                w.writeframes(tone.tobytes())
-        return outs
+        return _fake_wavs(texts, work)
     if voice and voice.startswith('edge:'):
         USED_VOICE[0] = voice
-        return tts_edge(texts, voice[5:], work)
+        clean_edge = [VT.strip_emotion_tags(t) or ' ' for t in texts]
+        return tts_edge(clean_edge, voice[5:], work)
     jf = os.path.join(work, 'tts.json')
     job = {'texts': texts, 'outs': outs, 'voice': voice or 'auto:nam'}
     if voice and voice.startswith('clone:'):                     # giọng nhân bản từ file ghi âm trong kho
@@ -165,6 +176,68 @@ def tts_all(texts, voice, work):
         USED_VOICE[0] = picked[0]
     if p.returncode != 0 or not all(os.path.exists(o) for o in outs):
         raise RuntimeError('Không tạo được giọng đọc VieNeu.\n' + (p.stderr or '')[-1500:])
+    return outs
+
+
+def tts_all(texts, voice, work, en_voice='en-US-AriaNeural', auto_en=False):
+    """Đọc từng ô, tự tách [nghỉ Xs] và đoạn tiếng Anh [en]...[/en] (nếu có) thành từng mảnh rồi ghép chính xác."""
+    if not texts:
+        return []
+    if not VT.needs_segmented_tts(texts, auto_en=auto_en):
+        return _tts_raw(texts, voice, work)
+
+    plans = [VT.parse_speech_plan(t, auto_en=auto_en) for t in texts]
+    vi_texts, en_texts = [], []
+    vi_slots, en_slots = [], []
+    for i, plan in enumerate(plans):
+        for j, (kind, val) in enumerate(plan):
+            if kind == 'vi':
+                vi_slots.append((i, j, len(vi_texts)))
+                vi_texts.append(val)
+            elif kind == 'en':
+                en_slots.append((i, j, len(en_texts)))
+                en_texts.append(val)
+
+    vi_wavs = []
+    if vi_texts:
+        vi_dir = os.path.join(work, '_seg_vi')
+        os.makedirs(vi_dir, exist_ok=True)
+        vi_wavs = _tts_raw(vi_texts, voice, vi_dir)
+
+    en_wavs = []
+    if en_texts:
+        en_dir = os.path.join(work, '_seg_en')
+        os.makedirs(en_dir, exist_ok=True)
+        en_name = en_voice[5:] if (en_voice or '').startswith('edge:') else (en_voice or 'en-US-AriaNeural')
+        if os.environ.get('FAKE_TTS'):
+            en_wavs = _fake_wavs(en_texts, en_dir, prefix='en')
+        else:
+            en_wavs = tts_edge(en_texts, en_name, en_dir)
+
+    seg_wav = {}
+    for i, j, idx in vi_slots:
+        seg_wav[(i, j)] = vi_wavs[idx]
+    for i, j, idx in en_slots:
+        seg_wav[(i, j)] = en_wavs[idx]
+
+    sr = 44100
+    outs = []
+    for i, plan in enumerate(plans):
+        chunks = []
+        for j, (kind, val) in enumerate(plan):
+            if kind == 'pause':
+                chunks.append(np.zeros(int(round(val * sr)), np.float32))
+            else:
+                chunks.append(trim(read_wav(seg_wav[(i, j)]), sr=sr))
+        sig = np.concatenate(chunks) if chunks else np.zeros(int(0.3 * sr), np.float32)
+        if len(sig) == 0:
+            sig = np.zeros(int(0.3 * sr), np.float32)
+        out_p = os.path.join(work, f'say_{i:03d}.wav')
+        pcm = (np.clip(sig, -1.0, 1.0) * 32767.0).astype(np.int16)
+        with wave.open(out_p, 'wb') as wv:
+            wv.setnchannels(1); wv.setsampwidth(2); wv.setframerate(sr)
+            wv.writeframes(pcm.tobytes())
+        outs.append(out_p)
     return outs
 
 
@@ -585,7 +658,7 @@ SUBF = None
 
 
 def sub_chunks(text, maxw=7):
-    words = text.split()
+    words = VT.strip_display_tags(text).split()
     out, cur = [], []
     for w in words:
         cur.append(w)

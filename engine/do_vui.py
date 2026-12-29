@@ -21,6 +21,7 @@ if HERE not in sys.path:
 import kham_pha as KP
 import lam_video as LV
 import muse as MUSE
+import voice_tags as VT
 
 FPS = 24
 MAX_QUESTIONS = 10
@@ -175,8 +176,8 @@ def synth_ding(sr=44100):
     return (sig / peak).astype(np.float32)
 
 
-def build_quiz_audio(parsed, voice, nhac, nhac_vol, read_opts, want_foley, work, sr=44100):
-    """Tổng hợp giọng đọc, ghép dòng thời gian (intro / đọc câu / đếm ngược / đáp án / outro) và trộn nhạc + Foley."""
+def build_quiz_audio(parsed, voice, nhac, nhac_vol, read_opts, want_foley, work, sr=44100, bilingual=True, en_voice='en-US-AriaNeural'):
+    """Tổng hợp giọng đọc (hỗ trợ song ngữ Anh–Việt bản xứ), ghép dòng thời gian và trộn nhạc + Foley."""
     qs = parsed['questions']
     countdown = int(parsed['countdown'])
     hook_txt = parsed['hook'] or f'Thử thách {len(qs)} câu hỏi nhanh! Bạn trả lời đúng được mấy câu?'
@@ -185,12 +186,16 @@ def build_quiz_audio(parsed, voice, nhac, nhac_vol, read_opts, want_foley, work,
     texts = [LV.clean_say(hook_txt)]
     q_idx_map = []
     for q in qs:
-        q_say = q['q']
-        if read_opts:
+        q_raw = q['q']
+        opts_are_en = bilingual and all(VT.looks_english_phrase(v) for _k, v in q['opts'])
+        if bilingual and opts_are_en:
+            opts_say = '. '.join(f'{k}: [en]{v}[/en]' for k, v in q['opts'])
+        else:
             opts_say = '. '.join(f'{k}: {v}' for k, v in q['opts'])
-            q_say = f'{q_say}. {opts_say}'
+        q_say = f'{q_raw}. {opts_say}' if read_opts else q_raw
         ans_text = dict(q['opts']).get(q['ans'], '')
-        rev_say = f'Đáp án đúng là {q["ans"]}, {ans_text}.'
+        ans_spoken = f'[en]{ans_text}[/en]' if (bilingual and opts_are_en) else ans_text
+        rev_say = f'Đáp án đúng là {q["ans"]}, {ans_spoken}.'
         if q['explain']:
             rev_say += ' ' + q['explain']
         q_idx_map.append((len(texts), len(texts) + 1))
@@ -199,7 +204,7 @@ def build_quiz_audio(parsed, voice, nhac, nhac_vol, read_opts, want_foley, work,
     outro_idx = len(texts)
     texts.append(LV.clean_say(outro_txt))
 
-    wavs = LV.tts_all(texts, voice, work)
+    wavs = LV.tts_all(texts, voice, work, en_voice=en_voice, auto_en=bilingual)
     used_voice = LV.USED_VOICE[0] or voice
     clips = [LV.trim(LV.read_wav(w)) for w in wavs]
 
@@ -625,21 +630,22 @@ def render_quiz_variant(parsed, raw_imgs, tl, wav_path, out_mp4, out_cover, w, h
     ImageDraw.Draw(mask_pil).rounded_rectangle((0, 0, img_box[2] - 1, img_box[3] - 1), radius=28, fill=255)
     mask_img[:, :, 0] = np.asarray(mask_pil, dtype=np.float32) / 255.0
 
-    intro_ov = build_intro_overlay(parsed['title'], n_q, cta, w, h)
+    intro_ov = build_intro_overlay(VT.strip_display_tags(parsed['title']), n_q, cta, w, h)
     outro_ov = build_outro_overlay(n_q, cta, w, h)
     brand_intro = build_brand_pill(brand, '', w, h)
     brand_qs = [build_brand_pill(brand, f'CÂU {i + 1} / {n_q}', w, h) for i in range(n_q)]
-    q_cards = [build_question_card(q['q'], *q_box) for q in qs]
-    exp_cards = [build_explain_toast(q['explain'], *exp_box) for q in qs]
+    q_cards = [build_question_card(VT.strip_display_tags(q['q']), *q_box) for q in qs]
+    exp_cards = [build_explain_toast(VT.strip_display_tags(q['explain']), *exp_box) for q in qs]
     opt_cards = []
     for q in qs:
         per_q = {}
         for oi, (k, txt) in enumerate(q['opts']):
             rx, ry, rw, rh = opt_rects[oi]
+            clean_txt = VT.strip_display_tags(txt)
             per_q[k] = {
-                'normal': build_option_card(k, txt, rx, ry, rw, rh, 'normal'),
-                'correct': build_option_card(k, txt, rx, ry, rw, rh, 'correct'),
-                'dim': build_option_card(k, txt, rx, ry, rw, rh, 'dim'),
+                'normal': build_option_card(k, clean_txt, rx, ry, rw, rh, 'normal'),
+                'correct': build_option_card(k, clean_txt, rx, ry, rw, rh, 'correct'),
+                'dim': build_option_card(k, clean_txt, rx, ry, rw, rh, 'dim'),
             }
         opt_cards.append(per_q)
 
@@ -732,13 +738,15 @@ def run(job, out_dir):
     read_opts = job.get('read_opts', True)
     want_foley = job.get('foley', True)
     want_muse = job.get('use_muse', True)
+    bilingual = job.get('bilingual', True)
+    en_voice = str(job.get('en_voice') or 'en-US-AriaNeural').replace('edge:', '', 1)
     if job.get('countdown'):
         parsed['countdown'] = max(2, min(8, int(job['countdown'])))
 
-    log(f'Đố vui: "{parsed["title"]}" | {len(qs)} câu | khung={khung} | giọng={voice} | đếm ngược={parsed["countdown"]}s')
+    log(f'Đố vui: "{parsed["title"]}" | {len(qs)} câu | khung={khung} | giọng={voice} | song_ngu={bilingual}({en_voice}) | đếm ngược={parsed["countdown"]}s')
 
     with tempfile.TemporaryDirectory() as work:
-        wav_path, tl, used_voice = build_quiz_audio(parsed, voice, nhac, nhac_vol, read_opts, want_foley, work)
+        wav_path, tl, used_voice = build_quiz_audio(parsed, voice, nhac, nhac_vol, read_opts, want_foley, work, bilingual=bilingual, en_voice=en_voice)
         raw_imgs = []
         muse_ok = 0
         can_muse = want_muse and MUSE.available()
@@ -775,6 +783,8 @@ def run(job, out_dir):
             'seconds': round(tl['total'], 1),
             'muse_ok': muse_ok,
             'voice': used_voice,
+            'bilingual': bool(bilingual),
+            'en_voice': en_voice,
             'script': job.get('script', ''),
         }
         with open(os.path.join(out_dir, 'info.json'), 'w', encoding='utf-8') as f:

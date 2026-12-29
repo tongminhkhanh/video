@@ -37,6 +37,7 @@
 <a href="/do-vui"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 0 1 5 0c0 1.8-2.5 2-2.5 3.8M12 16.5h.01"/></svg><span>Đố vui</span><small>Quiz thitong.io.vn</small></a>
 <a href="/doi-thoai"><svg viewBox="0 0 24 24"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3M8 21h8"/></svg><span>Đối thoại</span><small>Podcast 2 giọng</small></a>
 <a href="/toan-manim"><svg viewBox="0 0 24 24"><path d="M4 18L12 5l8 13H4zM12 5v13"/></svg><span>Toán Manim</span><small>Hình học chính xác</small></a>
+<a href="/long-tieng"><svg viewBox="0 0 24 24"><path d="M4 6h16v12H4zM8 10h8M8 14h5"/></svg><span>Lồng tiếng</span><small>Khớp file .srt</small></a>
 </nav>
 <script>
 (()=>{
@@ -69,6 +70,6 @@ window.luuVeMay=async url=>{const anh=/\/bia(_ngang)?$/.test(url),o=document.cre
  else{h.textContent='Đã lấy xong';p.textContent='Bấm để lưu tệp vào máy.';l.textContent='Lưu tệp';l.onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.append(a);a.click();a.remove();dong()}}}
 window.xemTo=url=>{const o=document.createElement('div');o.className='xemto';const n=document.createElement('button');n.textContent='Đóng';const v=document.createElement(/^data:|\/bia/.test(url)?'img':'video');v.src=url;if(v.tagName==='VIDEO'){v.controls=v.playsInline=v.autoplay=true}n.onclick=()=>{if(v.pause){v.pause();v.removeAttribute('src')}o.remove()};o.append(n,v);document.body.append(o)}
 // chặn mọi link mở thẳng tệp: ứng dụng ở màn hình chính không có nút quay lại
-addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href]');if(!a)return;const h=a.getAttribute('href'),m=h.match(/^\/(?:(?:kc|kt|ph|kp|dv|dt|mn)\/)?v\/[a-z0-9]+(?:\/(tai|bia|bia_ngang|ngang|ngang_tai|1))?$/);if(!m)return;if(/tai$|^1$/.test(m[1]||'')){if(!(APP||/Android/i.test(navigator.userAgent)))return;e.preventDefault();e.stopImmediatePropagation();window.luuVeMay(h)}else{e.preventDefault();e.stopImmediatePropagation();window.xemTo(h)}},true)
+addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href]');if(!a)return;const h=a.getAttribute('href'),m=h.match(/^\/(?:(?:kc|kt|ph|kp|dv|dt|mn|lt)\/)?v\/[a-z0-9]+(?:\/(tai|bia|bia_ngang|ngang|ngang_tai|1))?$/);if(!m)return;if(/tai$|^1$/.test(m[1]||'')){if(!(APP||/Android/i.test(navigator.userAgent)))return;e.preventDefault();e.stopImmediatePropagation();window.luuVeMay(h)}else{e.preventDefault();e.stopImmediatePropagation();window.xemTo(h)}},true)
 })()
 </script>

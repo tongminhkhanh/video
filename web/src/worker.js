@@ -9,6 +9,7 @@ import KP_PAGE from './kham_pha.html';
 import DV_PAGE from './do_vui.html';
 import DT_PAGE from './doi_thoai.html';
 import MN_PAGE from './toan_manim.html';
+import LT_PAGE from './long_tieng.html';
 import SUA_CANH from './sua_canh.html';     // bảng sửa từng cảnh
 import CHUNG from './chung.html';           // thanh chuyển phần mềm, lưu vào Ảnh, xem phim trong trang: dùng chung cho mọi trang
 
@@ -18,6 +19,7 @@ const KP_WF = 'kham-pha.yml';         // phim tài liệu / thiên nhiên đa ch
 const DV_WF = 'do-vui.yml';           // video đố vui / trắc nghiệm gắn thitong.io.vn
 const DT_WF = 'doi-thoai.yml';        // podcast đối thoại 2 giọng kiểu NotebookLM
 const MN_WF = 'toan-manim.yml';       // video hoạt hình Toán học bằng Manim CE
+const LT_WF = 'long-tieng.yml';       // lồng tiếng Việt khớp phụ đề .srt
 const KC_WF = 'ke-chuyen.yml';        // phim người que (kênh Chuyện du học)
 const PH_WF = 'phim-hay.yml';         // phim hoạt hình 2D, máy dựng ở kho kenhgt247/Phim-hay
 const AM_WF = 'anime.yml';            // phim anime vẽ bằng code, máy dựng ở anime/
@@ -291,15 +293,16 @@ async function status(env, id, loai = 'job', wf = WF) {
 async function videoProxy(req, env, id, dl, loai = 'job') {
   const rel = await ghJson(env, `/releases/tags/${loai}-${id}`);
   const ngang = String(dl).startsWith('ngang'), la169 = a => a.name.endsWith('_ngang_16x9.mp4');
-  const asset = rel && (rel.assets || []).find(a => dl === 'bia_ngang' ? a.name === 'bia_ngang.jpg' : dl === 'bia' ? a.name.endsWith('.jpg') : a.name.endsWith('.mp4') && la169(a) === ngang);
-  if (!asset) return new Response('Chưa có video', { status: 404 });
+  const asset = rel && (rel.assets || []).find(a => dl === 'audio' ? a.name.endsWith('.mp3') : dl === 'bia_ngang' ? a.name === 'bia_ngang.jpg' : dl === 'bia' ? a.name.endsWith('.jpg') : a.name.endsWith('.mp4') && la169(a) === ngang);
+  if (!asset) return new Response('Chưa có tệp', { status: 404 });
   const r = await gh(env, `/releases/assets/${asset.id}`, { headers: { accept: 'application/octet-stream' }, redirect: 'manual' });
   const loc = r.headers.get('location');
   const range = req.headers.get('range');
   const src = loc ? await fetch(loc, { headers: range ? { range } : {} }) : r;
-  const h = new Headers({ 'content-type': String(dl).startsWith('bia') ? 'image/jpeg' : 'video/mp4', 'accept-ranges': 'bytes', 'cache-control': 'private, max-age=86400' });
+  const ct = dl === 'audio' ? 'audio/mpeg' : (String(dl).startsWith('bia') ? 'image/jpeg' : 'video/mp4');
+  const h = new Headers({ 'content-type': ct, 'accept-ranges': 'bytes', 'cache-control': 'private, max-age=86400' });
   for (const k of ['content-length', 'content-range', 'etag', 'last-modified']) { const v = src.headers.get(k); if (v) h.set(k, v); }
-  if (dl === '1' || dl === 'ngang_tai') h.set('content-disposition', `attachment; filename="${asset.name.replace(/[^A-Za-z0-9_.-]/g, '_')}"`);
+  if (dl === '1' || dl === 'ngang_tai' || dl === 'audio') h.set('content-disposition', `attachment; filename="${asset.name.replace(/[^A-Za-z0-9_.-]/g, '_')}"`);
   return new Response(src.body, { status: src.status === 206 ? 206 : 200, headers: h });
 }
 
@@ -337,6 +340,9 @@ export default {
     }
     if (p === '/toan-manim' || p === '/toan-manim/') {
       return trang(MN_PAGE);
+    }
+    if (p === '/long-tieng' || p === '/long-tieng/') {
+      return trang(LT_PAGE);
     }
     // ---------- biểu tượng ứng dụng (thêm vào màn hình chính) ----------
     if (p === '/apple-touch-icon.png' || p === '/apple-touch-icon-precomposed.png' || p === '/icon-180.png' || p === '/icon-512.png' || p === '/favicon.ico') {
@@ -656,7 +662,7 @@ export default {
       }
       // ---------- ĐỐ VUI / TRẮC NGHIỆM (thitong.io.vn) ----------
       if (p === '/api/dv/tao' && req.method === 'POST') {
-        const { script, khung, countdown, voice, nhac, nhac_vol, read_opts, use_muse, foley } = await req.json();
+        const { script, khung, countdown, voice, nhac, nhac_vol, read_opts, bilingual, en_voice, use_muse, foley } = await req.json();
         if (!script || script.trim().length < 20) return err('Kịch bản quá ngắn.');
         if (script.length > 45000) return err('Kịch bản quá dài.');
         const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -669,6 +675,8 @@ export default {
           nhac: String(nhac ?? 'tuoi_sang').replace(/[^a-z0-9_]/g, '').slice(0, 50) || 'tat',
           nhac_vol: Math.max(0, Math.min(100, Number(nhac_vol ?? 35) || 0)),
           read_opts: read_opts !== false,
+          bilingual: bilingual !== false,
+          en_voice: String(en_voice || 'en-US-AriaNeural').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40) || 'en-US-AriaNeural',
           use_muse: use_muse !== false,
           foley: foley !== false,
         });
@@ -762,6 +770,47 @@ export default {
         if (rel) {
           await gh(env, `/releases/${rel.id}`, { method: 'DELETE' });
           await gh(env, `/git/refs/tags/mn-${id}`, { method: 'DELETE' });
+        }
+        return json({ ok: true });
+      }
+      // ---------- LỒNG TIẾNG VIỆT THEO PHỤ ĐỀ SRT ----------
+      if (p === '/api/lt/tao' && req.method === 'POST') {
+        const { title, srt, video_url, khung, voice, max_speed, orig_vol, nhac, nhac_vol, burn_subs } = await req.json();
+        if (!srt || !String(srt).includes('-->')) return err('Phụ đề SRT không hợp lệ (thiếu mốc thời gian -->).');
+        if (String(srt).length > 50000) return err('File phụ đề quá lớn.');
+        const vurl = String(video_url || '').trim();
+        if (vurl && !/^https?:\/\//i.test(vurl)) return err('Link video gốc phải bắt đầu bằng http:// hoặc https://.');
+        const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+        const job = JSON.stringify({
+          id,
+          title: String(title || '').trim().slice(0, 80),
+          srt: String(srt),
+          video_url: vurl.slice(0, 500),
+          khung: khung === 'doc' ? 'doc' : 'ngang',
+          voice: String(voice || 'edge:vi-VN-HoaiMyNeural').slice(0, 60),
+          max_speed: Math.max(1.0, Math.min(2.0, Number(max_speed ?? 1.35) || 1.35)),
+          orig_vol: Math.max(0, Math.min(100, Number(orig_vol ?? 15) || 0)),
+          nhac: String(nhac ?? 'tat').replace(/[^a-z0-9_]/g, '').slice(0, 50) || 'tat',
+          nhac_vol: Math.max(0, Math.min(100, Number(nhac_vol ?? 20) || 0)),
+          burn_subs: burn_subs !== false,
+        });
+        const r = await gh(env, `/actions/workflows/${LT_WF}/dispatches`, {
+          method: 'POST', body: JSON.stringify({ ref: 'main', inputs: { job_id: id, job } }),
+        });
+        if (!r.ok) return err('GitHub không nhận lệnh lồng tiếng (' + r.status + '): ' + (await r.text()).slice(0, 200), 502);
+        return json({ ok: true, id });
+      }
+      k = p.match(/^\/api\/lt\/trangthai\/([a-z0-9]+)$/);
+      if (k) return json(await status(env, k[1], 'lt', LT_WF));
+      k = p.match(/^\/lt\/v\/([a-z0-9]+)(?:\/(tai|bia|audio))?$/);
+      if (k) return videoProxy(req, env, k[1], k[2] === 'tai' ? '1' : k[2] || '', 'lt');
+      if (p === '/api/lt/ds') return json(await dsPhim(env, new URL(req.url), 'lt-', i => ({ cues: i.cues || 0, has_source_video: !!i.has_source_video })));
+      if (p === '/api/lt/xoa' && req.method === 'POST') {
+        const id = String((await req.json()).id || '').replace(/[^a-z0-9]/g, '');
+        const rel = id && await ghJson(env, `/releases/tags/lt-${id}`);
+        if (rel) {
+          await gh(env, `/releases/${rel.id}`, { method: 'DELETE' });
+          await gh(env, `/git/refs/tags/lt-${id}`, { method: 'DELETE' });
         }
         return json({ ok: true });
       }

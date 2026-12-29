@@ -22,6 +22,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 import lam_video as LV
 import muse as MUSE
+import voice_tags as VT
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 A = os.path.join(HERE, 'assets') + os.sep
@@ -203,7 +204,7 @@ def ken_burns_frame(bgr_hi, w, h, progress, mode):
 
 
 def wrap_words(text, max_words):
-    words = text.split()
+    words = VT.strip_display_tags(text).split()
     chunks, cur = [], []
     for w in words:
         cur.append(w)
@@ -560,7 +561,7 @@ def align_words_to_script(orig_words, wh_words, dur):
 
 def align_clips_whisper(clips, scenes, sr=44100):
     """Căn chỉnh mốc thời gian từng từ bằng faster-whisper CPU; lỗi thì tự rơi về chia đều."""
-    fallback = [proportional_word_timings(sc['say'].split(), len(c) / sr) for c, sc in zip(clips, scenes)]
+    fallback = [proportional_word_timings(VT.strip_display_tags(sc['say']).split(), len(c) / sr) for c, sc in zip(clips, scenes)]
     try:
         from faster_whisper import WhisperModel
         model_name = os.environ.get('KP_WHISPER', 'base')
@@ -573,7 +574,7 @@ def align_clips_whisper(clips, scenes, sr=44100):
     pad_16k = np.zeros(int(round(pad_sec * 16000)), dtype=np.float32)
     timings = []
     for idx, (clip, sc) in enumerate(zip(clips, scenes)):
-        orig_words = sc['say'].split()
+        orig_words = VT.strip_display_tags(sc['say']).split()
         dur = len(clip) / sr
         if not orig_words or len(clip) == 0:
             timings.append(proportional_word_timings(orig_words, dur))

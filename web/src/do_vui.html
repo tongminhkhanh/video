@@ -155,6 +155,16 @@
       </details>
 
       <label style="display:flex;gap:10px;align-items:center;font-weight:500"><input type="checkbox" id="readOpts" checked onchange="localStorage.setItem('dv_read_opts', this.checked?'1':'0')" style="width:auto"> Đọc luôn các phương án A / B / C / D</label>
+      <label style="display:flex;gap:10px;align-items:center;font-weight:500"><input type="checkbox" id="bilingual" checked onchange="localStorage.setItem('dv_bilingual', this.checked?'1':'0')" style="width:auto"> Tự nhận tiếng Anh đọc bằng giọng bản xứ (cực hợp IOE Tiếng Anh)</label>
+      <div class="row" style="margin-top:6px">
+        <span class="muted">Giọng tiếng Anh bản xứ:</span>
+        <select id="enVoice" style="flex:1;max-width:300px" onchange="localStorage.setItem('dv_en_voice', this.value)">
+          <option value="en-US-AriaNeural">Aria (Mỹ · Nữ, rõ nét)</option>
+          <option value="en-US-GuyNeural">Guy (Mỹ · Nam)</option>
+          <option value="en-GB-SoniaNeural">Sonia (Anh · Nữ)</option>
+          <option value="en-GB-RyanNeural">Ryan (Anh · Nam)</option>
+        </select>
+      </div>
       <label style="display:flex;gap:10px;align-items:center;font-weight:500"><input type="checkbox" id="useMuse" checked onchange="localStorage.setItem('dv_muse', this.checked?'1':'0')" style="width:auto"> Vẽ ảnh minh họa từng câu bằng Muse</label>
       <label style="display:flex;gap:10px;align-items:center;font-weight:500"><input type="checkbox" id="foley" checked onchange="localStorage.setItem('dv_foley', this.checked?'1':'0')" style="width:auto"> Hiệu ứng âm thanh Foley (pop đáp án, tích tắc đếm ngược, ding! báo đúng)</label>
 
@@ -312,6 +322,7 @@ YÊU CẦU CHÍNH XÁC:
 - Câu hỏi ngắn gọn dễ đọc lướt trên màn hình dọc; phương án nhiễu hợp lý nhưng không có 2 đáp án cùng đúng.
 - GIẢI THÍCH ngắn đúng 1 câu súc tích.
 - Dòng ẢNH: mô tả tiếng Anh đơn giản để vẽ minh họa bằng Muse, tuyệt đối KHÔNG có chữ/số/logo.
+- Có thể dùng thẻ [nghỉ 1s] để tạo nhịp dừng kịch tính và [en]...[/en] bọc từ/câu tiếng Anh để đọc giọng bản xứ (tự động ẩn trên màn hình).
 - Không dùng markdown, không **, giữ ĐÚNG định dạng sau:
 
 TÊN: <Tiêu đề kích thích click dưới 55 ký tự>
@@ -461,6 +472,8 @@ async function make() {
         nhac: $('nhac').value,
         nhac_vol: +$('nhacVol').value,
         read_opts: $('readOpts').checked,
+        bilingual: $('bilingual').checked,
+        en_voice: $('enVoice').value,
         use_muse: $('useMuse').checked,
         foley: $('foley').checked,
       }),
@@ -527,6 +540,8 @@ async function start() {
   $('countdown').value = localStorage.getItem('dv_cd') || '3';
   onPreset(); setKhung(KHUNG);
   $('readOpts').checked = localStorage.getItem('dv_read_opts') !== '0';
+  $('bilingual').checked = localStorage.getItem('dv_bilingual') !== '0';
+  $('enVoice').value = localStorage.getItem('dv_en_voice') || 'en-US-AriaNeural';
   $('useMuse').checked = localStorage.getItem('dv_muse') !== '0';
   $('foley').checked = localStorage.getItem('dv_foley') !== '0';
   $('script').value = localStorage.getItem('dv_script') || SAMPLES.tntv;
