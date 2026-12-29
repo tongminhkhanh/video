@@ -606,7 +606,7 @@ window.renderFrame = function (st) {
       if (a.speaking && headPt.z < 1) {
         speakerHeadScreen = { x: headPt.x, y: headPt.y };
       }
-      fxAnchors.push({ a, fxPt, footPt, dist });
+      fxAnchors.push({ a, fxPt, headPt, footPt, dist });
     }
 
     renderer.render(scene, camera);
@@ -643,8 +643,9 @@ window.renderFrame = function (st) {
 
   // Unflipped 2D Comic FX projected cleanly from 3D head coordinates
   for (const it of fxAnchors) {
-    const { a, fxPt, footPt, dist } = it;
-    if (fxPt.z > -1 && fxPt.z < 1) {
+    const { a, fxPt, headPt, footPt, dist } = it;
+    const headOnScreen = headPt.z > -1 && headPt.z < 1 && headPt.x >= -20 && headPt.x <= w + 20 && headPt.y >= -40 && headPt.y <= h + 40;
+    if (headOnScreen && fxPt.z > -1 && fxPt.z < 1) {
       if (a.showFX && ['shock', 'nervous', 'think', 'beam', 'laugh', 'angry', 'smugsmile', 'wink'].includes(a.expr)) {
         const sizeScale = 3.2 / Math.max(2.0, dist);
         const clampedX = Math.max(82, Math.min(w - 82, fxPt.x));

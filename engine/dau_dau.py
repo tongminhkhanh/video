@@ -161,7 +161,7 @@ def detect_world_preset(backgrounds, title='', explicit_stage='auto', use_muse=T
         ('lop_hoc', ('lop_hoc', 'classroom', 'chalkboard', 'bang_den', 'bang_xanh', 'tieu_hoc', 'school', 'desk', 'giao_vien', 'teacher', 'student', 'hoc_sinh', 'bai_kiem_tra')),
     ]
     for world_id, kws in rules:
-        if any(kw in blob for kw in kws):
+        if any(re.search(r'(?:^|_)' + re.escape(kw) + r'(?:_|$)', blob) for kw in kws):
             return world_id
     return 'lai_muse' if use_muse else 'lop_hoc'
 
@@ -500,7 +500,7 @@ def build_stage_layout_3d(cast_list, portrait=True):
         if n == 1:
             return [(0.0, 0.35, 1.06, 1)]
         if n == 2:
-            return [(-0.72, 0.38, 1.02, 1), (0.72, 0.24, 1.02, -1)]
+            return [(-0.62, 0.38, 1.02, 1), (0.62, 0.24, 1.02, -1)]
         return [(-0.92, 0.42, 0.94, 1), (0.0, 0.08, 0.98, 1), (0.92, 0.42, 0.94, -1)]
     else:
         if n == 1:
@@ -601,22 +601,33 @@ def _camera_keys_for_shot(shot_type, bi, spk_pos, lis_pos, spk_hy, lis_hy, portr
     if shot_type == 'wide_intro':
         if portrait:
             return (
-                [0.0, 1.38, 6.05], [0.0, 0.98, 0.28], 42.0, 0.0,
-                [0.08 * sfl, 1.34, 5.15], [0.08 * sfl, 0.98, 0.28], 40.0, 0.0,
+                [0.0, 1.32, 6.35], [0.0, 0.88, 0.28], 43.5, 0.0,
+                [0.04 * sfl, 1.28, 5.55], [0.04 * sfl, 0.88, 0.28], 41.5, 0.0,
             )
         return (
             [0.0, 1.48, 4.75], [0.0, 1.02, 0.28], 42.0, 0.0,
             [0.10 * sfl, 1.42, 4.05], [0.06 * sfl, 1.02, 0.28], 40.0, 0.0,
         )
     if shot_type == 'two_shot_out' or shot_type == 'two_shot' or shot_type == 'wide':
-        z0, z1 = (5.45, 4.95) if portrait else (4.25, 3.85)
-        fov0, fov1 = (42.0, 40.0) if portrait else (40.0, 38.0)
-        if shot_type == 'two_shot_out':
-            z0, z1 = (4.85, 5.55) if portrait else (3.75, 4.45)
-        drift = 0.22 if bi % 2 == 0 else -0.22
+        if portrait:
+            if shot_type == 'two_shot_out':
+                z0, z1 = 5.45, 6.15
+                fov0, fov1 = 42.0, 44.0
+            else:
+                z0, z1 = 5.95, 5.45
+                fov0, fov1 = 43.5, 41.5
+            look_y = 0.88
+            drift = 0.08 if bi % 2 == 0 else -0.08
+            cam_y0, cam_y1 = 1.32, 1.30
+        else:
+            z0, z1 = (3.75, 4.45) if shot_type == 'two_shot_out' else (4.25, 3.85)
+            fov0, fov1 = 40.0, 38.0
+            look_y = 0.98
+            drift = 0.22 if bi % 2 == 0 else -0.22
+            cam_y0, cam_y1 = 1.36, 1.34
         return (
-            [-drift, 1.36, z0], [0.0, 0.98, 0.28], fov0, -0.6 if bi % 2 == 0 else 0.6,
-            [drift, 1.34, z1], [0.0, 0.98, 0.28], fov1, 0.6 if bi % 2 == 0 else -0.6,
+            [-drift, cam_y0, z0], [0.0, look_y, 0.28], fov0, -0.5 if bi % 2 == 0 else 0.5,
+            [drift, cam_y1, z1], [0.0, look_y, 0.28], fov1, 0.5 if bi % 2 == 0 else -0.5,
         )
     if shot_type == 'dutch_punch':
         dist0, dist1 = (2.75, 2.25) if portrait else (2.75, 2.28)
@@ -778,9 +789,9 @@ def build_frame_states(parsed, timeline, mouth_env, word_timings, total_sec, sub
             walk_ph = None
             jump_y = 0.0
 
-            if bi == 0 and ci == sp['spk_i'] and beat_age < 0.78:
-                wt_in = _smoothstep(beat_age / 0.78)
-                ax = _lerp(bx - 1.15 * fl, bx, wt_in)
+            if bi == 0 and ci == sp['spk_i'] and beat_age < 0.62:
+                wt_in = _smoothstep(beat_age / 0.62)
+                ax = _lerp(bx - 0.50 * fl, bx, wt_in)
                 walk_ph = round((t * 2.35) % 1.0, 3)
             elif is_spk and expr in ('smugsmile', 'sly', 'angry', 'beam'):
                 az += 0.24 * _smoothstep(min(1.0, beat_age / 0.35))
@@ -950,9 +961,9 @@ def build_frame_states(parsed, timeline, mouth_env, word_timings, total_sec, sub
         'overall': 0.0,
         'mood': None,
         'cam3d': {
-            'pos': [0.0, 1.38, 4.35 if portrait else 3.35],
-            'look': [0.0, 1.06, 0.30],
-            'fov': 41.0 if portrait else 38.0,
+            'pos': [0.0, 1.32, 5.15 if portrait else 3.45],
+            'look': [0.0, 0.96, 0.30],
+            'fov': 43.0 if portrait else 38.0,
             'roll': -1.2,
         },
         'flash': 0.0,
@@ -1193,7 +1204,7 @@ def run(job, out_dir):
             if i > 0:
                 whoosh_times.append(max(0.0, t - GAP * 0.5))
             if bt['dir'].get('placard') or bt['dir'].get('shake'):
-                pop_times.append(t + 0.04)
+                pop_times.append(t + 0.16)
             dur = max(0.95, len(c) / sr)
             st = t
             parts.append(c)
@@ -1222,16 +1233,16 @@ def run(job, out_dir):
                 fi, fo = min(len(bgm), sr), min(len(bgm), sr * 2)
                 bgm[:fi] *= np.linspace(0, 1, fi, dtype=np.float32)
                 bgm[-fo:] *= np.linspace(1, 0, fo, dtype=np.float32)
-                gain = 0.10 * (max(0.0, min(100.0, float(nhac_vol))) / 50.0)
+                gain = 0.045 * (max(0.0, min(100.0, float(nhac_vol))) / 50.0)
                 mix = mix + bgm * gain
 
         if want_foley:
             whoosh = KP.synth_whoosh(sr=sr)
             pop = KP.synth_pop(sr=sr)
             for wt in whoosh_times:
-                KP.overlay_sfx(mix, whoosh, wt, 0.12, sr=sr)
+                KP.overlay_sfx(mix, whoosh, wt, 0.025, sr=sr)
             for pt in pop_times:
-                KP.overlay_sfx(mix, pop, pt, 0.24, sr=sr)
+                KP.overlay_sfx(mix, pop, pt, 0.040, sr=sr)
 
         peak = float(np.abs(mix).max()) if len(mix) else 1.0
         if peak > 0.96:
