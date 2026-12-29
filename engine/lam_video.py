@@ -346,15 +346,6 @@ def photo_items(path, k=0):
     return [Item(a, 0, 0, rev, pen, kind='photo', weight=1.0, hand=False)], (w, h)
 
 
-def logo_items():
-    lg = Image.open(A + 'logo.png').convert('RGBA'); lg.thumbnail((520, 500))
-    a = np.asarray(lg).copy()
-    cm = a[:, :, 3] > 30
-    res = stroke.brush(a, cm)
-    crev, cpen = res if res is not None else (np.zeros(cm.shape, np.float32), np.array([[0, 0, 0, 0], [1, 0, 0, 0]], np.float32))
-    return [Item(a, 0, 0, np.where(cm, crev, np.inf).astype(np.float32), cpen, kind='color', weight=1.4)], (a.shape[1], a.shape[0])
-
-
 # =========================================================== dựng một ô
 STRIKE = re.compile(r'\b(miễn|không|bỏ|cấm|hết|ngừng|huỷ|hủy|giảm|không cần)\b', re.I)
 
