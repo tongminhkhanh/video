@@ -1,6 +1,25 @@
 {
   "items": [
     {
+      "id": "chuoileothang_matcat2d_125s",
+      "name": "ChuoiLeoThang_MatCat2D_125s",
+      "mode": "mat_cat",
+      "source": "Học từ đối thủ",
+      "hook_rule": "Mở đầu bằng tình huống nhập vai góc nhìn thứ nhất (bạn...) gắn với một chi tiết tưởng vô hại hoặc nghịch lý vật lý trong 3 giây đầu, đẩy nhịp kể nhanh (~4.43 chữ/giây) để tạo cảm giác sự cố đang ập tới ngay trước mắt.",
+      "pacing_rule": "Giữ cấu trúc leo thang liên hoàn nhiều chặng (mục tiêu khoảng 110 đến 125 giây, khoảng 24 cảnh, trung bình 5.23 giây/cảnh, độ chuyển động 33.8/100). Tốc độ đọc nhanh gọn 4.43 chữ/giây, trung bình 23 chữ/cảnh; mỗi chặng nối nhau bằng phản ứng dây chuyền (gặp rủi ro -> xử lý sai/đúng -> nảy sinh hệ quả mới -> tận dụng lại chính rủi ro đó -> chuyển sang vòng đời dài hạn).",
+      "visual_style": "Vertical 9:16 flat 2D cutaway illustration for animated explainer video, three-tier layout with upper sky title band, central mechanical and geological cross-section stage, and clean earth subtitle strip at bottom, warm soil brown, ash slate grey, and aged parchment cream palette, crisp vector edges, subtle motion cues, no text, no numbers, no watermark",
+      "camera_rule": "Giữ sân khấu mặt cắt 2D cố định hoặc dịch chuyển ngang/dọc mượt mà (mức chuyển động 33.8/100) theo dòng chảy sự kiện; luân phiên toàn cảnh mặt cắt địa tầng -> zoom trung vào điểm tương tác lực/vật liệu -> cận cảnh mũi tên truyền lực hoặc lớp vật chất -> lùi rộng sang cảnh hồi sinh/thời gian dài.",
+      "caption_rule": "Tiêu đề chữ in hoa ngắn đặt trên dải trời phía trên; nhãn chú thích và mũi tên tọa độ (0..1) chỉ thẳng vào điểm chịu lực hoặc dòng chuyển dịch; phụ đề lời thoại đặt gọn trong dải đất/giấy sáng ở đáy khung hình, giữ nhịp ngắt ngắn theo tốc độ 4.43 chữ/giây để không che mặt cắt.",
+      "palette": [
+        "#57381e",
+        "#696964",
+        "#7e552d",
+        "#dcd4af",
+        "#af945d"
+      ],
+      "prompt_addon": "Tạo chuỗi lật kèo theo tầng: phản biện sai lầm phổ biến (cứng chưa chắc bền), cảnh báo tác dụng phụ ẩn, rồi đảo chiều thành giải pháp tận dụng chính quán tính/độ đàn hồi. Kết bằng lát cắt thời gian dài và câu hỏi mồi bình luận gợi chuyện đi đường/quê nhà."
+    },
+    {
       "id": "nghichly_trituedangian_52s",
       "name": "NghichLy_TriTueDanGian_52s",
       "mode": "kham_pha_xep_giay",
@@ -86,7 +105,13 @@
       "visual_style": "flat 2D cartoon cross-section illustration, bold clean dark ink outlines, warm muted natural palette (#8cbd9f, #698e80, #7c543d), clean open sky at top 25%, earthy underground cutaway at bottom 25%, no text, no numbers, no watermark",
       "camera_rule": "Bố cục 3 tầng cố định: trời trên đặt tiêu đề lớn viền đen, giữa là mô hình mặt cắt cơ học + thẻ vàng chỉ vị trí, đáy nâu đất dành riêng cho phụ đề.",
       "caption_rule": "Tiêu đề lớn viền đen đổi theo từng cảnh ở đỉnh; phụ đề cụm 2–3 chữ to ở dải đất nâu đáy.",
-      "palette": ["#7c543d", "#8cbd9f", "#698e80", "#5a7450", "#9e8c68"],
+      "palette": [
+        "#7c543d",
+        "#8cbd9f",
+        "#698e80",
+        "#5a7450",
+        "#9e8c68"
+      ],
       "prompt_addon": "Kết thúc luôn có 1 câu hỏi mở về địa phương để kéo bình luận (VD: Quê bạn chống kiểu gì, kể tôi nghe với!)."
     }
   ]
