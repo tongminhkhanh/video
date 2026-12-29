@@ -82,5 +82,68 @@
    "ít mà đều"
   ],
   "muse": true
+ },
+ "nam_im_van_co_moi": {
+  "ten": "nằm im vẫn có mồi",
+  "tu_khoa": [
+   "nằm im vẫn có mồi"
+  ],
+  "muse": true
+ },
+ "chon_dia_diem": {
+  "ten": "chọn địa điểm",
+  "tu_khoa": [
+   "chọn địa điểm"
+  ],
+  "muse": true
+ },
+ "an_minh": {
+  "ten": "ẩn mình",
+  "tu_khoa": [
+   "ẩn mình"
+  ],
+  "muse": true
+ },
+ "cho_dung_luc": {
+  "ten": "chờ đúng lúc",
+  "tu_khoa": [
+   "chờ đúng lúc"
+  ],
+  "muse": true
+ },
+ "dop_chop_nhoang": {
+  "ten": "đớp chớp nhoáng",
+  "tu_khoa": [
+   "đớp chớp nhoáng"
+  ],
+  "muse": true
+ },
+ "ham_rang_sac": {
+  "ten": "hàm răng sắc",
+  "tu_khoa": [
+   "hàm răng sắc"
+  ],
+  "muse": true
+ },
+ "nuot_chung": {
+  "ten": "nuốt chửng",
+  "tu_khoa": [
+   "nuốt chửng"
+  ],
+  "muse": true
+ },
+ "tuyet_chieu_phu": {
+  "ten": "tuyệt chiêu phụ",
+  "tu_khoa": [
+   "tuyệt chiêu phụ"
+  ],
+  "muse": true
+ },
+ "nam_im_de_thang": {
+  "ten": "nằm im để thắng",
+  "tu_khoa": [
+   "nằm im để thắng"
+  ],
+  "muse": true
  }
 }
