@@ -112,8 +112,29 @@ def trim(a, sr=44100):
 VOICES, USED_VOICE = [], ['']
 
 
+def tts_edge(texts, voice_name, work):
+    """Đọc lời tiếng Việt siêu nhanh qua edge-tts (miễn phí, không cần GPU/PyTorch)."""
+    import asyncio
+    import edge_tts
+
+    outs = []
+
+    async def _gen_all():
+        for i, txt in enumerate(texts):
+            mp3_p = os.path.join(work, f'edge_{i:03d}.mp3')
+            wav_p = os.path.join(work, f'say_{i:03d}.wav')
+            comm = edge_tts.Communicate(txt or ' ', voice_name)
+            await comm.save(mp3_p)
+            subprocess.run([FF, '-v', 'error', '-y', '-i', mp3_p, '-ac', '1', '-ar', '44100', '-sample_fmt', 's16', wav_p], check=True)
+            os.remove(mp3_p)
+            outs.append(wav_p)
+
+    asyncio.run(_gen_all())
+    return outs
+
+
 def tts_all(texts, voice, work):
-    """Đọc từng ô bằng VieNeu-TTS (chạy tiến trình riêng). FAKE_TTS=1: tạo im lặng để thử."""
+    """Đọc từng ô bằng VieNeu-TTS hoặc Edge-TTS. FAKE_TTS=1: tạo im lặng để thử."""
     outs = [os.path.join(work, f'say_{i:03d}.wav') for i in range(len(texts))]
     if os.environ.get('FAKE_TTS'):
         for t, o in zip(texts, outs):
@@ -123,6 +144,9 @@ def tts_all(texts, voice, work):
                 tone = (np.sin(np.arange(n) / 44100 * 2 * np.pi * 180) * 600).astype(np.int16)
                 w.writeframes(tone.tobytes())
         return outs
+    if voice and voice.startswith('edge:'):
+        USED_VOICE[0] = voice
+        return tts_edge(texts, voice[5:], work)
     jf = os.path.join(work, 'tts.json')
     job = {'texts': texts, 'outs': outs, 'voice': voice or 'auto:nam'}
     if voice and voice.startswith('clone:'):                     # giọng nhân bản từ file ghi âm trong kho
@@ -533,12 +557,12 @@ def build_cell(b, k, ox, oy, used_color):
     elif re.search(r'\d', b['big']) or (small is not None and re.search(r'\d', b['small'])):   # có con số -> khoanh tròn
         tgt = big if re.search(r'\d', b['big']) else small
         w, h = tgt.layer.shape[1] + 90, tgt.layer.shape[0] + 40
-        extra.append(mk(rough_circle(w, h, RED, 8, k), tgt.x - 45, tgt.y - 20, weight=0.4))
+        extra.append(mk(rough_circle(w, h, RED, 8, k), tgt.x - 45, tgt.y - 20, kind='accent', weight=0.4))
     elif STRIKE.match(b['big'].strip()) and not used_color:      # chữ to mở đầu bằng "miễn/không/bỏ" -> gạch chéo lên hình
-        extra.append(mk(cross(iw - 120, ih - 80), ix + 60, iy + 40, weight=0.4))
+        extra.append(mk(cross(iw - 120, ih - 80), ix + 60, iy + 40, kind='accent', weight=0.4))
     else:                                                          # còn lại: gạch chân chữ to
         lay = underline(big.layer.shape[1] - 10, RED)
-        extra.append(mk(lay, big.x + 5, big.y + big.layer.shape[0] - 30, weight=0.3))
+        extra.append(mk(lay, big.x + 5, big.y + big.layer.shape[0] - 30, kind='accent', weight=0.3))
     items += extra
     if extra and extra[0].layer.shape[0] > 200 and extra[0].x == ix + 60:  # gạch chéo: phóng vào hình
         fbox, ftrig = items, extra
@@ -651,6 +675,54 @@ def whoosh(sr, dur=0.55):
     env = np.sin(np.pi * t) ** 2
     y = y * env
     return (y / (np.abs(y).max() + 1e-6) * 0.16).astype(np.float32)
+
+
+def marker_stroke(sr, dur, seed=0):
+    """Tiếng bút lông lướt nhẹ trên bảng trắng (lọc dải tần mềm bằng NumPy)."""
+    if dur < 0.08:
+        return np.zeros(0, np.float32)
+    n = int(round(dur * sr))
+    if n < 8:
+        return np.zeros(0, np.float32)
+    rng = np.random.default_rng(seed)
+    noise = rng.standard_normal(n).astype(np.float32)
+    fast = np.convolve(noise, np.ones(6, np.float32) / 6.0, mode='same')
+    slow = np.convolve(noise, np.ones(28, np.float32) / 28.0, mode='same')
+    band = fast - slow
+    t = np.arange(n, dtype=np.float32) / sr
+    cadence = 0.65 + 0.35 * np.sin(2.0 * np.pi * 11.0 * t)
+    fade_n = min(n // 2, max(1, int(0.03 * sr)))
+    env = np.ones(n, np.float32)
+    ramp = np.linspace(0.0, 1.0, fade_n, dtype=np.float32)
+    env[:fade_n] = ramp
+    env[-fade_n:] = ramp[::-1]
+    sig = band * cadence * env
+    peak = float(np.abs(sig).max())
+    if peak < 1e-6:
+        return np.zeros(0, np.float32)
+    return (sig / peak).astype(np.float32)
+
+
+def accent_pop(sr, dur=0.10):
+    """Tiếng pop gọn nhẹ khi bắt đầu khoanh đỏ / gạch chân / gạch chéo."""
+    n = max(1, int(round(dur * sr)))
+    t = np.arange(n, dtype=np.float32) / sr
+    freq = 620.0 + (980.0 - 620.0) * (t / max(0.001, dur))
+    phase = 2.0 * np.pi * np.cumsum(freq) / sr
+    sig = np.sin(phase) * np.exp(-32.0 * t)
+    peak = float(np.abs(sig).max()) or 1.0
+    return (sig / peak).astype(np.float32)
+
+
+def overlay_sfx(buf, sfx, at_sec, gain, sr=44100):
+    """Chèn đoạn hiệu ứng âm thanh vào buffer tại vị trí giây chỉ định."""
+    if len(sfx) == 0:
+        return
+    start = max(0, int(round(at_sec * sr)))
+    if start >= len(buf):
+        return
+    end = min(len(buf), start + len(sfx))
+    buf[start:end] += sfx[:end - start] * gain
 
 
 # =========================================================== nhạc nền
@@ -1147,24 +1219,7 @@ def make(job, outdir):
         for i in range(len(ICONS)):
             a0 = int((0.2 + POP0 + i * POPD) * sr); snd = pop_sound(sr, i)
             tail[a0:a0 + len(snd)] += snd[:len(tail) - a0]
-    audio.append(tail)
-    mix = np.concatenate(audio)
-    for st in sfx:                                                 # tiếng vút nhẹ lấp khoảng lặng khi lùi máy / sang bảng
-        a0 = int(st * sr); w_ = whoosh(sr)[:max(0, len(mix) - a0)]
-        mix[a0:a0 + len(w_)] += w_
-    VOICE_ONLY[0] = mix.copy()
-    nhac = job.get('nhac', 'nhe_nhang')
-    if nhac and nhac != 'tat':
-        bed = music_bed(nhac, mix.copy(), sr, job.get('nhac_vol', 50))
-        if bed is not None:
-            mix = mix + bed
-            log('Nhạc nền:', nhac, 'âm lượng', job.get('nhac_vol', 50))
-    MIX[0] = mix
-    pcm = (mix.clip(-1, 1) * 32767).astype(np.int16)
-    voice_wav = os.path.join(work, 'voice.wav')
-    with wave.open(voice_wav, 'wb') as w:
-        w.setnchannels(1); w.setsampwidth(2); w.setframerate(sr); w.writeframes(pcm.tobytes())
-    # ---- dựng bảng
+    # ---- dựng bảng trước khi trộn Foley để lấy đúng mốc thời gian nét vẽ
     for ci, ch in enumerate(chapters):
         log('Chương', ci + 1, ':', len(ch.blocks), 'ô')
         n = len(ch.blocks)
@@ -1173,6 +1228,41 @@ def make(job, outdir):
             colored = {k for k, b in enumerate(ch.blocks) if not b['cta']}
         ch.build(colored)
         ch.schedule(ch.times)
+    audio.append(tail)
+    mix = np.concatenate(audio)
+    for st in sfx:                                                 # tiếng vút nhẹ lấp khoảng lặng khi lùi máy / sang bảng
+        a0 = int(st * sr); w_ = whoosh(sr)[:max(0, len(mix) - a0)]
+        mix[a0:a0 + len(w_)] += w_
+    VOICE_ONLY[0] = mix.copy()
+    want_foley = job.get('foley', True)
+    if want_foley:
+        apop = accent_pop(sr)
+        stroke_idx = 0
+        for ch in chapters:
+            for it in ch.all:
+                stroke_idx += 1
+                if it.t0 < 0 or it.t1 <= it.t0:
+                    continue
+                dur_it = it.t1 - it.t0
+                if it.hand and dur_it >= 0.14:
+                    gain = 0.022 if it.kind == 'color' else 0.034
+                    overlay_sfx(mix, marker_stroke(sr, min(dur_it, 2.4), seed=stroke_idx), it.t0, gain, sr=sr)
+                if it.kind == 'accent':
+                    overlay_sfx(mix, apop, it.t0, 0.15, sr=sr)
+    nhac = job.get('nhac', 'nhe_nhang')
+    if nhac and nhac != 'tat':
+        bed = music_bed(nhac, VOICE_ONLY[0].copy(), sr, job.get('nhac_vol', 50))
+        if bed is not None:
+            mix = mix + bed
+            log('Nhạc nền:', nhac, 'âm lượng', job.get('nhac_vol', 50))
+    peak = float(np.abs(mix).max()) if len(mix) else 1.0
+    if peak > 0.96:
+        mix = mix * (0.96 / peak)
+    MIX[0] = mix
+    pcm = (mix.clip(-1, 1) * 32767).astype(np.int16)
+    voice_wav = os.path.join(work, 'voice.wav')
+    with wave.open(voice_wav, 'wb') as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(sr); w.writeframes(pcm.tobytes())
     # ---- phụ đề: từng cụm, chia thời gian theo độ dài chữ
     subs = []
     for bi_, s0, s1 in timeline:
@@ -1249,7 +1339,7 @@ def make(job, outdir):
     info = {'ok': True, 'file': f'{slug}.mp4', 'title': title, 'source': d.get('source', ''),
             'seconds': round(total, 1), 'cells': len(blocks), 'images': [b['image'] for b in blocks],
             'warnings': d['warnings'], 'voice': USED_VOICE[0] or job.get('voice') or 'auto:nam', 'voices': VOICES,
-            'script': job.get('script', '')[:60000], 'kiem_tra': kiem_tra, 'nhac': job.get('nhac', 'nhe_nhang')}
+            'script': job.get('script', '')[:60000], 'kiem_tra': kiem_tra, 'nhac': job.get('nhac', 'nhe_nhang'), 'foley': bool(want_foley)}
     json.dump(info, open(os.path.join(outdir, 'info.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     log('Xong', info)
     return info

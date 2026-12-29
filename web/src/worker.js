@@ -889,13 +889,13 @@ export default {
         return json({ ok: true, map });
       }
       if (p === '/api/tao' && req.method === 'POST') {
-        const { script, voice, phone, cta, nhac, nhac_vol, mau, muse_auto, muse_mode } = await req.json();
+        const { script, voice, phone, cta, nhac, nhac_vol, mau, muse_auto, muse_mode, foley } = await req.json();
         if (!script || script.trim().length < 20) return err('Kịch bản quá ngắn.');
         if (script.length > 60000) return err('Kịch bản quá dài (tối đa khoảng 15 phút).');
         const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
         const job = JSON.stringify({ id, script, voice: voice || 'auto:nam', phone: String(phone || '').slice(0, 60), cta: cta !== false,
           nhac: String(nhac ?? 'nhe_nhang').replace(/[^a-z0-9_]/g, '').slice(0, 50) || 'tat', nhac_vol: Math.max(0, Math.min(100, Number(nhac_vol ?? 50) || 0)),
-          mau: mau === 'het' ? 'het' : 'it', muse_mode: ['off', 'auto', 'all'].includes(muse_mode) ? muse_mode : (muse_auto ? 'auto' : 'off') });
+          mau: mau === 'het' ? 'het' : 'it', muse_mode: ['off', 'auto', 'all'].includes(muse_mode) ? muse_mode : (muse_auto ? 'auto' : 'off'), foley: foley !== false });
         const r = await gh(env, `/actions/workflows/${WF}/dispatches`, {
           method: 'POST', body: JSON.stringify({ ref: 'main', inputs: { job_id: id, job } }),
         });

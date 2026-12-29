@@ -221,7 +221,7 @@
     <div class="card">
       <h2><span>3</span>Tạo video</h2>
       <label>Giọng đọc</label>
-      <select id="voice" onchange="localStorage.setItem('hdvt_voice', this.value)"><option value="auto:nam">Nam (tự chọn giọng Bắc)</option><option value="auto:nu">Nữ (tự chọn giọng Bắc)</option></select>
+      <select id="voice" onchange="localStorage.setItem('hdvt_voice', this.value)"><optgroup label="Giọng siêu nhanh (Edge-TTS, ~5 giây)"><option value="edge:vi-VN-NamMinhNeural">Nam Minh (Edge-TTS · siêu nhanh)</option><option value="edge:vi-VN-HoaiMyNeural">Hoài My (Edge-TTS · siêu nhanh)</option></optgroup><optgroup label="Tự chọn (VieNeu-TTS)"><option value="auto:nam">Nam (tự chọn giọng Bắc)</option><option value="auto:nu">Nữ (tự chọn giọng Bắc)</option></optgroup></select>
       <div id="voiceNote" class="muted"></div>
       <details id="ntBox" style="margin-top:8px" ontoggle="if(this.open) loadNt()">
         <summary><b>Nghe thử tất cả giọng rồi chọn</b></summary>
@@ -260,6 +260,7 @@
       <label>Liên hệ hiện ở ô cuối video (để trống nếu giữ nguyên dòng nhỏ của kịch bản) và trong bài đăng</label>
       <input type="text" id="phone" placeholder="VD: Website hoặc Hotline/Zalo (tùy chọn)" onchange="localStorage.setItem('hdvt_contact', this.value)">
       <label style="display:flex;gap:10px;align-items:flex-start;color:#333;font-size:15px;margin-top:12px"><input type="checkbox" id="cta" checked onchange="localStorage.setItem('hdvt_cta', this.checked ? '1' : '0')" style="width:auto"> Cuối video: hiện lần lượt 4 biểu tượng tim · lưu · chia sẻ · theo dõi kèm tiếng "tách", và đọc câu nhắc theo dõi kênh nếu kịch bản chưa có</label>
+      <label style="display:flex;gap:10px;align-items:flex-start;color:#333;font-size:15px;margin-top:8px"><input type="checkbox" id="foley" checked onchange="localStorage.setItem('hdvt_foley', this.checked ? '1' : '0')" style="width:auto"> Hiệu ứng âm thanh vẽ bảng (tiếng bút lông lướt khi vẽ nét + tiếng pop nhẹ khi khoanh đỏ / gạch chân điểm nhấn)</label>
       <p><button class="btn" id="go" onclick="make()">Tạo video</button></p>
       <div id="job"></div>
     </div>
@@ -870,7 +871,7 @@ async function make() {
   $('go').disabled = true;
   if (MUSE_MODE === 'off') missRecord(script);
   try {
-    const j = await api('/api/tao', { method: 'POST', body: JSON.stringify({ script, voice: $('voice').value, phone: $('phone').value.trim(), cta: $('cta').checked, nhac: $('nhac').value, nhac_vol: +$('nhacVol').value, mau: MAU, muse_mode: MUSE_MODE }) });
+    const j = await api('/api/tao', { method: 'POST', body: JSON.stringify({ script, voice: $('voice').value, phone: $('phone').value.trim(), cta: $('cta').checked, foley: $('foley').checked, nhac: $('nhac').value, nhac_vol: +$('nhacVol').value, mau: MAU, muse_mode: MUSE_MODE }) });
     localStorage.setItem('hdvt_job', j.id);
     watch(j.id);
   } catch (e) { $('job').innerHTML = `<div class="warn">${escH(e.message)}</div>`; $('go').disabled = false; }
@@ -1262,13 +1263,14 @@ function copyScore(src, said) {
 // ---------------- giọng đọc ----------------
 async function loadVoices() {
   let g; try { g = await api('/api/giong'); } catch (e) { return; }
-  const sel = $('voice'), keep = localStorage.getItem('hdvt_voice') || sel.value;
-  let html = '<optgroup label="Tự chọn"><option value="auto:nam">Nam (tự chọn giọng Bắc)</option><option value="auto:nu">Nữ (tự chọn giọng Bắc)</option></optgroup>';
+  const sel = $('voice'), keep = localStorage.getItem('hdvt_voice') || 'auto:nam';
+  let html = '<optgroup label="Giọng siêu nhanh (Edge-TTS, ~5 giây)"><option value="edge:vi-VN-NamMinhNeural">Nam Minh (Edge-TTS · siêu nhanh)</option><option value="edge:vi-VN-HoaiMyNeural">Hoài My (Edge-TTS · siêu nhanh)</option></optgroup>';
+  html += '<optgroup label="Tự chọn (VieNeu-TTS)"><option value="auto:nam">Nam (tự chọn giọng Bắc)</option><option value="auto:nu">Nữ (tự chọn giọng Bắc)</option></optgroup>';
   if (g.clones.length) html += '<optgroup label="Giọng nhân bản">' + g.clones.map(c => `<option value="clone:${escH(c)}">${escH(c.replace(/\.[^.]+$/, '').replace(/_/g, ' '))}</option>`).join('') + '</optgroup>';
   if (g.voices.length) html += '<optgroup label="Giọng VieNeu">' + g.voices.map(v => `<option value="${escH(v)}">${escH(v)}</option>`).join('') + '</optgroup>';
   sel.innerHTML = html;
   if ([...sel.options].some(o => o.value === keep)) sel.value = keep;
-  $('voiceNote').textContent = g.voices.length ? `${g.voices.length} giọng VieNeu` : 'Danh sách đầy đủ các giọng VieNeu sẽ hiện sau khi tạo xong video đầu tiên.';
+  $('voiceNote').textContent = g.voices.length ? `2 giọng Edge-TTS siêu nhanh + ${g.voices.length} giọng VieNeu` : 'Có sẵn 2 giọng Edge-TTS siêu nhanh; danh sách đầy đủ giọng VieNeu sẽ hiện sau video đầu tiên.';
 }
 let NT_POLL = null;
 async function loadNt() {
@@ -1330,6 +1332,7 @@ async function start() {
   $('hotText').value = localStorage.getItem('hdvt_hot') || '';
   $('phone').value = localStorage.getItem('hdvt_contact') || '';
   $('cta').checked = localStorage.getItem('hdvt_cta') !== '0';
+  $('foley').checked = localStorage.getItem('hdvt_foley') !== '0';
   museSet(MUSE_MODE);
   api(window.dsUrl('/api/ds')).then(r => { DONE_TITLES = (r.items || []).map(it => it.title).filter(Boolean); }).catch(() => {});
   const j = localStorage.getItem('hdvt_job'); if (j) watch(j);

@@ -52,7 +52,7 @@
   <section id="app" class="hide">
     <div class="card">
       <h1>Khám phá – Video thiên nhiên & đa chủ đề</h1>
-      <p class="muted">Ảnh tràn khung do <b>Muse</b> vẽ theo từng cảnh (không vẽ tay), chuyển động Ken Burns mượt, chuyển cảnh crossfade, hiệu ứng số chạy <code>0 → 82 cm</code> + âm thanh Foley (pop/whoosh), giọng VieNeu hoặc <b>Edge-TTS siêu nhanh</b>, phụ đề chữ to viền đen kiểu <code>caloc.mp4</code> hoặc hộp nền karaoke, hỗ trợ cả dọc 9:16 và ngang 16:9.</p>
+      <p class="muted">Ảnh tràn khung do <b>Muse</b> vẽ theo từng cảnh (không vẽ tay), chuyển động Ken Burns mượt, chuyển cảnh crossfade, hiệu ứng số chạy <code>0 → 82 cm</code> + âm thanh Foley (pop/whoosh), giọng VieNeu hoặc <b>Edge-TTS siêu nhanh</b>, phụ đề <b>khớp từng chữ bằng faster-whisper</b> (kiểu <code>caloc.mp4</code> hoặc hộp nền karaoke), tải nhạc nền riêng đa định dạng, hỗ trợ cả dọc 9:16 và ngang 16:9.</p>
     </div>
 
     <div class="card">
@@ -62,6 +62,8 @@
           <label>Mảng chủ đề / phong cách ảnh</label>
           <select id="topic" onchange="onTopic()">
             <option value="mat_cat">Minh họa 2D mặt cắt khoa học (kiểu cá thòi lòi)</option>
+            <option value="cat_giay">Tranh cắt giấy 3D nhiều lớp (kiểu TED-Ed)</option>
+            <option value="kurzgesagt">Đồ họa vector khoa học (kiểu Kurzgesagt)</option>
             <option value="thien_nhien">Thiên nhiên &amp; Động vật (ảnh thật NatGeo)</option>
             <option value="khoa_hoc">Khoa học &amp; Vũ trụ</option>
             <option value="lich_su">Lịch sử &amp; Địa danh</option>
@@ -81,8 +83,21 @@
         </div>
       </div>
 
-      <label>Ý tưởng / chủ đề cụ thể <span class="muted">(để trống thì AI tự chọn)</span></label>
-      <input type="text" id="idea" oninput="localStorage.setItem('kp_idea', this.value)" placeholder="VD: Vì sao cá thòi lòi sống được trong hang bùn sâu 82 cm?">
+      <div class="grid2">
+        <div>
+          <label>Giọng điệu kể</label>
+          <select id="tone" onchange="localStorage.setItem('kp_tone', this.value)">
+            <option value="to_mo">Gây tò mò / Lật kèo</option>
+            <option value="am_ap">Ấm áp dễ hiểu cho trẻ em</option>
+            <option value="hai_huoc">Hài hước dí dỏm</option>
+            <option value="tai_lieu">Tài liệu trang trọng</option>
+          </select>
+        </div>
+        <div>
+          <label>Ý tưởng / chủ đề cụ thể <span class="muted">(trống thì AI tự chọn)</span></label>
+          <input type="text" id="idea" oninput="localStorage.setItem('kp_idea', this.value)" placeholder="VD: Vì sao cá thòi lòi sống được trong hang bùn sâu 82 cm?">
+        </div>
+      </div>
 
       <div class="promptbtns">
         <button class="main" type="button" onclick="copyWrite(this)">Chép câu lệnh viết phim<small>Dán vào ChatGPT hoặc Gemini, ra thẳng kịch bản đúng dạng.</small></button>
@@ -122,10 +137,23 @@
 
       <label>Nhạc nền</label>
       <div class="row">
-        <select id="nhac" style="flex:1" onchange="localStorage.setItem('kp_nhac', this.value)"></select>
-        <span class="muted">Âm lượng: <b id="nvTxt">45%</b></span>
-        <input type="range" id="nhacVol" min="0" max="100" value="45" style="width:130px" oninput="$('nvTxt').textContent=this.value+'%';localStorage.setItem('kp_nvol',this.value)">
+        <select id="nhac" style="flex:1" onchange="nhacSave()"></select>
+        <button class="btn ghost sm" type="button" id="nhacPlay" onclick="nhacNghe()">▶ Nghe</button>
       </div>
+      <div id="nhacMoTa" class="muted" style="margin-top:4px"></div>
+      <audio id="nhacAudio" class="hide" controls loop style="width:100%;margin-top:6px"></audio>
+      <div id="nhacVolBox" class="row" style="margin-top:8px">
+        <span class="muted">Âm lượng: <b id="nvTxt">45%</b></span>
+        <input type="range" id="nhacVol" min="0" max="100" value="45" style="flex:1;max-width:260px" oninput="nhacSave()">
+      </div>
+      <details style="margin-top:8px">
+        <summary class="muted" style="cursor:pointer">Dùng nhạc của mình (tải lên mp3 / m4a / wav / aac / ogg)</summary>
+        <p class="muted" style="margin:6px 0">Chỉ dùng nhạc được phép dùng miễn phí (YouTube Audio Library, Pixabay Music...).</p>
+        <input type="file" id="nhacFile" accept="audio/*,.mp3,.m4a,.wav,.aac,.ogg">
+        <input type="text" id="nhacTen" placeholder="Tên bài (VD: Piano thư giãn)" style="margin-top:6px">
+        <input type="text" id="nhacNguon" placeholder="Nguồn (VD: YouTube Audio Library)" style="margin-top:6px">
+        <p class="row" style="margin-top:8px"><button class="btn ghost sm" type="button" id="nhacUp" onclick="nhacUpload()">Tải nhạc lên</button> <span id="nhacMsg" class="muted"></span></p>
+      </details>
 
       <label style="display:flex;gap:10px;align-items:center;font-weight:500">
         <input type="checkbox" id="foley" checked onchange="localStorage.setItem('kp_foley', this.checked?'1':'0')" style="width:auto">
@@ -161,6 +189,16 @@ const TOPICS = {
     name: 'Minh họa 2D mặt cắt khoa học (như kiểu cá thòi lòi đào hang)',
     style: '2D scientific cutaway cross-section illustration, thin crisp dark ink outlines, warm earthy flat-shaded colors, clear underground soil and water layers, educational nature documentary cartoon style, no text, no numbers, no watermark',
     ph: 'VD: Vì sao cá thòi lòi sống được trong hang bùn sâu 82 cm?'
+  },
+  cat_giay: {
+    name: 'Tranh cắt giấy 3D nhiều lớp (kiểu TED-Ed)',
+    style: '3D layered paper-cut diorama illustration, tactile textured craft paper layers, soft studio rim shadows, warm vibrant educational editorial palette, TED-Ed documentary aesthetic, no text, no numbers, no watermark',
+    ph: 'VD: Bên trong một tổ kiến khổng lồ vận hành thế nào?'
+  },
+  kurzgesagt: {
+    name: 'Đồ họa vector khoa học (kiểu Kurzgesagt)',
+    style: 'Flat geometric modern science illustration in Kurzgesagt editorial style, clean bold silhouettes, rich jewel-tone palette with glowing accents, crisp vector shapes, no text, no numbers, no watermark',
+    ph: 'VD: Điều gì xảy ra nếu Trái Đất ngừng quay trong 1 giây?'
   },
   thien_nhien: {
     name: 'Thiên nhiên & Động vật',
@@ -228,13 +266,26 @@ CẢNH: Wide sunlit meadow macro photograph of a vibrant butterfly spreading wid
 KỂ: Đôi cánh khô dần dưới nắng sớm, sẵn sàng cho chuyến bay đầu tiên đi hút mật và thụ phấn cho muôn loài hoa.`
 };
 
+const TONES = {
+  to_mo: 'gây tò mò, mở đầu bằng nghịch lý hoặc cú lật kèo bất ngờ khiến người xem phải xem tiếp',
+  am_ap: 'ấm áp, gần gũi, dễ hiểu cho học sinh và trẻ em, câu chữ trong sáng',
+  hai_huoc: 'hài hước dí dỏm, ví von sinh động bất ngờ nhưng vẫn chính xác khoa học',
+  tai_lieu: 'tài liệu khoa học trang trọng, điềm tĩnh, giàu hình ảnh gợi mở kiểu BBC/NatGeo'
+};
 const DUR_SCENES = { '45': '5 đến 6', '60': '6 đến 8', '90': '9 đến 11', '120': '12 đến 14', '180': '16 đến 20' };
 let DONE_TITLES = [];
+let NHAC = [];
 let KHUNG = localStorage.getItem('kp_khung') || 'doc';
 let SUB_MODE = localStorage.getItem('kp_sub_mode') || (localStorage.getItem('kp_subs') === '0' ? 'off' : 'viral');
 let POLL = null;
 
 function curTopic() { return TOPICS[$('topic').value] || TOPICS.mat_cat; }
+function curTone() { return TONES[$('tone').value] || TONES.to_mo; }
+function khungRule() {
+  if (KHUNG === 'ngang') return 'Khung NGANG 16:9: bố cục điện ảnh rộng ngang, đặt chủ thể chính ở 2/3 trên hoặc lệch 1/3 trái/phải, để thoáng 1/3 dưới cho phụ đề ngang.';
+  if (KHUNG === 'ca_hai') return 'Xuất CẢ HAI khung (DỌC 9:16 và NGANG 16:9): đặt chủ thể chính gọn ở vùng trung tâm an toàn để không bị cắt khi chuyển khung, để thoáng mép dưới cho phụ đề.';
+  return 'Khung DỌC 9:16: bố cục dọc tập trung, đặt chủ thể chính ở 2/3 trên khung hình, chừa thoáng 1/3 dưới cho phụ đề chữ to không che chi tiết quan trọng.';
+}
 function onTopic() {
   localStorage.setItem('kp_topic', $('topic').value);
   $('idea').placeholder = curTopic().ph;
@@ -258,44 +309,57 @@ async function copyTxt(text, btn, okMsg) {
 
 function copyWrite(btn) {
   const tp = curTopic(), dur = $('dur').value, sc = DUR_SCENES[dur] || '6 đến 8';
-  const prompt = `Bạn là biên kịch video ngắn khoa học/khám phá triệu view (nhịp nhanh, mở đầu gây tò mò, câu ngắn súc tích hợp phụ đề to 1–3 chữ).
-Mảng nội dung: ${tp.name}.
+  const prompt = `Bạn là biên kịch video ngắn khoa học/khám phá triệu view (cấu trúc giữ chân 5 nhịp, lời ngắn giàu nhịp điệu, hợp phụ đề khớp từng chữ).
+Mảng nội dung & phong cách ảnh: ${tp.name}.
+Giọng điệu kể: ${curTone()}.
 Thời lượng mục tiêu: khoảng ${dur} giây (${sc} cảnh).
 ${ideaLine()}${avoidLine()}
 
 NẾU ở trên tôi đã chọn một số trong danh sách bạn gợi ý, hãy viết đúng chủ đề đó.
 
+5 NGUYÊN TẮC BẮT BUỘC:
+1) Mỏ neo thị giác (Visual Anchor): xác định 1 mô tả ngoại hình cố định của chủ thể/bối cảnh chính (loài vật, màu sắc, ánh sáng) rồi LẶP LẠI mô tả đó trong MỌI dòng CẢNH để các ảnh AI đồng nhất; luân phiên góc máy (toàn cảnh -> trung cảnh -> cận cảnh -> góc nhìn từ trên/xuyên mặt cắt); TUYỆT ĐỐI không có chữ, số, logo, watermark trong ảnh.
+2) Bố cục khung hình & vùng phụ đề: ${khungRule()}
+3) Đường cong giữ chân 5 nhịp: Cảnh 1 mở màn gây tò mò/nghịch lý (<= 15 chữ) -> bối cảnh/cơ chế chính -> điểm bất ngờ/cao trào -> bằng chứng hoặc con số đắt giá -> câu chốt đọng lại.
+4) Nhịp đọc TTS & phụ đề: mỗi dòng KỂ dài 18–32 chữ tiếng Việt tự nhiên; mọi con số trong KỂ viết bằng chữ (VD: tám mươi hai xăng ti mét, một trăm phần trăm); không dùng ký hiệu lạ hay markdown.
+5) Con số nổi bật: chỉ thêm dòng SỐ: ở 1–3 cảnh đắt giá nhất, ngắn gọn <= 10 ký tự (VD: 82 cm, 100%, 3.5 tỷ).
+
 BẮT BUỘC giữ ĐÚNG định dạng sau (không dùng markdown, không dùng **, mỗi cảnh cách nhau 1 dòng trống):
 TÊN: <Tiêu đề ngắn gọn dưới 60 ký tự>
 PHONG CÁCH: ${tp.style}
 
-CẢNH: <Mô tả chi tiết 1 khung hình bằng tiếng Anh, đồng nhất nét vẽ/ánh sáng xuyên suốt video, KHÔNG có chữ/số/logo/watermark trong ảnh>
-SỐ: <Tùy chọn: chỉ thêm dòng này ở 1–3 cảnh có con số đắt giá, VD: 82 cm hoặc 100%>
-KỂ: <1–2 câu lời bình tiếng Việt giàu nhịp điệu, con số viết bằng chữ để máy đọc tự nhiên>`;
+CẢNH: <Mô tả chi tiết 1 khung hình bằng tiếng Anh, lặp lại mỏ neo thị giác + góc máy cụ thể + vùng thoáng dưới cho phụ đề, no text, no numbers, no watermark>
+SỐ: <Tùy chọn: 1–3 cảnh đắt giá, <= 10 ký tự>
+KỂ: <1–2 câu lời bình tiếng Việt 18–32 chữ, con số viết bằng chữ>`;
   copyTxt(prompt, btn, 'Đã chép câu lệnh viết phim!');
 }
 
 function copySuggest10(btn) {
   const tp = curTopic(), dur = $('dur').value;
   const prompt = `Gợi ý 10 chủ đề video ngắn (khoảng ${dur} giây) thuộc mảng: ${tp.name}.
+Giọng điệu kể: ${curTone()}.
 ${ideaLine()}${avoidLine()}
 
-Tiêu chí: có một nghịch lý hoặc con số gây tò mò ngay 3 giây đầu, dễ minh họa bằng tranh/ảnh.
-Với mỗi chủ đề, chỉ ghi đúng 3 dòng:
+Tiêu chí: có một nghịch lý hoặc con số gây tò mò ngay 3 giây đầu, giàu hình ảnh để Muse vẽ đẹp.
+Với mỗi chủ đề, chỉ ghi đúng 4 dòng ngắn:
 1) Tên video
-2) Câu mở đầu gây sốc (1 câu)
-3) Con số đắt giá nhất sẽ hiện to trên màn hình
+2) Hook 3 giây đầu (<= 15 chữ)
+3) Con số đắt giá nhất (<= 10 ký tự)
+4) Ý hình ảnh chủ đạo dễ đồng nhất xuyên suốt
 
 CHƯA viết kịch bản. Tôi sẽ nhắn số tôi chọn rồi gửi câu lệnh viết phim.`;
   copyTxt(prompt, btn, 'Đã chép lệnh gợi ý 10 chủ đề!');
 }
 
 function copyPolish(btn) {
-  const prompt = `Hãy sửa lại kịch bản ở trên cho cuốn hút hơn hẳn, giữ ĐÚNG định dạng TÊN / PHONG CÁCH / CẢNH / SỐ / KỂ:
-1) Câu mở đầu cảnh 1 phải là câu hỏi hoặc sự thật bất ngờ trong 15 chữ đầu.
-2) Cắt bỏ mọi từ thừa để mỗi câu KỂ đọc gọn, nhịp nhanh, cực hợp phụ đề to 1–3 chữ.
-3) Giữ đồng nhất mô tả chủ thể (màu sắc, bối cảnh, góc nhìn) trong mọi dòng CẢNH để các ảnh AI liền mạch với nhau; tuyệt đối không chèn chữ/số vào ảnh.
-4) Bổ sung dòng SỐ: ở 1–3 cảnh có con số ấn tượng nhất. Con số trong KỂ viết bằng chữ.`;
+  const prompt = `Hãy kiểm toán và sửa lại kịch bản ở trên theo đúng 5 tiêu chí QA sau, giữ nguyên định dạng thuần TÊN / PHONG CÁCH / CẢNH / SỐ / KỂ (không markdown, không **):
+1) Hook 15 chữ đầu: cảnh 1 phải mở bằng câu hỏi, nghịch lý hoặc sự thật gây sốc trong <= 15 chữ; mạch truyện đủ 5 nhịp (mở màn -> cơ chế -> lật kèo -> con số -> câu chốt).
+2) Độ dài & nhịp TTS: mỗi dòng KỂ gọn 18–32 chữ, cắt sạch từ thừa, mọi con số trong KỂ viết bằng chữ để đọc tự nhiên.
+3) Mỏ neo thị giác & góc máy: lặp lại nhất quán mô tả chủ thể/bảng màu ở MỌI dòng CẢNH, đa dạng góc máy (toàn/trung/cận/mặt cắt), cấm chữ/số/watermark trong ảnh.
+4) Vùng an toàn phụ đề: ${khungRule()}
+5) Điểm nhấn SỐ: có 1–3 dòng SỐ: ngắn gọn <= 10 ký tự ở các cảnh có con số ấn tượng nhất.
+
+Trả về duy nhất bản kịch bản đã sửa hoàn chỉnh.`;
   copyTxt(prompt, btn, 'Đã chép lệnh sửa kịch bản!');
 }
 
@@ -331,24 +395,89 @@ function onScript() {
   $('stats').textContent = nScenes ? `Ước tính: ${nScenes} cảnh · ~${sec} giây (tối đa 20 cảnh)` : 'Chưa có cảnh nào.';
 }
 
+function nhacKey(x) { return x && typeof x === 'object' ? (x.key || x.id || x.name || '') : String(x || ''); }
+
+async function loadNhac() {
+  const nh = await api('/api/nhac').catch(() => ({ list: [] }));
+  NHAC = Array.isArray(nh) ? nh : (nh.list || nh.nhac || []);
+  let nhHtml = '<option value="nhe_nhang">Nhẹ nhàng (mặc định)</option><option value="tram_lang">Trầm lắng</option><option value="tuoi_sang">Tươi sáng</option><option value="tat">Tắt nhạc nền</option>';
+  if (NHAC.length) {
+    nhHtml = NHAC.map(x => `<option value="${escH(nhacKey(x))}">${escH(x.ten || x.name || nhacKey(x))}</option>`).join('') + '<option value="tat">Tắt nhạc nền</option>';
+  }
+  $('nhac').innerHTML = nhHtml;
+  const saved = localStorage.getItem('kp_nhac') || 'nhe_nhang';
+  $('nhac').value = [...$('nhac').options].some(o => o.value === saved) ? saved : (NHAC[0] ? nhacKey(NHAC[0]) : 'tat');
+  const vol = localStorage.getItem('kp_nvol') || '45';
+  $('nhacVol').value = vol;
+  nhacShow();
+}
+
+function nhacShow() {
+  const k = $('nhac').value;
+  const n = NHAC.find(x => nhacKey(x) === k);
+  $('nhacMoTa').textContent = k === 'tat' ? 'Video không có nhạc nền.' : (n ? (n.mo_ta || '') : '');
+  $('nhacVolBox').style.display = k === 'tat' ? 'none' : 'flex';
+  $('nhacPlay').style.display = (k === 'tat' || !(n && n.file)) ? 'none' : '';
+  $('nvTxt').textContent = $('nhacVol').value + '%';
+  const a = $('nhacAudio');
+  a.volume = Math.min(1, 0.15 + $('nhacVol').value / 120);
+}
+
+function nhacSave() {
+  localStorage.setItem('kp_nhac', $('nhac').value);
+  localStorage.setItem('kp_nvol', $('nhacVol').value);
+  const a = $('nhacAudio');
+  if (!a.classList.contains('hide') && a.dataset.k !== $('nhac').value) { a.pause(); a.classList.add('hide'); }
+  nhacShow();
+}
+
+function nhacNghe() {
+  const n = NHAC.find(x => nhacKey(x) === $('nhac').value);
+  if (!n || !n.file) return;
+  const a = $('nhacAudio');
+  a.src = '/a/nhac/' + n.file;
+  a.dataset.k = nhacKey(n);
+  a.classList.remove('hide');
+  nhacShow();
+  a.play().catch(() => {});
+}
+
+async function nhacUpload() {
+  const f = $('nhacFile').files[0], ten = $('nhacTen').value.trim();
+  if (!f) return alert('Chọn file nhạc trước.');
+  if (!ten) return alert('Đặt tên cho bài nhạc.');
+  if (f.size > 14e6) return alert('File quá lớn (tối đa khoảng 14 MB).');
+  const ext = (f.name.split('.').pop() || '').toLowerCase();
+  if (!['mp3', 'm4a', 'aac', 'wav', 'ogg'].includes(ext)) return alert('Chỉ hỗ trợ file mp3, m4a, aac, wav hoặc ogg.');
+  $('nhacUp').disabled = true;
+  $('nhacMsg').textContent = 'Đang tải lên...';
+  try {
+    const buf = new Uint8Array(await f.arrayBuffer());
+    let bin = '';
+    for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode(...buf.subarray(i, i + 0x8000));
+    const d = await api('/api/nhac', {
+      method: 'POST',
+      body: JSON.stringify({ b64: btoa(bin), ext, ten, nguon: $('nhacNguon').value.trim() }),
+    });
+    localStorage.setItem('kp_nhac', d.key);
+    await loadNhac();
+    $('nhacFile').value = ''; $('nhacTen').value = ''; $('nhacNguon').value = '';
+    $('nhacMsg').textContent = 'Đã tải lên! Bài nhạc đã sẵn sàng dùng ngay.';
+  } catch (e) {
+    $('nhacMsg').textContent = e.message;
+  }
+  $('nhacUp').disabled = false;
+}
+
 async function loadMeta() {
-  const [g, nh] = await Promise.all([api('/api/giong').catch(() => ({ voices: [], clones: [] })), api('/api/nhac').catch(() => ({ list: [] }))]);
+  const g = await api('/api/giong').catch(() => ({ voices: [], clones: [] }));
   let vh = '<optgroup label="Giọng siêu nhanh (Edge-TTS, ~5 giây)"><option value="edge:vi-VN-NamMinhNeural">Nam Minh (Edge-TTS · siêu nhanh)</option><option value="edge:vi-VN-HoaiMyNeural">Hoài My (Edge-TTS · siêu nhanh)</option></optgroup>';
   vh += '<optgroup label="Tự chọn (VieNeu-TTS)"><option value="auto:nam">Nam (tự chọn giọng Bắc)</option><option value="auto:nu">Nữ (tự chọn giọng Bắc)</option></optgroup>';
   if ((g.clones || []).length) vh += '<optgroup label="Giọng nhân bản">' + g.clones.map(c => `<option value="clone:${escH(c)}">${escH(c.replace(/\.[^.]+$/, '').replace(/_/g, ' '))}</option>`).join('') + '</optgroup>';
   if ((g.voices || []).length) vh += '<optgroup label="Giọng VieNeu">' + g.voices.map(v => `<option value="${escH(v)}">${escH(v)}</option>`).join('') + '</optgroup>';
   $('voice').innerHTML = vh;
   $('voice').value = localStorage.getItem('kp_voice') || 'auto:nam';
-
-  const list = Array.isArray(nh) ? nh : (nh.list || nh.nhac || []);
-  let nhHtml = '<option value="nhe_nhang">Nhẹ nhàng (mặc định)</option><option value="tram_lang">Trầm lắng</option><option value="tuoi_sang">Tươi sáng</option><option value="tat">Tắt nhạc nền</option>';
-  if (list.length) {
-    nhHtml = list.map(x => `<option value="${escH(x.key || x.id || x.name || x)}">${escH(x.ten || x.name || x.key || x)}</option>`).join('') + '<option value="tat">Tắt nhạc nền</option>';
-  }
-  $('nhac').innerHTML = nhHtml;
-  $('nhac').value = localStorage.getItem('kp_nhac') || 'nhe_nhang';
-  const vol = localStorage.getItem('kp_nvol') || '45';
-  $('nhacVol').value = vol; $('nvTxt').textContent = vol + '%';
+  await loadNhac();
 }
 
 function renderResult(id, info) {
@@ -461,6 +590,7 @@ async function start() {
   show('app');
   $('topic').value = localStorage.getItem('kp_topic') || 'mat_cat';
   $('dur').value = localStorage.getItem('kp_dur') || '60';
+  $('tone').value = localStorage.getItem('kp_tone') || 'to_mo';
   $('idea').value = localStorage.getItem('kp_idea') || '';
   onTopic();
   setKhung(KHUNG);

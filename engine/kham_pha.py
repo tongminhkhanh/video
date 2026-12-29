@@ -5,6 +5,7 @@ giọng đọc VieNeu-TTS, phụ đề karaoke tiếng Việt và nhạc nền. 
 
 Chạy: python engine/kham_pha.py job.json out_dir
 """
+import difflib
 import json
 import os
 import re
@@ -464,25 +465,141 @@ def overlay_sfx(buf, sfx, at_sec, gain, sr=44100):
     buf[start:end] += sfx[:end - start] * gain
 
 
-def tts_edge(texts, voice_name, work):
-    """Đọc lời tiếng Việt siêu nhanh qua edge-tts (miễn phí, không cần GPU/PyTorch)."""
-    import asyncio
-    import edge_tts
+BGM_EXTS = ('.m4a', '.mp3', '.aac', '.wav', '.ogg')
 
-    outs = []
 
-    async def _gen_all():
-        for i, txt in enumerate(texts):
-            mp3_p = os.path.join(work, f'edge_{i:03d}.mp3')
-            wav_p = os.path.join(work, f'say_{i:03d}.wav')
-            comm = edge_tts.Communicate(txt or ' ', voice_name)
-            await comm.save(mp3_p)
-            subprocess.run([FF, '-v', 'error', '-y', '-i', mp3_p, '-ac', '1', '-ar', '44100', '-sample_fmt', 's16', wav_p], check=True)
-            os.remove(mp3_p)
-            outs.append(wav_p)
+def find_bgm(nhac):
+    """Tìm file nhạc nền theo key với nhiều định dạng (m4a, mp3, aac, wav, ogg)."""
+    if not nhac or nhac == 'tat':
+        return None
+    nhac_dir = os.path.join(A, 'nhac')
+    for ext in BGM_EXTS:
+        cand = os.path.join(nhac_dir, nhac + ext)
+        if os.path.exists(cand):
+            return cand
+    return None
 
-    asyncio.run(_gen_all())
-    return outs
+
+def proportional_word_timings(words, dur):
+    """Chia thời lượng câu đều theo độ dài chữ làm phương án dự phòng."""
+    if not words:
+        return []
+    dur = max(0.05, float(dur))
+    weights = [max(1, len(w)) for w in words]
+    tot = float(sum(weights))
+    out = []
+    acc = 0.0
+    for wlen in weights:
+        s = dur * (acc / tot)
+        acc += wlen
+        e = dur * (acc / tot)
+        out.append((s, e))
+    return out
+
+
+def align_words_to_script(orig_words, wh_words, dur):
+    """Gán mốc thời gian từ faster-whisper về đúng từng từ gốc trong kịch bản (giữ nguyên chính tả gốc)."""
+    n = len(orig_words)
+    if n == 0:
+        return []
+    dur = max(0.05, float(dur))
+    if not wh_words:
+        return proportional_word_timings(orig_words, dur)
+
+    orig_norm = [re.sub(r'[^\w]+', '', khong_dau(w)) for w in orig_words]
+    wh_norm = [re.sub(r'[^\w]+', '', khong_dau(w[0])) for w in wh_words]
+    mapped = [None] * n
+    sm = difflib.SequenceMatcher(None, orig_norm, wh_norm, autojunk=False)
+    for tag, i1, i2, j1, j2 in sm.get_opcodes():
+        if tag == 'equal':
+            for offset in range(i2 - i1):
+                mapped[i1 + offset] = (float(wh_words[j1 + offset][1]), float(wh_words[j1 + offset][2]))
+        elif tag == 'replace' and i2 > i1 and j2 > j1:
+            t0 = float(wh_words[j1][1])
+            t1 = max(t0, float(wh_words[j2 - 1][2]))
+            seg_w = [max(1, len(w)) for w in orig_words[i1:i2]]
+            tot = float(sum(seg_w))
+            acc = 0.0
+            for offset, wlen in enumerate(seg_w):
+                s = t0 + (t1 - t0) * (acc / tot)
+                acc += wlen
+                e = t0 + (t1 - t0) * (acc / tot)
+                mapped[i1 + offset] = (s, e)
+
+    i = 0
+    while i < n:
+        if mapped[i] is not None:
+            i += 1
+            continue
+        j = i
+        while j < n and mapped[j] is None:
+            j += 1
+        t0 = mapped[i - 1][1] if i > 0 and mapped[i - 1] is not None else 0.0
+        t1 = mapped[j][0] if j < n and mapped[j] is not None else dur
+        if t1 < t0:
+            t1 = t0
+        seg_w = [max(1, len(w)) for w in orig_words[i:j]]
+        tot = float(sum(seg_w))
+        acc = 0.0
+        for offset, wlen in enumerate(seg_w):
+            s = t0 + (t1 - t0) * (acc / tot)
+            acc += wlen
+            e = t0 + (t1 - t0) * (acc / tot)
+            mapped[i + offset] = (s, e)
+        i = j
+
+    out = []
+    prev_s = 0.0
+    for s, e in mapped:
+        cs = max(prev_s, min(dur, float(s)))
+        ce = max(cs, min(dur, float(e)))
+        out.append((cs, ce))
+        prev_s = cs
+    return out
+
+
+def align_clips_whisper(clips, scenes, sr=44100):
+    """Căn chỉnh mốc thời gian từng từ bằng faster-whisper CPU; lỗi thì tự rơi về chia đều."""
+    fallback = [proportional_word_timings(sc['say'].split(), len(c) / sr) for c, sc in zip(clips, scenes)]
+    try:
+        from faster_whisper import WhisperModel
+        model_name = os.environ.get('KP_WHISPER', 'base')
+        model = WhisperModel(model_name, device='cpu', compute_type='int8')
+    except Exception as e:
+        log(f'Không dùng được faster-whisper ({e}), dùng chia đều theo độ dài chữ.')
+        return fallback, 'proportional'
+
+    pad_sec = 0.15
+    pad_16k = np.zeros(int(round(pad_sec * 16000)), dtype=np.float32)
+    timings = []
+    for idx, (clip, sc) in enumerate(zip(clips, scenes)):
+        orig_words = sc['say'].split()
+        dur = len(clip) / sr
+        if not orig_words or len(clip) == 0:
+            timings.append(proportional_word_timings(orig_words, dur))
+            continue
+        try:
+            n16 = max(1, int(round(len(clip) * 16000.0 / sr)))
+            xp = np.linspace(0.0, 1.0, len(clip), dtype=np.float32)
+            x16 = np.linspace(0.0, 1.0, n16, dtype=np.float32)
+            wav16 = np.interp(x16, xp, clip.astype(np.float32)).astype(np.float32)
+            padded = np.concatenate([pad_16k, wav16, pad_16k])
+            segs, _ = model.transcribe(padded, language='vi', beam_size=1, word_timestamps=True)
+            wh_words = []
+            for seg in segs:
+                for w in (getattr(seg, 'words', None) or []):
+                    wt = (w.word or '').strip()
+                    if not wt:
+                        continue
+                    ws = max(0.0, min(dur, float(w.start) - pad_sec))
+                    we = max(ws, min(dur, float(w.end) - pad_sec))
+                    wh_words.append((wt, ws, we))
+            timings.append(align_words_to_script(orig_words, wh_words, dur))
+        except Exception as e:
+            log(f'Whisper cảnh {idx + 1} lỗi ({e}), dùng chia đều cho cảnh này.')
+            timings.append(proportional_word_timings(orig_words, dur))
+    log(f'Đồng bộ phụ đề: faster-whisper ({model_name}) cho {len(timings)} cảnh.')
+    return timings, 'whisper'
 
 
 def mix_audio(clips, nhac, nhac_vol, work, sr=44100, scenes=None, want_foley=True):
@@ -507,11 +624,7 @@ def mix_audio(clips, nhac, nhac_vol, work, sr=44100, scenes=None, want_foley=Tru
     total = t + TAIL
     voice_sig = np.concatenate(parts)
 
-    bgm_path = None
-    if nhac and nhac != 'tat':
-        cand = os.path.join(A, 'nhac', nhac + '.m4a')
-        if os.path.exists(cand):
-            bgm_path = cand
+    bgm_path = find_bgm(nhac)
 
     if bgm_path and nhac_vol > 0:
         bgm_wav = os.path.join(work, 'bgm.wav')
@@ -598,7 +711,7 @@ def make_cover(pil_img, title, out_path, w, h):
     im.convert('RGB').save(out_path, quality=92)
 
 
-def render_variant(raw_imgs, scenes, timeline, total_sec, wav_path, title, want_subs, out_mp4, out_cover, w, h, sub_style='viral'):
+def render_variant(raw_imgs, scenes, timeline, total_sec, wav_path, title, want_subs, out_mp4, out_cover, w, h, sub_style='viral', word_timings=None):
     """Dựng 1 bản video (dọc hoặc ngang) từ danh sách ảnh cảnh + timeline + audio."""
     log(f'Dựng bản {w}x{h} ({total_sec:.1f}s, {len(scenes)} cảnh, phụ đề={sub_style})...')
     hi_w, hi_h = int(round(w * 1.14)), int(round(h * 1.14))
@@ -678,8 +791,18 @@ def render_variant(raw_imgs, scenes, timeline, total_sec, wav_path, title, want_
                 chunks = scene_chunks[idx]
                 if chunks:
                     all_words = sum(len(c) for c in chunks)
-                    rel = max(0.0, min(0.999, (t - say_st) / max(0.1, say_en - say_st)))
-                    w_pos = int(rel * all_words)
+                    wt = word_timings[idx] if (word_timings and idx < len(word_timings)) else None
+                    if wt and len(wt) == all_words:
+                        rel_t = max(0.0, t - say_st)
+                        w_pos = 0
+                        for j, (ws, _we) in enumerate(wt):
+                            if ws <= rel_t:
+                                w_pos = j
+                            else:
+                                break
+                    else:
+                        rel = max(0.0, min(0.999, (t - say_st) / max(0.1, say_en - say_st)))
+                        w_pos = int(rel * all_words)
                     acc = 0
                     ci, ai = 0, 0
                     for k, ch in enumerate(chunks):
@@ -730,14 +853,14 @@ def run(job, out_dir):
 
     with tempfile.TemporaryDirectory() as work:
         say_txt = [LV.clean_say(sc['say']) for sc in scenes]
-        if voice.startswith('edge:'):
-            wavs = tts_edge(say_txt, voice[5:], work)
-            used_voice = voice
-        else:
-            wavs = LV.tts_all(say_txt, voice, work)
-            used_voice = LV.USED_VOICE[0] or voice
+        wavs = LV.tts_all(say_txt, voice, work)
+        used_voice = LV.USED_VOICE[0] or voice
         clips = [LV.trim(LV.read_wav(w)) for w in wavs]
         wav_path, timeline, total_sec = mix_audio(clips, nhac, nhac_vol, work, scenes=scenes, want_foley=want_foley)
+        if want_subs:
+            word_timings, sub_sync = align_clips_whisper(clips, scenes)
+        else:
+            word_timings, sub_sync = None, 'off'
 
         raw_imgs = []
         muse_ok, muse_fail = 0, 0
@@ -768,14 +891,14 @@ def run(job, out_dir):
             render_variant(
                 raw_imgs, scenes, timeline, total_sec, wav_path, title, want_subs,
                 os.path.join(out_dir, file_doc), os.path.join(out_dir, 'bia.jpg'),
-                1080, 1920, sub_style=sub_style,
+                1080, 1920, sub_style=sub_style, word_timings=word_timings,
             )
         if khung in ('ngang', 'ca_hai'):
             file_ngang = base + '_ngang_16x9.mp4'
             render_variant(
                 raw_imgs, scenes, timeline, total_sec, wav_path, title, want_subs,
                 os.path.join(out_dir, file_ngang), os.path.join(out_dir, 'bia_ngang.jpg'),
-                1920, 1080, sub_style=sub_style,
+                1920, 1080, sub_style=sub_style, word_timings=word_timings,
             )
 
         info = {
@@ -786,6 +909,7 @@ def run(job, out_dir):
             'file_ngang': file_ngang,
             'khung': khung,
             'sub_style': sub_style,
+            'sub_sync': sub_sync,
             'seconds': round(total_sec, 1),
             'scenes': len(scenes),
             'muse_ok': muse_ok,

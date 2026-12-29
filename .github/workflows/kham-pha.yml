@@ -66,6 +66,7 @@ jobs:
           MUSE_MODEL: ${{ secrets.MUSE_MODEL }}
         run: |
           ~/venv/bin/python -c "import edge_tts" 2>/dev/null || ~/venv/bin/pip install -q edge-tts
+          ~/venv/bin/python -c "import faster_whisper" 2>/dev/null || ~/venv/bin/pip install -q faster-whisper tokenizers==0.22.2 huggingface-hub==1.33.0
           printf '%s' "$JOB" > job.json
           ~/venv/bin/python engine/kham_pha.py job.json out
 
