@@ -7,6 +7,7 @@ Chạy: python engine/kham_pha.py job.json out_dir
 """
 import difflib
 import json
+import multiprocessing
 import os
 import re
 import subprocess
@@ -45,6 +46,7 @@ META = {
     'giong': 'voice',
     'nhac': 'nhac',
     'phu de': 'sub_style',
+    'che do': 'mode',
 }
 
 
@@ -66,9 +68,24 @@ def parse_script(text):
     text = (text or '').replace('\r\n', '\n').replace('\r', '\n')
     text = re.sub(r'[\u2060\ufffc\u200b\ufeff]', '', text)
     text = re.sub(r'(?m)^[ \t]*```.*$', '', text).replace('**', '')
-    out = {'title': '', 'style': '', 'khung': '', 'voice': '', 'nhac': '', 'sub_style': '', 'scenes': []}
+    out = {'title': '', 'style': '', 'khung': '', 'voice': '', 'nhac': '', 'sub_style': '', 'mode': '', 'scenes': []}
     cur = None
     plain_buf = []
+
+    def _split_subject_motion(val):
+        raw = (val or '').strip()
+        mot = ''
+        if '|' in raw:
+            parts = [p.strip() for p in raw.split('|') if p.strip()]
+            keep = []
+            for p in parts:
+                mm = re.match(r'^(dong|chuyen\s*dong|motion)\s*:\s*(.+)$', p, re.I)
+                if mm:
+                    mot = mm.group(2).strip()
+                else:
+                    keep.append(p)
+            raw = ' | '.join(keep)
+        return raw, mot
 
     def flush_plain():
         nonlocal plain_buf
@@ -77,7 +94,7 @@ def parse_script(text):
         txt = ' '.join(plain_buf).strip()
         plain_buf = []
         if txt:
-            out['scenes'].append({'scene': txt, 'say': txt, 'stat': ''})
+            out['scenes'].append({'scene': txt, 'say': txt, 'stat': '', 'subject': '', 'motion': ''})
 
     def flush_cur():
         nonlocal cur
@@ -86,8 +103,10 @@ def parse_script(text):
         sc = (cur.get('scene') or '').strip()
         sy = ' '.join(cur.get('says') or []).strip()
         st = (cur.get('stat') or '').strip()
+        sb = (cur.get('subject') or '').strip()
+        mt = (cur.get('motion') or '').strip()
         if sc or sy:
-            out['scenes'].append({'scene': sc or sy, 'say': sy or sc, 'stat': st})
+            out['scenes'].append({'scene': sc or sy, 'say': sy or sc, 'stat': st, 'subject': sb, 'motion': mt})
         cur = None
 
     for raw in text.split('\n'):
@@ -95,7 +114,7 @@ def parse_script(text):
         if not line or re.fullmatch(r'-{3,}', line):
             flush_plain()
             continue
-        m = re.match(r'^([^:]{2,16}):\s*(.*)$', line)
+        m = re.match(r'^([^:]{2,18}):\s*(.*)$', line)
         if m:
             key = khong_dau(m.group(1)).strip()
             val = m.group(2).strip()
@@ -105,19 +124,36 @@ def parse_script(text):
             if key in ('canh', 'hinh', 'anh', 'mo ta', 'scene'):
                 flush_plain()
                 flush_cur()
-                cur = {'scene': val, 'says': [], 'stat': ''}
+                cur = {'scene': val, 'says': [], 'stat': '', 'subject': '', 'motion': ''}
+                continue
+            if key in ('chu the', 'subject', 'vat', 'nhan vat chinh'):
+                flush_plain()
+                sb, inline_mot = _split_subject_motion(val)
+                if cur is None:
+                    cur = {'scene': '', 'says': [], 'stat': '', 'subject': sb, 'motion': inline_mot}
+                else:
+                    cur['subject'] = sb
+                    if inline_mot:
+                        cur['motion'] = inline_mot
+                continue
+            if key in ('dong', 'chuyen dong', 'motion'):
+                flush_plain()
+                if cur is None:
+                    cur = {'scene': '', 'says': [], 'stat': '', 'subject': '', 'motion': val}
+                else:
+                    cur['motion'] = val
                 continue
             if key in ('so', 'nhan', 'stat', 'con so'):
                 flush_plain()
                 if cur is None:
-                    cur = {'scene': '', 'says': [], 'stat': val}
+                    cur = {'scene': '', 'says': [], 'stat': val, 'subject': '', 'motion': ''}
                 else:
                     cur['stat'] = val
                 continue
             if key in ('ke', 'loi', 'doc', 'thuyet minh', 'voice', 'narration'):
                 flush_plain()
                 if cur is None:
-                    cur = {'scene': '', 'says': [], 'stat': ''}
+                    cur = {'scene': '', 'says': [], 'stat': '', 'subject': '', 'motion': ''}
                 if val:
                     cur['says'].append(val)
                 continue
@@ -604,8 +640,8 @@ def align_clips_whisper(clips, scenes, sr=44100):
     return timings, 'whisper'
 
 
-def mix_audio(clips, nhac, nhac_vol, work, sr=44100, scenes=None, want_foley=True):
-    """Ghép lời đọc + nhạc nền + hiệu ứng Foley (whoosh chuyển cảnh, pop số liệu)."""
+def mix_audio(clips, nhac, nhac_vol, work, sr=44100, scenes=None, want_foley=True, paper_foley=False, return_voice=False):
+    """Ghép lời đọc + nhạc nền + hiệu ứng Foley (whoosh/pop hoặc giấy ASMR cho 3D xếp giấy)."""
     parts = [np.zeros(int(LEAD * sr), np.float32)]
     t = LEAD
     timeline = []
@@ -641,7 +677,8 @@ def mix_audio(clips, nhac, nhac_vol, work, sr=44100, scenes=None, want_foley=Tru
             fo = min(len(bgm), sr * 2)
             bgm[:fi] *= np.linspace(0, 1, fi, dtype=np.float32)
             bgm[-fo:] *= np.linspace(1, 0, fo, dtype=np.float32)
-            gain = 0.14 * (max(0.0, min(100.0, float(nhac_vol))) / 50.0)
+            base_bgm = 0.045 if paper_foley else 0.14
+            gain = base_bgm * (max(0.0, min(100.0, float(nhac_vol))) / 50.0)
             mix = voice_sig + bgm * gain
         else:
             mix = voice_sig
@@ -649,13 +686,22 @@ def mix_audio(clips, nhac, nhac_vol, work, sr=44100, scenes=None, want_foley=Tru
         mix = voice_sig
 
     if want_foley:
-        whoosh = synth_whoosh(sr=sr)
-        pop = synth_pop(sr=sr)
-        for idx, start, _end, _dur in timeline:
-            if idx > 0:
-                overlay_sfx(mix, whoosh, start - GAP * 0.5 - 0.08, 0.16, sr=sr)
-            if scenes and idx < len(scenes) and (scenes[idx].get('stat') or '').strip():
-                overlay_sfx(mix, pop, start + 0.04, 0.26, sr=sr)
+        if paper_foley:
+            import papercraft3d as PC
+            flip_sfx = PC.synth_paper_flip(sr=sr)
+            pop_sfx = PC.synth_paper_pop(sr=sr)
+            for idx, start, _end, _dur in timeline:
+                if idx > 0:
+                    overlay_sfx(mix, flip_sfx, max(0.0, start - GAP * 0.5 - 0.05), 0.028, sr=sr)
+                overlay_sfx(mix, pop_sfx, start + (0.16 if idx == 0 else 0.08), 0.042, sr=sr)
+        else:
+            whoosh = synth_whoosh(sr=sr)
+            pop = synth_pop(sr=sr)
+            for idx, start, _end, _dur in timeline:
+                if idx > 0:
+                    overlay_sfx(mix, whoosh, start - GAP * 0.5 - 0.08, 0.16, sr=sr)
+                if scenes and idx < len(scenes) and (scenes[idx].get('stat') or '').strip():
+                    overlay_sfx(mix, pop, start + 0.04, 0.26, sr=sr)
 
     peak = float(np.abs(mix).max()) if len(mix) else 1.0
     if peak > 0.96:
@@ -671,6 +717,8 @@ def mix_audio(clips, nhac, nhac_vol, work, sr=44100, scenes=None, want_foley=Tru
         wv.setframerate(sr)
         wv.writeframes(pcm.tobytes())
     SK.master_wav(wav_raw, wav_out, FF)
+    if return_voice:
+        return wav_out, timeline, len(mix) / sr, qa_audio, voice_sig
     return wav_out, timeline, len(mix) / sr, qa_audio
 
 
@@ -984,6 +1032,13 @@ def render_variant(raw_imgs, scenes, timeline, total_sec, wav_path, title, want_
             raise RuntimeError(f'FFmpeg lỗi khi xuất video {w}x{h} (exit {ret}).')
 
 
+def _is_papercraft_mode(parsed_d):
+    mode_norm = khong_dau(parsed_d.get('mode') or '').strip()
+    if any(k in mode_norm for k in ('xep giay', 'xep_giay', 'pop up', 'popup', 'papercraft', 'cat giay 3d')):
+        return True
+    return any(bool((sc.get('subject') or '').strip()) for sc in (parsed_d.get('scenes') or []))
+
+
 def run(job, out_dir):
     os.makedirs(out_dir, exist_ok=True)
     d = parse_script(job.get('script', ''))
@@ -1003,10 +1058,11 @@ def run(job, out_dir):
     want_foley = job.get('foley', True)
     want_depth = job.get('depth_25d', True)
     want_tighten = job.get('tighten', True)
+    want_papercraft = bool(job.get('papercraft_3d')) or _is_papercraft_mode(d)
     raw_ss = (job.get('sub_style') or d.get('sub_style') or 'viral').strip().lower()
     sub_style = raw_ss if raw_ss in ('pop', 'viral', 'pill') else 'viral'
 
-    log(f'Khám phá: "{title}" | {len(scenes)} cảnh | khung={khung} | giọng={voice} | phụ đề={sub_style} | tighten={want_tighten} | foley={want_foley} | depth25d={want_depth}')
+    log(f'Khám phá: "{title}" | {len(scenes)} cảnh | khung={khung} | giọng={voice} | phụ đề={sub_style} | tighten={want_tighten} | foley={want_foley} | depth25d={want_depth} | papercraft3d={want_papercraft}')
 
     with tempfile.TemporaryDirectory() as work:
         say_txt = [LV.clean_say(sc['say']) for sc in scenes]
@@ -1016,53 +1072,110 @@ def run(job, out_dir):
         if want_tighten:
             clips = [SK.tighten_clip(c, sr=44100) for c in clips]
         clips = SK.level_clips(clips, sr=44100)
-        wav_path, timeline, total_sec, qa_audio = mix_audio(clips, nhac, nhac_vol, work, scenes=scenes, want_foley=want_foley)
+        wav_path, timeline, total_sec, qa_audio, voice_sig = mix_audio(
+            clips, nhac, nhac_vol, work, scenes=scenes, want_foley=want_foley,
+            paper_foley=want_papercraft, return_voice=True,
+        )
         if want_subs:
             word_timings, sub_sync = align_clips_whisper(clips, scenes)
         else:
             word_timings, sub_sync = None, 'off'
 
         raw_imgs = []
+        subj_raw_imgs = [None] * len(scenes)
         muse_ok, muse_fail = 0, 0
         fb_w, fb_h = (1080, 1920) if khung == 'doc' else ((1920, 1080) if khung == 'ngang' else (1080, 1080))
         can_muse = MUSE.available()
         if not can_muse:
             log('Cảnh báo: chưa cấu hình MUSE_URL / MUSE_KEY, dùng ảnh nền dự phòng.')
+        paper_style = style if ('paper' in style.lower()) else ((style + ', ' if style else '') + '3D layered paper-cut craft diorama illustration, tactile craft paper texture, soft studio shadows, no text, no numbers, no watermark')
+        iso_style = 'isolated single 3D layered craft paper cutout figure centered cleanly on a pure solid flat white #ffffff background, crisp die-cut silhouette, no scenery, no shadows on background, no floor, no text, no numbers, no watermark'
         for i, sc in enumerate(scenes):
+            use_style = paper_style if want_papercraft else style
+            scene_prompt = sc['scene']
+            if want_papercraft and sc.get('subject'):
+                scene_prompt = f"{scene_prompt}, empty background stage with no main foreground hero creature or object, open space in center"
             if can_muse:
                 try:
-                    im = MUSE.call_muse_scene(sc['scene'], style=style, aspect=khung, timeout=120)
+                    im = MUSE.call_muse_scene(scene_prompt, style=use_style, aspect=khung, timeout=120)
                     raw_imgs.append(im)
                     muse_ok += 1
-                    log(f'Muse cảnh {i + 1}/{len(scenes)}: OK ({im.size[0]}x{im.size[1]})')
-                    continue
+                    log(f'Muse nền {i + 1}/{len(scenes)}: OK ({im.size[0]}x{im.size[1]})')
                 except Exception as e:
                     muse_fail += 1
-                    log(f'Muse cảnh {i + 1}/{len(scenes)} lỗi ({e}), dùng nền dự phòng.')
-            raw_imgs.append(fallback_image(i, fb_w, fb_h))
+                    log(f'Muse nền {i + 1}/{len(scenes)} lỗi ({e}), dùng nền dự phòng.')
+                    raw_imgs.append(fallback_image(i, fb_w, fb_h))
+                if want_papercraft and sc.get('subject'):
+                    try:
+                        sim = MUSE.call_muse_scene(sc['subject'], style=iso_style, aspect=khung, timeout=120)
+                        subj_raw_imgs[i] = sim
+                        muse_ok += 1
+                        log(f'Muse chủ thể {i + 1}/{len(scenes)}: OK ({sim.size[0]}x{sim.size[1]})')
+                    except Exception as e:
+                        muse_fail += 1
+                        log(f'Muse chủ thể {i + 1}/{len(scenes)} lỗi ({e}), tự tách từ nền.')
+            else:
+                raw_imgs.append(fallback_image(i, fb_w, fb_h))
 
         if can_muse and muse_ok == 0:
             raise RuntimeError('Không gọi được API Muse cho cảnh nào. Kiểm tra lại MUSE_URL / MUSE_KEY hoặc trạng thái server Muse.')
 
-        depth_maps = compute_depth_maps(raw_imgs) if (want_depth and muse_ok > 0) else None
-        motion_mode = 'depth_25d' if depth_maps else 'ken_burns'
-
+        webgl_used = False
         base = slug(title)
         file_doc, file_ngang = '', ''
-        if khung in ('doc', 'ca_hai'):
-            file_doc = base + '.mp4'
-            render_variant(
-                raw_imgs, scenes, timeline, total_sec, wav_path, title, want_subs,
-                os.path.join(out_dir, file_doc), os.path.join(out_dir, 'bia.jpg'),
-                1080, 1920, sub_style=sub_style, word_timings=word_timings, depth_maps=depth_maps,
-            )
-        if khung in ('ngang', 'ca_hai'):
-            file_ngang = base + '_ngang_16x9.mp4'
-            render_variant(
-                raw_imgs, scenes, timeline, total_sec, wav_path, title, want_subs,
-                os.path.join(out_dir, file_ngang), os.path.join(out_dir, 'bia_ngang.jpg'),
-                1920, 1080, sub_style=sub_style, word_timings=word_timings, depth_maps=depth_maps,
-            )
+        if want_papercraft:
+            import papercraft3d as PC
+            depth_maps = compute_depth_maps(raw_imgs) if any(x is None for x in subj_raw_imgs) else None
+            scene_assets = []
+            for i, sc in enumerate(scenes):
+                sc['motion_resolved'] = PC.infer_paper_motion(sc.get('motion', ''), sc.get('subject', ''), sc.get('scene', ''))
+                if subj_raw_imgs[i] is not None:
+                    cut = PC.extract_white_bg_cutout(subj_raw_imgs[i], border_px=10)
+                    if cut is not None:
+                        scene_assets.append((raw_imgs[i], cut, 1.0))
+                        continue
+                dm = depth_maps[i] if (depth_maps and i < len(depth_maps)) else None
+                scene_assets.append(PC.extract_auto_cutout_and_inpaint(raw_imgs[i], depth_map=dm, border_px=8))
+            motion_mode = 'papercraft_3d'
+            if khung in ('doc', 'ca_hai'):
+                file_doc = base + '.mp4'
+                meta = PC.render_papercraft_variant(
+                    scene_assets, scenes, timeline, total_sec, wav_path, title, want_subs,
+                    os.path.join(out_dir, file_doc), os.path.join(out_dir, 'bia.jpg'),
+                    1080, 1920, sub_style=sub_style, word_timings=word_timings,
+                    voice_sig=voice_sig, work_dir=work, ff_exe=FF, gap=GAP,
+                    cover_maker=make_cover, parse_stat_fn=parse_stat_num, format_stat_fn=format_stat_num,
+                    wrap_words_fn=wrap_words, pop_state_fn=SK.select_pop_word_state, strip_tags_fn=VT.strip_display_tags,
+                )
+                webgl_used = bool(meta.get('webgl'))
+            if khung in ('ngang', 'ca_hai'):
+                file_ngang = base + '_ngang_16x9.mp4'
+                meta = PC.render_papercraft_variant(
+                    scene_assets, scenes, timeline, total_sec, wav_path, title, want_subs,
+                    os.path.join(out_dir, file_ngang), os.path.join(out_dir, 'bia_ngang.jpg'),
+                    1920, 1080, sub_style=sub_style, word_timings=word_timings,
+                    voice_sig=voice_sig, work_dir=work, ff_exe=FF, gap=GAP,
+                    cover_maker=make_cover, parse_stat_fn=parse_stat_num, format_stat_fn=format_stat_num,
+                    wrap_words_fn=wrap_words, pop_state_fn=SK.select_pop_word_state, strip_tags_fn=VT.strip_display_tags,
+                )
+                webgl_used = webgl_used or bool(meta.get('webgl'))
+        else:
+            depth_maps = compute_depth_maps(raw_imgs) if (want_depth and muse_ok > 0) else None
+            motion_mode = 'depth_25d' if depth_maps else 'ken_burns'
+            if khung in ('doc', 'ca_hai'):
+                file_doc = base + '.mp4'
+                render_variant(
+                    raw_imgs, scenes, timeline, total_sec, wav_path, title, want_subs,
+                    os.path.join(out_dir, file_doc), os.path.join(out_dir, 'bia.jpg'),
+                    1080, 1920, sub_style=sub_style, word_timings=word_timings, depth_maps=depth_maps,
+                )
+            if khung in ('ngang', 'ca_hai'):
+                file_ngang = base + '_ngang_16x9.mp4'
+                render_variant(
+                    raw_imgs, scenes, timeline, total_sec, wav_path, title, want_subs,
+                    os.path.join(out_dir, file_ngang), os.path.join(out_dir, 'bia_ngang.jpg'),
+                    1920, 1080, sub_style=sub_style, word_timings=word_timings, depth_maps=depth_maps,
+                )
 
         primary = os.path.join(out_dir, file_doc or file_ngang)
         sheet_path = os.path.join(out_dir, 'contact_sheet.jpg')
@@ -1083,6 +1196,7 @@ def run(job, out_dir):
             'sub_style': sub_style,
             'sub_sync': sub_sync,
             'motion': motion_mode,
+            'webgl': webgl_used,
             'tighten': bool(want_tighten),
             'seconds': round(total_sec, 1),
             'scenes': len(scenes),
@@ -1119,4 +1233,5 @@ def main():
 
 
 if __name__ == '__main__':
+    multiprocessing.freeze_support()
     main()

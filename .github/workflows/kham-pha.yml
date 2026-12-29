@@ -42,13 +42,15 @@ jobs:
           path: ~/venv
           key: venv-${{ runner.os }}-py312-${{ hashFiles('requirements.txt') }}-v1
 
-      - name: Nho mo hinh giong doc
+      - name: Nho mo hinh giong doc va trinh duyet
         uses: actions/cache@v4
         with:
           path: |
             ~/.cache/huggingface
             ~/.cache/vieneu
-          key: vieneu-models-v1
+            ~/.cache/ms-playwright
+            ~/.u2net
+          key: vieneu-models-kp-v2
 
       - name: Cai thu vien
         if: steps.venv.outputs.cache-hit != 'true'
@@ -68,6 +70,11 @@ jobs:
           ~/venv/bin/python -c "import edge_tts" 2>/dev/null || ~/venv/bin/pip install -q edge-tts
           ~/venv/bin/python -c "import faster_whisper" 2>/dev/null || ~/venv/bin/pip install -q faster-whisper tokenizers==0.22.2 huggingface-hub==1.33.0
           printf '%s' "$JOB" > job.json
+          if grep -qiE '"papercraft_3d"[[:space:]]*:[[:space:]]*true|CHỦ THỂ:|CHU THE:|xep_giay|xếp giấy' job.json; then
+            ~/venv/bin/python -c "import playwright" 2>/dev/null || ~/venv/bin/pip install -q playwright
+            ~/venv/bin/playwright install --with-deps chromium
+            ~/venv/bin/python -c "import rembg" 2>/dev/null || ~/venv/bin/pip install -q "rembg[cpu]" onnxruntime || echo "Skip rembg, fallback depth cutout."
+          fi
           ~/venv/bin/python engine/kham_pha.py job.json out
 
       - name: Dua video len

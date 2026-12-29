@@ -647,7 +647,7 @@ export default {
       }
       // ---------- KHÁM PHÁ (video thiên nhiên / tài liệu đa chủ đề bằng Muse + Ken Burns / 2.5D) ----------
       if (p === '/api/kp/tao' && req.method === 'POST') {
-        const { script, khung, voice, nhac, nhac_vol, subs, sub_style, foley, depth_25d, tighten } = await req.json();
+        const { script, khung, voice, nhac, nhac_vol, subs, sub_style, foley, depth_25d, tighten, papercraft_3d } = await req.json();
         if (!script || script.trim().length < 20) return err('Kịch bản quá ngắn.');
         if (script.length > 45000) return err('Kịch bản quá dài.');
         const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -661,6 +661,7 @@ export default {
           subs: subs !== false,
           sub_style: ['pop', 'viral', 'pill'].includes(sub_style) ? sub_style : 'viral',
           depth_25d: depth_25d !== false,
+          papercraft_3d: Boolean(papercraft_3d),
           foley: foley !== false,
           tighten: tighten !== false,
         });

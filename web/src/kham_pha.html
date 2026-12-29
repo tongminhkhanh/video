@@ -110,6 +110,7 @@
 
       <div class="row" style="margin-top:12px">
         <span class="muted">Mẫu thử nhanh:</span>
+        <button class="btn ghost sm" type="button" onclick="loadSample('xep_giay')">Chú bướm xanh (3D Xếp giấy cử động)</button>
         <button class="btn ghost sm" type="button" onclick="loadSample('caloc')">Cá thòi lòi đào hang (kiểu caloc.mp4)</button>
         <button class="btn ghost sm" type="button" onclick="loadSample('buom')">Vòng đời của bướm (ảnh thật)</button>
       </div>
@@ -117,7 +118,7 @@
 
     <div class="card">
       <h2>Bước 2. Kịch bản &amp; tùy chọn xuất video</h2>
-      <p class="muted">Mỗi cảnh gồm <code>CẢNH: mô tả hình ảnh</code>, dòng tùy chọn <code>SỐ: 82 cm</code> (bật chữ số cực to trên màn hình) và <code>KỂ: lời đọc tiếng Việt</code>. Mẹo nhịp đọc: dùng <code>[nghỉ 1s]</code>, <code>[cười]</code> (VieNeu) hoặc <code>[en]...[/en]</code> (giọng Anh bản xứ) — tự ẩn khỏi phụ đề.</p>
+      <p class="muted">Mỗi cảnh gồm <code>CẢNH: mô tả hình ảnh</code>, tùy chọn <code>CHỦ THỂ: vật rời nền trắng | DONG: bay_luon/boi_song/phong_len/lan_chay/bat_nay/xoay_vong</code> (để chủ thể di chuyển thật trong sách Pop-Up 3D), <code>SỐ: 82 cm</code> và <code>KỂ: lời đọc tiếng Việt</code>. Mẹo nhịp đọc: dùng <code>[nghỉ 1s]</code>, <code>[cười]</code> (VieNeu) hoặc <code>[en]...[/en]</code> — tự ẩn khỏi phụ đề.</p>
       <textarea id="script" oninput="onScript()" placeholder="TÊN: ...&#10;PHONG CÁCH: ...&#10;&#10;CẢNH: ...&#10;SỐ: 82 cm&#10;KỂ: ..."></textarea>
       <p class="muted" id="stats" style="margin:6px 0 0"></p>
 
@@ -158,6 +159,11 @@
         <input type="text" id="nhacNguon" placeholder="Nguồn (VD: YouTube Audio Library)" style="margin-top:6px">
         <p class="row" style="margin-top:8px"><button class="btn ghost sm" type="button" id="nhacUp" onclick="nhacUpload()">Tải nhạc lên</button> <span id="nhacMsg" class="muted"></span></p>
       </details>
+
+      <label style="display:flex;gap:10px;align-items:center;font-weight:500">
+        <input type="checkbox" id="papercraft3d" onchange="localStorage.setItem('kp_papercraft3d', this.checked?'1':'0')" style="width:auto">
+        Chế độ <b>3D Xếp giấy cử động</b> (Sách Pop-Up 3D: lật trang, chủ thể đập cánh/bơi/bay/lăn xuyên khung + âm thanh giấy ASMR)
+      </label>
 
       <label style="display:flex;gap:10px;align-items:center;font-weight:500">
         <input type="checkbox" id="depth25d" checked onchange="localStorage.setItem('kp_depth25d', this.checked?'1':'0')" style="width:auto">
@@ -242,6 +248,27 @@ const TOPICS = {
 };
 
 const SAMPLES = {
+  xep_giay: `TÊN: Hành trình chú bướm xanh 3D xếp giấy
+CHẾ ĐỘ: xep_giay
+PHONG CÁCH: 3D layered paper-cut craft diorama illustration, warm vibrant textured craft paper, soft studio shadows, no text, no numbers, no watermark
+
+CẢNH: Sunny green meadow paper-cut diorama background with layered grass hills, tiny paper flowers and sunlit blue sky
+CHỦ THỂ: tiny glowing pearlescent butterfly egg resting on a green craft paper leaf | DONG: bat_nay
+SỐ: 4 ngày
+KỂ: Hành trình kỳ diệu bắt đầu từ những quả trứng giấy nhỏ xíu bám dưới mặt lá xanh chỉ trong bốn ngày.
+
+CẢNH: Lush layered craft paper garden background with tall leafy branches, soft warm light and open center path
+CHỦ THỂ: cute bright green and yellow striped caterpillar made of layered craft paper | DONG: lan_chay
+KỂ: Trứng nở ra chú sâu bướm háu ăn, bò thoăn thoắt qua từng tầng lá để lớn thật nhanh.
+
+CẢNH: Cozy sunlit craft paper tree canopy diorama background with layered emerald leaves and golden light beams
+CHỦ THỂ: shimmering emerald green chrysalis cocoon made of folded origami paper | DONG: xoay_vong
+SỐ: 14 ngày
+KỂ: Đủ lớn, sâu bướm tự dệt chiếc kén giấy ngọc bích và xoay mình biến hóa kỳ diệu suốt mười bốn ngày.
+
+CẢNH: Wide sunlit meadow paper-cut diorama background with layered colorful wildflowers and soft pastel sky
+CHỦ THỂ: vibrant blue morpho butterfly with wide symmetrical patterned wings made of layered craft paper, facing straight forward | DONG: bay_luon
+KỂ: Rồi lớp kén mở ra, chú bướm xanh đập đôi cánh giấy bay lượn rực rỡ giữa đồng hoa đầy nắng!`,
   caloc: `TÊN: Cá thòi lòi đào hang bùn sâu 82 cm
 PHONG CÁCH: 2D scientific cutaway cross-section illustration, thin crisp dark ink outlines, warm earthy flat-shaded colors, mangrove mudflat background, clear underground soil and water layers, educational nature documentary cartoon style, no text, no numbers, no watermark
 
@@ -301,8 +328,13 @@ function khungRule() {
   return 'Khung DỌC 9:16: bố cục dọc tập trung, đặt chủ thể chính ở 2/3 trên khung hình, chừa thoáng 1/3 dưới cho phụ đề chữ to không che chi tiết quan trọng.';
 }
 function onTopic() {
-  localStorage.setItem('kp_topic', $('topic').value);
+  const tv = $('topic').value;
+  localStorage.setItem('kp_topic', tv);
   $('idea').placeholder = curTopic().ph;
+  if (tv === 'cat_giay' && $('papercraft3d')) {
+    $('papercraft3d').checked = true;
+    localStorage.setItem('kp_papercraft3d', '1');
+  }
 }
 function avoidLine() {
   return DONE_TITLES.length ? `\nĐÃ LÀM RỒI (đừng lặp lại): ${[...new Set(DONE_TITLES)].slice(0, 20).join('; ')}.` : '';
@@ -323,6 +355,16 @@ async function copyTxt(text, btn, okMsg) {
 
 function copyWrite(btn) {
   const tp = curTopic(), dur = $('dur').value, sc = DUR_SCENES[dur] || '6 đến 8';
+  const isPaper = $('topic').value === 'cat_giay' || ($('papercraft3d') && $('papercraft3d').checked);
+  const paperRule = isPaper
+    ? `\n6) CHẾ ĐỘ 3D XẾP GIẤY CỬ ĐỘNG: Thêm dòng CHỦ THỂ: (mô tả 1 vật/con vật xếp giấy tách rời bằng tiếng Anh để AI vẽ trên nền trắng tinh rồi cắt die-cut cho cử động thật) và chọn DONG: bay_luon (đập cánh bay) | boi_song (vẫy đuôi bơi sau lớp sóng) | phong_len (phóng lên) | lan_chay (lăn/bò ngang) | bat_nay (bật nảy pop-up) | xoay_vong (xoay tròn). CẢNH: chỉ mô tả nền trống, thoáng giữa.`
+    : '';
+  const paperFmt = isPaper
+    ? `\nCHẾ ĐỘ: xep_giay`
+    : '';
+  const paperBlock = isPaper
+    ? `\nCHỦ THỂ: <1 vật/con vật xếp giấy tiếng Anh tách rời, VD: vibrant blue butterfly facing forward> | DONG: bay_luon`
+    : '';
   const prompt = `Bạn là biên kịch video ngắn khoa học/khám phá triệu view (cấu trúc giữ chân 5 nhịp, lời ngắn giàu nhịp điệu, hợp phụ đề khớp từng chữ).
 Mảng nội dung & phong cách ảnh: ${tp.name}.
 Giọng điệu kể: ${curTone()}.
@@ -336,13 +378,13 @@ NẾU ở trên tôi đã chọn một số trong danh sách bạn gợi ý, hã
 2) Bố cục khung hình & vùng phụ đề: ${khungRule()}
 3) Đường cong giữ chân Triple-Hook 5 nhịp: Cảnh 1 đạt Hook 3 giây (hành động + nghịch lý / thử thách "bạn có tin..." trong <= 15 chữ, khiến người xem tự hỏi "tại sao?") -> bối cảnh/cơ chế chính -> điểm bất ngờ/cú lật (twist) -> bằng chứng hoặc con số đắt giá -> hình ảnh chốt gợi nhớ mở đầu (không cần CTA dài dòng).
 4) Nhịp đọc TTS & phụ đề: mỗi dòng KỂ dài 18–32 chữ tiếng Việt tự nhiên; mọi con số trong KỂ viết bằng chữ (VD: tám mươi hai xăng ti mét, một trăm phần trăm); không dùng ký hiệu lạ hay markdown.
-5) Con số nổi bật: chỉ thêm dòng SỐ: ở 1–3 cảnh đắt giá nhất, ngắn gọn <= 10 ký tự (VD: 82 cm, 100%, 3.5 tỷ).
+5) Con số nổi bật: chỉ thêm dòng SỐ: ở 1–3 cảnh đắt giá nhất, ngắn gọn <= 10 ký tự (VD: 82 cm, 100%, 3.5 tỷ).${paperRule}
 
 BẮT BUỘC giữ ĐÚNG định dạng sau (không dùng markdown, không dùng **, mỗi cảnh cách nhau 1 dòng trống):
-TÊN: <Tiêu đề ngắn gọn dưới 60 ký tự>
+TÊN: <Tiêu đề ngắn gọn dưới 60 ký tự>${paperFmt}
 PHONG CÁCH: ${tp.style}
 
-CẢNH: <Mô tả chi tiết 1 khung hình bằng tiếng Anh, lặp lại mỏ neo thị giác + góc máy cụ thể + vùng thoáng dưới cho phụ đề, no text, no numbers, no watermark>
+CẢNH: <Mô tả chi tiết 1 khung hình bằng tiếng Anh, lặp lại mỏ neo thị giác + góc máy cụ thể + vùng thoáng dưới cho phụ đề, no text, no numbers, no watermark>${paperBlock}
 SỐ: <Tùy chọn: 1–3 cảnh đắt giá, <= 10 ký tự>
 KỂ: <1–2 câu lời bình tiếng Việt 18–32 chữ, con số viết bằng chữ>`;
   copyTxt(prompt, btn, 'Đã chép câu lệnh viết phim!');
@@ -396,13 +438,17 @@ function setSubMode(m) {
 
 function loadSample(key) {
   $('script').value = SAMPLES[key] || SAMPLES.caloc;
+  if (key === 'xep_giay' && $('papercraft3d')) {
+    $('papercraft3d').checked = true;
+    localStorage.setItem('kp_papercraft3d', '1');
+  }
   onScript();
 }
 
 function onScript() {
   const t = $('script').value;
   localStorage.setItem('kp_script', t);
-  const blocks = t.split(/\n\s*\n/).map(s => s.trim()).filter(Boolean).filter(s => !/^(TÊN|TIÊU ĐỀ|PHONG CÁCH|CHỦ ĐỀ|KHUNG|GIỌNG|NHẠC|PHỤ ĐỀ)\s*:/i.test(s) || /^CẢNH\s*:/im.test(s));
+  const blocks = t.split(/\n\s*\n/).map(s => s.trim()).filter(Boolean).filter(s => !/^(TÊN|TIÊU ĐỀ|CHẾ ĐỘ|PHONG CÁCH|CHỦ ĐỀ|KHUNG|GIỌNG|NHẠC|PHỤ ĐỀ)\s*:/i.test(s) || /^CẢNH\s*:/im.test(s));
   const keLines = (t.match(/^KỂ\s*:.*$/gim) || []).map(l => l.replace(/^KỂ\s*:/i, '').trim());
   const words = (keLines.length ? keLines.join(' ') : blocks.join(' ')).split(/\s+/).filter(Boolean).length;
   const nScenes = Math.min(20, (t.match(/^CẢNH\s*:/gim) || []).length || blocks.length);
@@ -537,6 +583,7 @@ async function make() {
         subs: SUB_MODE !== 'off',
         sub_style: SUB_MODE === 'off' ? 'viral' : SUB_MODE,
         depth_25d: $('depth25d').checked,
+        papercraft_3d: $('papercraft3d').checked,
         tighten: $('tighten').checked,
         foley: $('foley').checked,
       }),
@@ -624,6 +671,7 @@ async function start() {
   onTopic();
   setKhung(KHUNG);
   setSubMode(SUB_MODE);
+  $('papercraft3d').checked = localStorage.getItem('kp_papercraft3d') === '1';
   $('depth25d').checked = localStorage.getItem('kp_depth25d') !== '0';
   $('tighten').checked = localStorage.getItem('kp_tighten') !== '0';
   $('foley').checked = localStorage.getItem('kp_foley') !== '0';
