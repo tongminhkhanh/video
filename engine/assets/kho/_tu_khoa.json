@@ -3631,5 +3631,12 @@
    "chìa khóa"
   ],
   "may_ve": 1
+ },
+ "on_hoc_ki": {
+  "ten": "Ôn học kì",
+  "tu_khoa": [
+   "ôn học kì"
+  ],
+  "muse": true
  }
 }
