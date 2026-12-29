@@ -1,0 +1,43 @@
+{
+  "items": [
+    {
+      "id": "mat_cat_sinh_hoc",
+      "name": "Mặt cắt khoa học (kiểu Cá thòi lòi · 2.5s/cảnh)",
+      "mode": "kham_pha",
+      "source": "Mẫu khởi đầu",
+      "hook_rule": "Mở đầu bằng nghịch lý hoặc câu hỏi 'Bạn có tin...' dưới 15 chữ ngay trong 3 giây đầu.",
+      "pacing_rule": "Đổi cảnh mỗi 2.5–3.5 giây, mỗi câu kể 18–26 chữ, 1–3 cảnh điểm nhấn có dòng SỐ: <= 10 ký tự.",
+      "visual_style": "2D scientific cutaway cross-section illustration, thin crisp dark ink outlines, warm earthy flat-shaded colors, clear underground soil and water layers, educational nature documentary cartoon style, no text, no numbers, no watermark",
+      "camera_rule": "Luân phiên toàn cảnh -> xuyên mặt cắt dọc -> cận cảnh cơ chế -> toàn cảnh kết nối mở đầu.",
+      "caption_rule": "Phụ đề chữ to viền đen 2–3 chữ/nhịp đặt gọn ở 1/3 dưới.",
+      "palette": ["#2d5a4c", "#c88a4b", "#1e3a4c", "#f3e5c8", "#d9534f"],
+      "prompt_addon": "Giữ cùng một loài vật và lớp đất/nước xuyên suốt mọi dòng CẢNH:. Tránh chữ, số, logo trong ảnh."
+    },
+    {
+      "id": "xep_giay_3d_popup",
+      "name": "Sách Xếp giấy 3D cử động (kiểu TED-Ed Pop-Up)",
+      "mode": "kham_pha_xep_giay",
+      "source": "Mẫu khởi đầu",
+      "hook_rule": "Mở màn bằng hình ảnh biến hóa kỳ lạ hoặc vòng đời gây tò mò trong 15 chữ đầu.",
+      "pacing_rule": "Mỗi cảnh 3–4.5 giây, thêm CHỦ THỂ: tách nền trắng và DONG: (bay_luon, boi_song, lan_chay, xoay_vong, phong_len, bat_nay).",
+      "visual_style": "3D layered paper-cut craft diorama illustration, warm vibrant textured craft paper, soft studio shadows, no text, no numbers, no watermark",
+      "camera_rule": "CẢNH: mô tả nền thoáng giữa; CHỦ THỂ: vẽ 1 vật/con vật xếp giấy rời để cử động thật trên nền sách Pop-Up 3D.",
+      "caption_rule": "Phụ đề viral hoặc hộp nền karaoke đặt ở đáy an toàn (y = 77%), thẻ SỐ: ghim vàng phía trên.",
+      "palette": ["#2f7a4f", "#38bdf8", "#fde047", "#f5ecd8", "#d97706"],
+      "prompt_addon": "Bắt buộc thêm CHẾ ĐỘ: xep_giay ở đầu kịch bản. Mỗi cảnh nên đổi kiểu DONG: để khung hình luôn sống."
+    },
+    {
+      "id": "dau_dau_twist_3s",
+      "name": "Đầu Đậu 3D cú twist 3s Hook (kiểu Ricks Clips)",
+      "mode": "dau_dau",
+      "source": "Mẫu khởi đầu",
+      "hook_rule": "Câu 1 dưới 16 chữ là hành động tự tin quá đà hoặc nghịch lý thách đố khiến người xem bật cười chờ cú lật.",
+      "pacing_rule": "6–10 lượt thoại cực ngắn 1–2 câu đời thường, siết khoảng lặng, phải có câu 'Khoan đã...' ngay trước cú twist.",
+      "visual_style": "3D toon-inked stage, crisp #2e211d outlines, warm sunlit classroom or colorful street",
+      "camera_rule": "Luân phiên góc goc: toan_canh -> can_mat -> qua_vai -> nghieng (kèm | rung) -> hai_nguoi, không lặp góc liền kề.",
+      "caption_rule": "Phụ đề Pop từng từ 1 chữ/nhịp cỡ lớn ở đáy (y = 77%), biển nhan: ngắn gọn <= 16 ký tự.",
+      "palette": ["#2e211d", "#f8f6f2", "#ffd23a", "#db2777", "#2563eb"],
+      "prompt_addon": "Tương phản biểu cảm mạnh giữa người nói (smugsmile/grin/sly) và người nghe (shock/nervous/laugh)."
+    }
+  ]
+}

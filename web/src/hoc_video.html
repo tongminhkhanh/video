@@ -1,0 +1,608 @@
+<!doctype html><html lang="vi"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Học Video Đối Thủ – Giải phẫu DNA &amp; Tạo Prompt</title>
+<style>
+  :root { --bg:#f7f3e9; --card:#fff; --ink:#17130f; --muted:#6b6359; --ac:#1d4ed8; --or:#d97706; --gr:#15803d; --red:#c8202c; --line:#e4dccb; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; }
+  main { max-width:940px; margin:0 auto; padding:18px 16px 64px; }
+  h1 { margin:0 0 6px; font-size:24px; }
+  h2 { margin:0 0 10px; font-size:18px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:18px; margin-bottom:16px; }
+  .muted { color:var(--muted); font-size:14px; }
+  label { display:block; font-size:14px; font-weight:600; color:#4b433a; margin:12px 0 6px; }
+  input[type=text], input[type=password], input[type=url], select, textarea { width:100%; border:1.5px solid var(--line); border-radius:12px; padding:11px 12px; font:inherit; background:#fff; color:var(--ink); }
+  textarea { min-height:130px; resize:vertical; font-family:ui-monospace,Consolas,monospace; font-size:13.5px; line-height:1.5; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .grid3 { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+  .metrics { display:grid; grid-template-columns:repeat(5,1fr); gap:8px; margin:12px 0; }
+  .metric { background:#faf6ee; border:1px solid var(--line); border-radius:12px; padding:10px 8px; text-align:center; }
+  .metric b { display:block; font-size:18px; color:var(--ink); }
+  .metric small { font-size:12px; color:var(--muted); }
+  .tabs { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:16px; }
+  .tab { border:1.5px solid var(--line); border-radius:14px; padding:12px 10px; font:700 14px/1.25 inherit; background:#fff; color:var(--ink); cursor:pointer; text-align:center; }
+  .tab.on { border-color:var(--ac); background:#dbeafe; color:#1e3a8a; }
+  .tab small { display:block; font-weight:400; font-size:12px; opacity:.82; margin-top:3px; }
+  .btn { border:0; border-radius:12px; padding:11px 16px; font:700 14.5px/1.2 inherit; cursor:pointer; background:var(--ac); color:#fff; text-decoration:none; display:inline-flex; align-items:center; justify-content:center; gap:6px; }
+  .btn.or { background:var(--or); }
+  .btn.gr { background:var(--gr); }
+  .btn.ghost { background:#f1e8d8; color:var(--ink); }
+  .btn.red { background:var(--red); }
+  .btn.sm { padding:8px 12px; font-size:13.5px; }
+  .btn[disabled] { opacity:.5; cursor:not-allowed; }
+  .hide { display:none!important; }
+  .ok { background:#e7f6ec; color:#155d37; border-radius:12px; padding:12px 14px; margin:10px 0; }
+  .warn { background:#fdecec; color:#9a1d24; border-radius:12px; padding:12px 14px; margin:10px 0; }
+  .info { background:#eff6ff; color:#1e3a8a; border-radius:12px; padding:11px 14px; margin:10px 0; font-size:14px; }
+  .spin { display:inline-block; width:16px; height:16px; border:2.5px solid #d5ccb9; border-top-color:var(--ac); border-radius:50%; animation:sp .8s linear infinite; vertical-align:-3px; margin-right:8px; }
+  @keyframes sp { to { transform:rotate(360deg); } }
+  .swatches { display:flex; gap:8px; flex-wrap:wrap; margin:8px 0; }
+  .sw { display:inline-flex; align-items:center; gap:6px; background:#faf6ee; border:1px solid var(--line); border-radius:99px; padding:4px 10px 4px 5px; font-size:12.5px; font-family:ui-monospace,Consolas,monospace; }
+  .sw i { width:18px; height:18px; border-radius:50%; border:1px solid rgba(0,0,0,.18); display:inline-block; }
+  .sheet { width:100%; border-radius:12px; border:1px solid var(--line); margin-top:10px; cursor:pointer; }
+  .item { border-top:1px solid var(--line); padding:14px 0; }
+  .item:first-child { border-top:0; padding-top:0; }
+  .badge { display:inline-block; font-size:12px; font-weight:700; padding:3px 8px; border-radius:99px; background:#eef2ff; color:#3730a3; margin-right:6px; }
+  .badge.fb { background:#dbeafe; color:#1d4ed8; }
+  .badge.yt { background:#fee2e2; color:#b91c1c; }
+  .badge.tt { background:#f3e8ff; color:#6b21a8; }
+  @media(max-width:720px){ .grid2, .grid3, .tabs { grid-template-columns:1fr; } .metrics { grid-template-columns:repeat(2,1fr); } .btn:not(.ghost):not(.sm) { width:100%; } }
+</style>
+</head><body>
+<main>
+  <section id="login" class="card hide">
+    <h1>Học Video Đối Thủ</h1>
+    <p class="muted">Nhập mật khẩu trang web để bắt đầu.</p>
+    <label>Mật khẩu</label>
+    <input type="password" id="pw" onkeydown="if(event.key==='Enter')login()">
+    <p><button class="btn" onclick="login()">Vào trạm giải phẫu</button></p>
+    <div id="loginErr"></div>
+  </section>
+
+  <section id="app" class="hide">
+    <div class="card">
+      <h1>Học Video Đối Thủ → Viết lại Prompt &amp; Lưu Công Thức</h1>
+      <p class="muted">Giải phẫu 5 lớp DNA (Hook 3s · nhịp cắt cảnh · tốc độ đọc · bảng 5 màu · bố cục góc máy) từ file <code>.mp4</code> trên máy hoặc link công khai <b>Facebook Reels/Watch · fb.watch · YouTube Shorts · TikTok · Instagram</b>. Không sao chép hay lưu lại video của đối thủ — chỉ học công thức để sản xuất video nguyên bản trong xưởng.</p>
+    </div>
+
+    <div class="tabs">
+      <button class="tab on" id="tBtn1" type="button" onclick="setTab(1)">1. Giải phẫu nhanh<small>File .mp4 máy tính · 0s chờ</small></button>
+      <button class="tab" id="tBtn2" type="button" onclick="setTab(2)">2. Bóc tự động từ Link<small>FB · fb.watch · YT · TikTok · IG</small></button>
+      <button class="tab" id="tBtn3" type="button" onclick="setTab(3)">3. Kho Công Thức<small>Học 1 lần · áp cho mọi xưởng</small></button>
+    </div>
+
+    <!-- TAB 1: IN-BROWSER MP4 DISSECTOR -->
+    <section id="tab1" class="card">
+      <h2>Giải phẫu tức thì trên trình duyệt (không bao giờ bị chặn)</h2>
+      <p class="muted">Chọn file <code>.mp4</code> đối thủ → máy tự cắt <b>ảnh lưới 12 khung hình có mốc giây</b> và rút <b>5 màu chủ đạo</b> ngay trong trình duyệt. Thả ảnh lưới (hoặc file <code>.mp4</code>) kèm lệnh đã chép vào Gemini/ChatGPT để ra ngay <b>JSON Công Thức</b> + kịch bản mới tinh.</p>
+
+      <label>Chọn video đối thủ (.mp4 / .mov / .webm)</label>
+      <input type="file" id="localFile" accept="video/*,.mp4,.mov,.webm" onchange="onLocalFile()">
+
+      <div class="grid2">
+        <div>
+          <label>Chế độ xưởng muốn làm theo</label>
+          <select id="locMode">
+            <option value="kham_pha">Khám phá (ảnh Muse + 2.5D)</option>
+            <option value="kham_pha_xep_giay">Khám phá 3D Xếp giấy cử động</option>
+            <option value="dau_dau">Đầu Đậu 3D (kiểu Ricks Clips)</option>
+            <option value="do_vui">Đố vui / Trắc nghiệm Shorts</option>
+            <option value="so_do">Sơ đồ động &amp; Isometric 2.5D</option>
+          </select>
+        </div>
+        <div>
+          <label>Chủ đề mới bạn muốn viết lại</label>
+          <input type="text" id="locTopic" placeholder="VD: Vì sao chim cánh cụt không bị đóng băng chân?">
+        </div>
+      </div>
+
+      <label>Lời thoại đối thủ <span class="muted">(tùy chọn — bỏ trống nếu bạn thả thẳng file .mp4 vào Gemini)</span></label>
+      <textarea id="locTrans" placeholder="Dán lời thoại đối thủ nếu có..."></textarea>
+
+      <div id="locStatus"></div>
+      <div id="locPreview" class="hide">
+        <div id="locPalette" class="swatches"></div>
+        <img id="locSheetImg" class="sheet" alt="Lưới 12 khung hình" onclick="window.xemTo&&window.xemTo(this.src)">
+        <div class="row" style="margin-top:12px">
+          <button class="btn or" type="button" onclick="downloadLocalSheet()">Tải ảnh lưới 12 khung (.jpg)</button>
+          <button class="btn" type="button" onclick="copyLocalPrompt(this)">Chép Lệnh Giải Phẫu &amp; Viết lại Prompt</button>
+        </div>
+      </div>
+      <p id="locPromptOnly" style="margin-top:12px"><button class="btn ghost" type="button" onclick="copyLocalPrompt(this)">Chép Lệnh Giải Phẫu (kể cả chưa chọn file)</button></p>
+    </section>
+
+    <!-- TAB 2: GITHUB ACTIONS LINK ANALYZER -->
+    <section id="tab2" class="card hide">
+      <h2>Bóc tự động từ Link công khai (Facebook · YouTube · TikTok · Instagram)</h2>
+      <div class="info">Hỗ trợ link <b>Facebook Reels / Watch / <code>fb.watch</code> / <code>share/r/</code></b>, YouTube Shorts, TikTok và Instagram Reels công khai. Máy chủ GitHub Actions tự tải tạm (tối đa 7 phút), đo số lần cắt cảnh, trích bảng 5 màu, chép lời bằng <code>faster-whisper</code> rồi <b>tự xóa file .mp4</b> (chỉ giữ ảnh lưới 12 khung và báo cáo). Nếu video Facebook đặt riêng tư/bắt đăng nhập, bạn hãy tải file về rồi dùng Tab 1.</div>
+
+      <label>Link video đối thủ</label>
+      <input type="url" id="hvUrl" placeholder="https://www.facebook.com/reel/... hoặc https://fb.watch/... hoặc YouTube Shorts / TikTok">
+
+      <div class="grid2">
+        <div>
+          <label>Chế độ xưởng đích</label>
+          <select id="hvMode">
+            <option value="auto">Tự động gợi ý theo nội dung</option>
+            <option value="kham_pha">Khám phá (ảnh Muse + 2.5D)</option>
+            <option value="kham_pha_xep_giay">Khám phá 3D Xếp giấy cử động</option>
+            <option value="dau_dau">Đầu Đậu 3D (kiểu Ricks Clips)</option>
+            <option value="do_vui">Đố vui / Trắc nghiệm Shorts</option>
+            <option value="so_do">Sơ đồ động &amp; Isometric 2.5D</option>
+          </select>
+        </div>
+        <div>
+          <label>Chủ đề mới muốn viết lại <span class="muted">(tùy chọn)</span></label>
+          <input type="text" id="hvTopic" placeholder="VD: Bạch tuộc có 3 trái tim hoạt động thế nào?">
+        </div>
+      </div>
+
+      <p style="margin-top:14px"><button class="btn" id="hvGo" onclick="startAnalyze()">Phân tích tự động</button></p>
+      <div id="hvJob"></div>
+
+      <div style="margin-top:22px;border-top:1px solid var(--line);padding-top:16px">
+        <div class="row" style="justify-content:space-between">
+          <h2 style="margin:0">Lịch sử phân tích</h2>
+          <button class="btn ghost sm" type="button" onclick="loadHvList()">Làm mới</button>
+        </div>
+        <div id="hvList" style="margin-top:12px"><p class="muted">Đang tải...</p></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: SAVED STYLE PRESETS -->
+    <section id="tab3" class="card hide">
+      <h2>Kho Công Thức Đối Thủ đã học</h2>
+      <p class="muted">Mọi công thức lưu ở đây tự động xuất hiện trong menu <b>"Công thức đối thủ đã học"</b> ở <code>/kham-pha</code>, <code>/dau-dau</code> và <code>/do-vui</code>.</p>
+
+      <label>Dán khối JSON từ Gemini/ChatGPT để tự điền nhanh</label>
+      <textarea id="prJson" style="min-height:90px" placeholder='{"name": "...", "mode": "kham_pha", "hook_rule": "...", "pacing_rule": "...", "visual_style": "...", "palette": ["#112233"]}'></textarea>
+      <p style="margin-top:8px"><button class="btn or sm" type="button" onclick="parsePresetJson()">Tự điền từ JSON</button> <span id="prJsonMsg" class="muted"></span></p>
+
+      <div class="grid2">
+        <div>
+          <label>Tên công thức</label>
+          <input type="text" id="prName" placeholder="VD: Kênh X — Xếp giấy 3D 3s/cảnh">
+        </div>
+        <div>
+          <label>Chế độ đích</label>
+          <select id="prMode">
+            <option value="kham_pha">Khám phá (ảnh Muse + 2.5D)</option>
+            <option value="kham_pha_xep_giay">Khám phá 3D Xếp giấy cử động</option>
+            <option value="dau_dau">Đầu Đậu 3D</option>
+            <option value="do_vui">Đố vui / Trắc nghiệm</option>
+            <option value="so_do">Sơ đồ động &amp; Iso</option>
+          </select>
+        </div>
+      </div>
+      <div class="grid2">
+        <div>
+          <label>Quy luật Hook 3s đầu</label>
+          <input type="text" id="prHook" placeholder="Câu hỏi nghịch lý <= 15 chữ...">
+        </div>
+        <div>
+          <label>Nhịp cắt &amp; mật độ lời</label>
+          <input type="text" id="prPace" placeholder="Đổi cảnh mỗi 2.5s, 20 chữ/câu...">
+        </div>
+      </div>
+      <label>Phong cách hình ảnh / Chuỗi Muse tiếng Anh</label>
+      <input type="text" id="prVisual" placeholder="3D layered paper-cut diorama illustration, ..., no text, no watermark">
+      <div class="grid2">
+        <div>
+          <label>Quy luật góc máy &amp; bố cục</label>
+          <input type="text" id="prCam" placeholder="Toàn cảnh -> Cận mặt -> Mặt cắt...">
+        </div>
+        <div>
+          <label>Kiểu phụ đề &amp; điểm nhấn</label>
+          <input type="text" id="prCap" placeholder="Pop từng từ ở đáy, thẻ SỐ: vàng...">
+        </div>
+      </div>
+      <div class="grid2">
+        <div>
+          <label>Ghi chú cú twist / mồi bình luận</label>
+          <input type="text" id="prAddon" placeholder="Câu chốt gợi tranh luận...">
+        </div>
+        <div>
+          <label>Bảng màu (tối đa 5 mã hex, cách nhau dấu phẩy)</label>
+          <input type="text" id="prPal" placeholder="#2e211d, #f8f6f2, #ffd23a">
+        </div>
+      </div>
+      <input type="hidden" id="prId">
+      <p class="row" style="margin-top:14px">
+        <button class="btn gr" id="prSaveBtn" type="button" onclick="savePreset()">Lưu vào Kho Công Thức</button>
+        <button class="btn ghost sm" type="button" onclick="clearPresetForm()">Xóa trắng biểu mẫu</button>
+        <span id="prMsg" class="muted"></span>
+      </p>
+
+      <div style="margin-top:22px;border-top:1px solid var(--line);padding-top:16px">
+        <div class="row" style="justify-content:space-between">
+          <h2 style="margin:0">Công thức đã lưu</h2>
+          <button class="btn ghost sm" type="button" onclick="loadPresets()">Làm mới</button>
+        </div>
+        <div id="prList" style="margin-top:12px"><p class="muted">Đang tải...</p></div>
+      </div>
+    </section>
+  </section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const escH = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const MODE_MAP = {
+  kham_pha: { label: 'Khám phá 2.5D', href: '/kham-pha', fmt: 'TÊN: / PHONG CÁCH: / CẢNH: (tiếng Anh, không chữ) / SỐ: (tùy chọn) / KỂ: (tiếng Việt, số viết bằng chữ).' },
+  kham_pha_xep_giay: { label: 'Khám phá 3D Xếp giấy', href: '/kham-pha', fmt: 'TÊN: / CHẾ ĐỘ: xep_giay / PHONG CÁCH: / CẢNH: (nền trống giữa) / CHỦ THỂ: <vật xếp giấy nền trắng> | DONG: bay_luon|boi_song|phong_len|lan_chay|bat_nay|xoay_vong / SỐ: / KỂ:.' },
+  dau_dau: { label: 'Đầu Đậu 3D', href: '/dau-dau', fmt: 'TÊN: / SÂN KHẤU: lop_hoc|san_truong|phong_nha|dau_truong|cong_vien|lai_muse / NHÂN VẬT: / DIỄN: <Tên> [bieu_cam: ..., tay: ...] | goc: ... | nhan: ... / <Tên>: <thoại>.' },
+  do_vui: { label: 'Đố vui Shorts', href: '/do-vui', fmt: 'TÊN: / CÂU: / A: / B: / C: / D: / ĐÁP ÁN: / GIẢI THÍCH:.' },
+  so_do: { label: 'Sơ đồ động & Iso', href: '/so-do', fmt: 'TÊN: / LOẠI: flow|chart|iso|vs / TIÊU ĐỀ: / MỤC: / KỂ:.' }
+};
+
+let LOCAL_SHEET_DATA = '', LOCAL_PALETTE = [], LOCAL_DUR = 0, LOCAL_RES = '';
+let PRESETS = [], POLL = null;
+
+async function api(p, opt = {}) {
+  const r = await fetch(p, { ...opt, headers: { 'content-type': 'application/json', ...(opt.headers || {}) } });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error || ('Lỗi ' + r.status));
+  return d;
+}
+function show(id) { $('login').classList.toggle('hide', id !== 'login'); $('app').classList.toggle('hide', id !== 'app'); }
+function setTab(n) {
+  [1, 2, 3].forEach(i => {
+    $('tBtn' + i).classList.toggle('on', i === n);
+    $('tab' + i).classList.toggle('hide', i !== n);
+  });
+  localStorage.setItem('hv_tab', String(n));
+}
+async function copyTxt(text, btn, okMsg) {
+  let ok = 1;
+  try { await navigator.clipboard.writeText(text); }
+  catch (e) { const a = document.createElement('textarea'); a.value = text; document.body.append(a); a.select(); ok = document.execCommand('copy'); a.remove(); }
+  if (btn) {
+    const old = btn.dataset.o || (btn.dataset.o = btn.innerHTML);
+    btn.textContent = ok ? okMsg : 'Không chép được';
+    setTimeout(() => { btn.innerHTML = old; }, 2200);
+  }
+}
+function renderSwatches(arr) {
+  return (arr || []).map(h => `<span class="sw"><i style="background:${escH(h)}"></i>${escH(h)}</span>`).join('');
+}
+
+// ---------- TAB 1: IN-BROWSER MP4 CONTACT SHEET + 5-COLOR PALETTE ----------
+function rgbToHex(r, g, b) {
+  return '#' + [r, g, b].map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
+}
+function extractPaletteFromPixels(pxs, k = 5) {
+  if (!pxs.length) return ['#2e211d', '#f5ecd8', '#38bdf8', '#fde047', '#d97706'];
+  const step = Math.max(1, Math.floor(pxs.length / 2500));
+  const pts = [];
+  for (let i = 0; i < pxs.length; i += step) pts.push(pxs[i]);
+  let centers = [];
+  for (let i = 0; i < k; i++) centers.push(pts[Math.floor((i * pts.length) / k)].slice());
+  const labels = new Int32Array(pts.length);
+  for (let it = 0; it < 10; it++) {
+    const sums = Array.from({ length: k }, () => [0, 0, 0, 0]);
+    for (let i = 0; i < pts.length; i++) {
+      let best = 0, bd = 1e12;
+      const p = pts[i];
+      for (let c = 0; c < k; c++) {
+        const dr = p[0] - centers[c][0], dg = p[1] - centers[c][1], db = p[2] - centers[c][2];
+        const d = dr * dr + dg * dg + db * db;
+        if (d < bd) { bd = d; best = c; }
+      }
+      labels[i] = best;
+      sums[best][0] += p[0]; sums[best][1] += p[1]; sums[best][2] += p[2]; sums[best][3]++;
+    }
+    for (let c = 0; c < k; c++) if (sums[c][3] > 0) centers[c] = [sums[c][0] / sums[c][3], sums[c][1] / sums[c][3], sums[c][2] / sums[c][3]];
+  }
+  const counts = Array.from({ length: k }, (_, c) => ({ c, n: 0 }));
+  for (let i = 0; i < labels.length; i++) counts[labels[i]].n++;
+  counts.sort((a, b) => b.n - a.n);
+  return counts.map(x => rgbToHex(centers[x.c][0], centers[x.c][1], centers[x.c][2]));
+}
+
+async function onLocalFile() {
+  const f = $('localFile').files[0];
+  if (!f) return;
+  $('locStatus').innerHTML = '<p><span class="spin"></span>Đang cắt 12 khung hình và rút bảng 5 màu ngay trên trình duyệt...</p>';
+  $('locPreview').classList.add('hide');
+  const url = URL.createObjectURL(f);
+  const v = document.createElement('video');
+  v.muted = true; v.playsInline = true; v.src = url;
+  try {
+    await new Promise((res, rej) => { v.onloadedmetadata = res; v.onerror = () => rej(new Error('Không đọc được định dạng video này.')); });
+    const dur = Math.max(0.5, v.duration || 1);
+    const vw = v.videoWidth || 720, vh = v.videoHeight || 1280;
+    LOCAL_DUR = Math.round(dur * 10) / 10;
+    LOCAL_RES = `${vw}x${vh}`;
+    const cols = 4, rows = 3, count = 12, pad = 8;
+    const cellW = Math.floor(1440 / cols);
+    const cellH = Math.max(160, Math.round(cellW * (vh / vw)));
+    const cv = document.createElement('canvas');
+    cv.width = cols * cellW + (cols + 1) * pad;
+    cv.height = rows * cellH + (rows + 1) * pad;
+    const ctx = cv.getContext('2d');
+    ctx.fillStyle = '#16120f';
+    ctx.fillRect(0, 0, cv.width, cv.height);
+
+    const sampCv = document.createElement('canvas');
+    sampCv.width = 48; sampCv.height = 48;
+    const sCtx = sampCv.getContext('2d');
+    const pixels = [];
+
+    for (let i = 0; i < count; i++) {
+      const t = Math.min(dur - 0.05, Math.max(0.05, ((i + 0.5) / count) * dur));
+      await new Promise((res) => {
+        v.onseeked = res;
+        v.currentTime = t;
+      });
+      const r = Math.floor(i / cols), c = i % cols;
+      const x = pad + c * (cellW + pad), y = pad + r * (cellH + pad);
+      ctx.drawImage(v, x, y, cellW, cellH);
+      sCtx.drawImage(v, 0, 0, 48, 48);
+      const idata = sCtx.getImageData(0, 0, 48, 48).data;
+      for (let p = 0; p < idata.length; p += 16) pixels.push([idata[p], idata[p + 1], idata[p + 2]]);
+      const mm = String(Math.floor(Math.round(t) / 60)).padStart(2, '0');
+      const ss = String(Math.round(t) % 60).padStart(2, '0');
+      ctx.fillStyle = 'rgba(15,12,10,0.82)';
+      ctx.fillRect(x + 8, y + 8, 128, 30);
+      ctx.fillStyle = '#ffd23a';
+      ctx.font = 'bold 18px sans-serif';
+      ctx.fillText(`#${i + 1}  ${mm}:${ss}`, x + 16, y + 29);
+    }
+
+    LOCAL_SHEET_DATA = cv.toDataURL('image/jpeg', 0.88);
+    LOCAL_PALETTE = extractPaletteFromPixels(pixels, 5);
+    $('locSheetImg').src = LOCAL_SHEET_DATA;
+    $('locPalette').innerHTML = `<span class="muted">Thời lượng <b>${LOCAL_DUR}s</b> (${LOCAL_RES}) · Bảng màu:</span>` + renderSwatches(LOCAL_PALETTE);
+    $('locStatus').innerHTML = '<div class="ok">Đã cắt xong 12 khung hình &amp; bảng 5 màu ngay trên máy.</div>';
+    $('locPreview').classList.remove('hide');
+  } catch (e) {
+    $('locStatus').innerHTML = `<div class="warn">${escH(e.message)}</div>`;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+function downloadLocalSheet() {
+  if (!LOCAL_SHEET_DATA) return;
+  const a = document.createElement('a');
+  a.href = LOCAL_SHEET_DATA;
+  a.download = 'luoi_12_khung_doi_thu.jpg';
+  document.body.append(a); a.click(); a.remove();
+}
+
+function copyLocalPrompt(btn) {
+  const mk = $('locMode').value;
+  const mm = MODE_MAP[mk] || MODE_MAP.kham_pha;
+  const topic = $('locTopic').value.trim();
+  const tr = $('locTrans').value.trim();
+  const pal = LOCAL_PALETTE.length ? LOCAL_PALETTE : ['#2e211d', '#f5ecd8', '#38bdf8', '#fde047', '#d97706'];
+  const infoLine = LOCAL_DUR ? `Thời lượng đo được: ${LOCAL_DUR}s | Độ phân giải: ${LOCAL_RES} | Bảng 5 màu: ${pal.join(', ')}\n` : '';
+  const trBlock = tr ? `\nLỜI THOẠI GỐC:\n${tr}\n` : '\n(Tôi sẽ đính kèm file .mp4 hoặc ảnh lưới 12 khung hình để bạn tự quan sát hình ảnh + nghe lời thoại.)\n';
+  const prompt = `Bạn là đạo diễn biên kịch video ngắn triệu view. Hãy giải phẫu DNA của video đối thủ đính kèm để HỌC CÔNG THỨC nhịp điệu/hình ảnh, KHÔNG sao chép nội dung gốc.\n\n${infoLine}${trBlock}\nCHẾ ĐỘ XƯỞNG ĐÍCH: ${mm.label}\n${mm.fmt}\n${topic ? 'CHỦ ĐỀ MỚI MUỐN VIẾT LẠI: ' + topic : 'CHỦ ĐỀ MỚI: tự gợi ý 1 chủ đề mới nguyên bản cùng ngách.'}\n\nHÃY TRẢ VỀ ĐÚNG 2 PHẦN:\nPHẦN 1 — KHỐI JSON CÔNG THỨC (bọc trong \`\`\`json ... \`\`\` để tôi dán 1 chạm vào Kho Công Thức trên /hoc-video):\n{\n  "name": "<Tên công thức ngắn dễ nhớ>",\n  "mode": "${mk}",\n  "hook_rule": "<Công thức Hook 3s học được>",\n  "pacing_rule": "<Nhịp cắt cảnh & độ dài câu theo giây>",\n  "visual_style": "<Chuỗi phong cách tiếng Anh chuẩn cho Muse, no text, no numbers, no watermark>",\n  "camera_rule": "<Quy luật luân phiên góc máy / bố cục>",\n  "caption_rule": "<Vị trí & kiểu phụ đề / thẻ số liệu>",\n  "palette": ${JSON.stringify(pal)},\n  "prompt_addon": "<Lưu ý cú twist / mồi bình luận>"\n}\n\nPHẦN 2 — KỊCH BẢN MỚI 100% ÁP ĐÚNG CÔNG THỨC TRÊN:\nViết đúng cú pháp của chế độ ${mm.label} (không markdown **, mọi con số trong lời đọc viết bằng chữ).`;
+  copyTxt(prompt, btn, 'Đã chép Lệnh Giải Phẫu!');
+}
+
+// ---------- TAB 2: GITHUB ACTIONS LINK ANALYZER ----------
+function platBadge(pl) {
+  if (pl === 'facebook') return '<span class="badge fb">Facebook</span>';
+  if (pl === 'youtube') return '<span class="badge yt">YouTube</span>';
+  if (pl === 'tiktok') return '<span class="badge tt">TikTok</span>';
+  if (pl === 'instagram') return '<span class="badge">Instagram</span>';
+  return '';
+}
+
+function renderHvResult(id, info) {
+  const mm = MODE_MAP[info.recommended_mode] || MODE_MAP.kham_pha;
+  const promptId = 'hvP_' + id;
+  let html = `<div class="ok">Đã giải phẫu xong: <b>${escH(info.title || 'Video đối thủ')}</b> ${platBadge(info.platform)}</div>`;
+  html += `<div class="metrics">
+    <div class="metric"><b>${info.duration || 0}s</b><small>Thời lượng (${escH(info.aspect || '')})</small></div>
+    <div class="metric"><b>${info.scene_count || 0}</b><small>Cảnh ước tính</small></div>
+    <div class="metric"><b>${info.avg_shot_sec || 0}s</b><small>TB mỗi cảnh</small></div>
+    <div class="metric"><b>${info.words_per_sec || 0}</b><small>Chữ / giây</small></div>
+    <div class="metric"><b>${info.motion_score || 0}/100</b><small>Độ chuyển động</small></div>
+  </div>`;
+  html += `<div class="row" style="margin:6px 0"><span class="muted">Gợi ý chế độ: <b>${escH(mm.label)}</b></span>${renderSwatches(info.palette)}</div>`;
+  if (info.hook_3s) html += `<p class="muted" style="margin:6px 0"><b>Hook 3s đầu:</b> "${escH(info.hook_3s)}"</p>`;
+  if (info.has_sheet) html += `<img class="sheet" src="/hv/v/${id}/sheet" alt="Lưới 12 khung hình" onclick="window.xemTo&&window.xemTo('/hv/v/${id}/sheet')">`;
+  html += `<label>Lệnh Giải Phẫu &amp; Viết lại Prompt (đã nhồi sẵn số liệu thật + lời thoại + mốc giây)</label>`;
+  html += `<textarea id="${promptId}" readonly style="min-height:170px">${escH(info.analysis_prompt || '')}</textarea>`;
+  html += `<p class="row" style="margin-top:8px">
+    <button class="btn" type="button" onclick="copyTxt($('${promptId}').value, this, 'Đã chép Lệnh Giải Phẫu!')">Chép Lệnh Giải Phẫu</button>
+    ${info.has_sheet ? `<a class="btn or sm" href="/hv/v/${id}/sheet">Xem lưới 12 khung</a>` : ''}
+    ${info.has_txt ? `<a class="btn ghost sm" href="/hv/v/${id}/txt" target="_blank">Mở báo cáo .txt</a>` : ''}
+    <button class="btn gr sm" type="button" onclick="setTab(3)">Sang Kho Công Thức</button>
+  </p>`;
+  return html;
+}
+
+async function startAnalyze() {
+  const url = $('hvUrl').value.trim();
+  if (!url) return alert('Dán link Facebook, YouTube Shorts, TikTok hoặc Instagram trước.');
+  $('hvGo').disabled = true;
+  $('hvJob').innerHTML = '<p><span class="spin"></span>Đang gửi lệnh phân tích lên GitHub Actions...</p>';
+  try {
+    const j = await api('/api/hv/tao', {
+      method: 'POST',
+      body: JSON.stringify({ url, target_mode: $('hvMode').value, new_topic: $('hvTopic').value.trim() }),
+    });
+    localStorage.setItem('hv_job', j.id);
+    watchHv(j.id);
+  } catch (e) {
+    $('hvJob').innerHTML = `<div class="warn">${escH(e.message)}</div>`;
+    $('hvGo').disabled = false;
+  }
+}
+
+function watchHv(id) {
+  clearInterval(POLL);
+  const t0 = Date.now();
+  const tick = async () => {
+    let s; try { s = await api('/api/hv/trangthai/' + id); } catch (e) { return; }
+    const sec = Math.round((Date.now() - t0) / 1000);
+    if (s.state === 'xong') {
+      clearInterval(POLL); $('hvGo').disabled = false; localStorage.removeItem('hv_job');
+      $('hvJob').innerHTML = renderHvResult(id, s.info || {});
+      loadHvList();
+    } else if (s.state === 'loi') {
+      clearInterval(POLL); $('hvGo').disabled = false; localStorage.removeItem('hv_job');
+      $('hvJob').innerHTML = `<div class="warn">${escH(s.error || 'Lỗi')}${s.url ? ` – <a href="${escH(s.url)}" target="_blank">xem chi tiết</a>` : ''}</div>`;
+    } else {
+      $('hvJob').innerHTML = `<p><span class="spin"></span>${s.state === 'cho' ? 'Đang chờ máy phân tích...' : 'Đang tải tạm video, đo cảnh, rút bảng màu &amp; chép lời...'} <span class="muted">${sec}s</span></p>`;
+    }
+  };
+  tick(); POLL = setInterval(tick, 7000);
+}
+
+async function loadHvList() {
+  try {
+    const d = await api(window.dsUrl ? window.dsUrl('/api/hv/ds') : '/api/hv/ds');
+    const items = d.items || [];
+    $('hvList').innerHTML = items.length ? items.map(it => `
+      <div class="item">
+        <div><b>${escH(it.title || it.id)}</b> ${platBadge(it.platform)}</div>
+        <div class="muted" style="margin:4px 0 8px">${it.duration || 0}s · ${it.scene_count || 0} cảnh (${it.avg_shot_sec || 0}s/cảnh) · ${it.words_per_sec || 0} chữ/s · ${new Date(it.at).toLocaleString('vi-VN')}</div>
+        <div class="swatches">${renderSwatches(it.palette)}</div>
+        <div class="row" style="margin-top:6px">
+          ${it.has_sheet ? `<a class="btn ghost sm" href="/hv/v/${it.id}/sheet">Lưới 12 khung</a>` : ''}
+          ${it.has_txt ? `<a class="btn ghost sm" href="/hv/v/${it.id}/txt" target="_blank">Báo cáo .txt</a>` : ''}
+          <button class="btn sm" type="button" onclick="showHistoryPrompt('${it.id}')">Mở kết quả</button>
+          <button class="btn red sm" type="button" onclick="delHv('${it.id}')">Xóa</button>
+        </div>
+      </div>`).join('') : '<p class="muted">Chưa có video nào được phân tích.</p>';
+    window._hvItems = Object.fromEntries(items.map(it => [it.id, it]));
+    if (window.nutCu) window.nutCu($('hvList'), d.an || 0, loadHvList);
+  } catch (e) { $('hvList').innerHTML = `<div class="warn">${escH(e.message)}</div>`; }
+}
+function showHistoryPrompt(id) {
+  const it = window._hvItems && window._hvItems[id];
+  if (!it) return;
+  $('hvJob').innerHTML = renderHvResult(id, it);
+  $('hvJob').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+async function delHv(id) {
+  if (!confirm('Xóa kết quả phân tích này?')) return;
+  await api('/api/hv/xoa', { method: 'POST', body: JSON.stringify({ id }) });
+  loadHvList();
+}
+
+// ---------- TAB 3: SAVED STYLE PRESETS ----------
+function parsePresetJson() {
+  const raw = $('prJson').value.trim();
+  const m = raw.match(/\{[\s\S]*\}/);
+  if (!m) { $('prJsonMsg').textContent = 'Không tìm thấy khối JSON {...}.'; return; }
+  try {
+    const o = JSON.parse(m[0]);
+    $('prId').value = o.id || '';
+    $('prName').value = o.name || '';
+    $('prMode').value = MODE_MAP[o.mode] ? o.mode : 'kham_pha';
+    $('prHook').value = o.hook_rule || '';
+    $('prPace').value = o.pacing_rule || '';
+    $('prVisual').value = o.visual_style || '';
+    $('prCam').value = o.camera_rule || '';
+    $('prCap').value = o.caption_rule || '';
+    $('prAddon').value = o.prompt_addon || '';
+    $('prPal').value = Array.isArray(o.palette) ? o.palette.join(', ') : '';
+    $('prJsonMsg').textContent = 'Đã tự điền biểu mẫu! Bấm Lưu để thêm vào kho.';
+  } catch (e) {
+    $('prJsonMsg').textContent = 'JSON lỗi cú pháp: ' + e.message;
+  }
+}
+function clearPresetForm() {
+  ['prId', 'prName', 'prHook', 'prPace', 'prVisual', 'prCam', 'prCap', 'prAddon', 'prPal', 'prJson'].forEach(k => $(k).value = '');
+  $('prJsonMsg').textContent = ''; $('prMsg').textContent = '';
+}
+async function savePreset() {
+  const name = $('prName').value.trim();
+  if (name.length < 2) return alert('Nhập tên công thức.');
+  const palette = $('prPal').value.split(/[,\s]+/).map(s => s.trim()).filter(s => /^#[0-9a-fA-F]{6}$/.test(s)).slice(0, 5);
+  $('prSaveBtn').disabled = true; $('prMsg').textContent = 'Đang lưu...';
+  try {
+    const d = await api('/api/presets', {
+      method: 'POST',
+      body: JSON.stringify({
+        id: $('prId').value.trim() || undefined,
+        name,
+        mode: $('prMode').value,
+        hook_rule: $('prHook').value.trim(),
+        pacing_rule: $('prPace').value.trim(),
+        visual_style: $('prVisual').value.trim(),
+        camera_rule: $('prCam').value.trim(),
+        caption_rule: $('prCap').value.trim(),
+        prompt_addon: $('prAddon').value.trim(),
+        palette,
+      }),
+    });
+    PRESETS = d.items || [];
+    renderPresets();
+    $('prMsg').textContent = 'Đã lưu ✓ Có thể chọn ngay ở các trang xưởng.';
+  } catch (e) { $('prMsg').textContent = e.message; }
+  $('prSaveBtn').disabled = false;
+}
+function copyPresetPrompt(id, btn) {
+  const pr = PRESETS.find(x => x.id === id);
+  if (!pr) return;
+  const mm = MODE_MAP[pr.mode] || MODE_MAP.kham_pha;
+  const txt = `Bạn là biên kịch video ngắn. Hãy viết kịch bản MỚI 100% theo đúng công thức "${pr.name}":\n- Chế độ đích: ${mm.label}\n- Hook 3s: ${pr.hook_rule}\n- Nhịp cắt & độ dài câu: ${pr.pacing_rule}\n- Phong cách hình ảnh (Muse): ${pr.visual_style}\n- Góc máy & bố cục: ${pr.camera_rule}\n- Phụ đề & điểm nhấn: ${pr.caption_rule}\n- Bảng màu tham chiếu: ${(pr.palette || []).join(', ')}\n- Lưu ý thêm: ${pr.prompt_addon}\n\nCÚ PHÁP BẮT BUỘC: ${mm.fmt}\nCHỦ ĐỀ MỚI CỦA TÔI: <điền chủ đề của bạn vào đây>`;
+  copyTxt(txt, btn, 'Đã chép Prompt!');
+}
+function editPreset(id) {
+  const pr = PRESETS.find(x => x.id === id);
+  if (!pr) return;
+  $('prId').value = pr.id || '';
+  $('prName').value = pr.name || '';
+  $('prMode').value = MODE_MAP[pr.mode] ? pr.mode : 'kham_pha';
+  $('prHook').value = pr.hook_rule || '';
+  $('prPace').value = pr.pacing_rule || '';
+  $('prVisual').value = pr.visual_style || '';
+  $('prCam').value = pr.camera_rule || '';
+  $('prCap').value = pr.caption_rule || '';
+  $('prAddon').value = pr.prompt_addon || '';
+  $('prPal').value = (pr.palette || []).join(', ');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+async function delPreset(id) {
+  if (!confirm('Xóa công thức này khỏi kho?')) return;
+  const d = await api('/api/presets/xoa', { method: 'POST', body: JSON.stringify({ id }) });
+  PRESETS = d.items || [];
+  renderPresets();
+}
+function renderPresets() {
+  $('prList').innerHTML = PRESETS.length ? PRESETS.map(pr => {
+    const mm = MODE_MAP[pr.mode] || MODE_MAP.kham_pha;
+    return `<div class="item">
+      <div><b>${escH(pr.name)}</b> <span class="badge">${escH(mm.label)}</span></div>
+      <div class="muted" style="margin:4px 0"><b>Hook:</b> ${escH(pr.hook_rule || '-')} · <b>Nhịp:</b> ${escH(pr.pacing_rule || '-')}</div>
+      <div class="swatches">${renderSwatches(pr.palette)}</div>
+      <div class="row" style="margin-top:6px">
+        <button class="btn sm" type="button" onclick="copyPresetPrompt('${escH(pr.id)}', this)">Chép Prompt</button>
+        <a class="btn ghost sm" href="${mm.href}">Mở ${escH(mm.label)}</a>
+        <button class="btn ghost sm" type="button" onclick="editPreset('${escH(pr.id)}')">Sửa</button>
+        <button class="btn red sm" type="button" onclick="delPreset('${escH(pr.id)}')">Xóa</button>
+      </div>
+    </div>`;
+  }).join('') : '<p class="muted">Kho chưa có công thức nào.</p>';
+}
+async function loadPresets() {
+  const d = await api('/api/presets').catch(() => ({ items: [] }));
+  PRESETS = d.items || [];
+  renderPresets();
+}
+
+async function login() {
+  $('loginErr').innerHTML = '';
+  try { await api('/api/login', { method: 'POST', body: JSON.stringify({ pw: $('pw').value }) }); start(); }
+  catch (e) { $('loginErr').innerHTML = `<div class="warn">${escH(e.message)}</div>`; }
+}
+async function start() {
+  try { await api('/api/presets'); } catch (e) { return show('login'); }
+  show('app');
+  setTab(Number(localStorage.getItem('hv_tab')) || 1);
+  loadPresets();
+  loadHvList();
+  const j = localStorage.getItem('hv_job');
+  if (j) { setTab(2); watchHv(j); }
+}
+start();
+</script>
+</body></html>

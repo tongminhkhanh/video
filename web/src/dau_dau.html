@@ -84,6 +84,9 @@
       <label>Ý tưởng / tình huống cụ thể <span class="muted">(trống thì AI tự nghĩ cú twist)</span></label>
       <input type="text" id="idea" oninput="localStorage.setItem('dd_idea', this.value)" placeholder="VD: Minh tự tin khoanh đáp án bài Toán mẹo và cái kết bật ngửa trước cô Lan">
 
+      <label>Công thức đối thủ đã học <span class="muted">(tùy chọn — tạo tại <a href="/hoc-video">Học đối thủ</a>)</span></label>
+      <select id="stylePreset" onchange="localStorage.setItem('dd_spreset', this.value)"><option value="">Không dùng (mặc định)</option></select>
+
       <div class="promptbtns">
         <button class="main" type="button" onclick="copyWrite(this)">Chép lệnh viết phim Đầu Đậu<small>Chuẩn Triple-Hook + cú twist + chỉ đạo biểu cảm.</small></button>
         <button type="button" onclick="copySuggest10(this)">Gợi ý 10 câu chuyện cú twist<small>Mở đầu nghịch lý, dễ gây cười và giữ chân cao.</small></button>
@@ -263,7 +266,22 @@ An: Đỉnh thật! Thế tối nay em áp dụng luôn xem có nhớ bài vèo 
 
 let KHUNG = localStorage.getItem('dd_khung') || 'doc';
 let SUB_MODE = localStorage.getItem('dd_sub') || 'pop';
-let NHAC = [], DONE_TITLES = [], POLL = null;
+let NHAC = [], DONE_TITLES = [], STYLE_PRESETS = [], POLL = null;
+
+function curStylePreset() { const id = $('stylePreset') ? $('stylePreset').value : ''; return STYLE_PRESETS.find(x => x.id === id) || null; }
+function presetBlock(pr) {
+  if (!pr) return '';
+  return `\n\nCÔNG THỨC ĐỐI THỦ ĐÃ HỌC ("${pr.name}"):\n- Hook 3s: ${pr.hook_rule || '-'}\n- Nhịp cắt: ${pr.pacing_rule || '-'}\n- Góc máy: ${pr.camera_rule || '-'}\n- Phụ đề: ${pr.caption_rule || '-'}\n- Phong cách hình ảnh: ${pr.visual_style || '-'}\n- Bảng màu: ${(pr.palette || []).join(', ')}\n- Ghi chú thêm: ${pr.prompt_addon || '-'}`;
+}
+async function loadStylePresets() {
+  const d = await api('/api/presets').catch(() => ({ items: [] }));
+  STYLE_PRESETS = (d.items || []).filter(x => !x.mode || x.mode === 'dau_dau');
+  const el = $('stylePreset');
+  if (!el) return;
+  el.innerHTML = '<option value="">Không dùng (mặc định)</option>' + STYLE_PRESETS.map(x => `<option value="${escH(x.id)}">${escH(x.name)}</option>`).join('');
+  const saved = localStorage.getItem('dd_spreset') || '';
+  if ([...el.options].some(o => o.value === saved)) el.value = saved;
+}
 
 function curTopic() { return TOPICS[$('topic').value] || TOPICS.hoc_duong; }
 function onTopic() { localStorage.setItem('dd_topic', $('topic').value); $('idea').placeholder = curTopic().ph; }
@@ -310,7 +328,7 @@ DIỄN: <Tên 1> [bieu_cam: smugsmile, tay: thumb] | goc: toan_canh | nhan: <Nh�
 <Tên 1>: <Lời thoại>
 
 DIỄN: <Tên 2> [bieu_cam: smirk, tay: chin] | <Tên 1> [bieu_cam: shock] | goc: nghieng | rung
-<Tên 2>: <Lời thoại>`;
+<Tên 2>: <Lời thoại>${presetBlock(curStylePreset())}`;
   copyTxt(prompt, btn, 'Đã chép lệnh viết phim Đầu Đậu!');
 }
 
@@ -332,7 +350,7 @@ function copyPolish(btn) {
 1) Câu mở đầu phải đạt chuẩn Triple-Hook trong 16 chữ đầu.
 2) Cắt sạch văn viết dài dòng, mỗi lượt thoại chỉ 1–2 câu nói đời thường, con số viết bằng chữ.
 3) Mỗi lượt đều có biểu cảm tương phản giữa người nói và người phản ứng (shock, laugh, smugsmile, nervous, think...).
-4) Thêm "| rung" và "nhan:" đắt giá ở khoảnh khắc cú twist.`;
+4) Thêm "| rung" và "nhan:" đắt giá ở khoảnh khắc cú twist.${presetBlock(curStylePreset())}`;
   copyTxt(prompt, btn, 'Đã chép lệnh kiểm toán kịch bản!');
 }
 
@@ -523,7 +541,7 @@ async function start() {
   $('useMuse').checked = localStorage.getItem('dd_muse') !== '0';
   $('foley').checked = localStorage.getItem('dd_foley') !== '0';
   $('script').value = localStorage.getItem('dd_script') || SAMPLES.bay_de;
-  onScript(); loadMeta(); loadList();
+  onScript(); loadMeta(); loadStylePresets(); loadList();
   const j = localStorage.getItem('dd_job'); if (j) watch(j);
 }
 start();

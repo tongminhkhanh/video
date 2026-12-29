@@ -96,6 +96,9 @@
       <label>Ý tưởng / chủ đề cụ thể <span class="muted">(trống thì AI tự chọn câu dễ gây tranh luận)</span></label>
       <input type="text" id="idea" oninput="localStorage.setItem('dv_idea', this.value)" placeholder="VD: 5 câu chính tả l/n và thành ngữ dễ sai nhất ở Trạng Nguyên Tiếng Việt">
 
+      <label>Công thức đối thủ đã học <span class="muted">(tùy chọn — tạo tại <a href="/hoc-video">Học đối thủ</a>)</span></label>
+      <select id="stylePreset" onchange="localStorage.setItem('dv_spreset', this.value)"><option value="">Không dùng (mặc định)</option></select>
+
       <div class="promptbtns">
         <button class="main" type="button" onclick="copyWrite(this)">Chép câu lệnh tạo bộ câu đố<small>Ra thẳng định dạng CÂU / ẢNH / A–D / ĐÁP ÁN / GIẢI THÍCH.</small></button>
         <button type="button" onclick="copySuggest10(this)">Gợi ý 10 chủ đề kéo comment<small>Ưu tiên câu hỏi đánh trúng bẫy dễ nhầm.</small></button>
@@ -311,8 +314,25 @@ async function copyTxt(text, btn, okMsg) {
   setTimeout(() => { btn.innerHTML = old; }, 2200);
 }
 
+let STYLE_PRESETS = [];
+function curStylePreset() { const id = $('stylePreset') ? $('stylePreset').value : ''; return STYLE_PRESETS.find(x => x.id === id) || null; }
+function presetBlock(pr) {
+  if (!pr) return '';
+  return `\n\nCÔNG THỨC ĐỐI THỦ ĐÃ HỌC ("${pr.name}"):\n- Hook 3s: ${pr.hook_rule || '-'}\n- Nhịp cắt: ${pr.pacing_rule || '-'}\n- Góc máy: ${pr.camera_rule || '-'}\n- Phụ đề: ${pr.caption_rule || '-'}\n- Bảng màu: ${(pr.palette || []).join(', ')}\n- Ghi chú thêm: ${pr.prompt_addon || '-'}`;
+}
+async function loadStylePresets() {
+  const d = await api('/api/presets').catch(() => ({ items: [] }));
+  STYLE_PRESETS = (d.items || []).filter(x => !x.mode || x.mode === 'do_vui');
+  const el = $('stylePreset');
+  if (!el) return;
+  el.innerHTML = '<option value="">Không dùng (mặc định)</option>' + STYLE_PRESETS.map(x => `<option value="${escH(x.id)}">${escH(x.name)}</option>`).join('');
+  const saved = localStorage.getItem('dv_spreset') || '';
+  if ([...el.options].some(o => o.value === saved)) el.value = saved;
+}
+
 function copyWrite(btn) {
-  const pr = curPreset(), nq = $('nQ').value, gr = $('grade').value, idea = $('idea').value.trim();
+  const pr = curPreset(), sp = curStylePreset(), nq = $('nQ').value, gr = $('grade').value, idea = $('idea').value.trim();
+  const styleOut = (sp && sp.visual_style) ? sp.visual_style : 'bright cheerful educational flat illustration, crisp outlines, vibrant colors, no text, no numbers, no watermark';
   const optGuide = pr.opts === 2 ? 'A: <Lựa chọn 1>\nB: <Lựa chọn 2>' : 'A: <Đáp án A>\nB: <Đáp án B>\nC: <Đáp án C>\nD: <Đáp án D>';
   const prompt = `Bạn là biên kịch video Đố vui Shorts kéo bình luận cực mạnh cho cổng luyện thi Tiểu học miễn phí thitong.io.vn.
 Mảng: ${pr.name}.
@@ -330,7 +350,7 @@ YÊU CẦU CHÍNH XÁC:
 
 TÊN: <Tiêu đề kích thích click dưới 55 ký tự>
 NHÃN: ${pr.brand}
-PHONG CÁCH: bright cheerful educational flat illustration, crisp outlines, vibrant colors, no text, no numbers, no watermark
+PHONG CÁCH: ${styleOut}
 MỞ: <1 câu hook gây thách thức ngắn gọn>
 KẾT: <1 câu hỏi điểm số kéo bình luận + nhắc vào thi tông chấm i ô chấm vê en luyện miễn phí>
 CTA: Luyện miễn phí tại thitong.io.vn
@@ -340,7 +360,7 @@ CÂU 1: <Nội dung câu hỏi>
 ẢNH: <English visual description without text>
 ${optGuide}
 ĐÁP ÁN: <A/B/C/D>
-GIẢI THÍCH: <1 câu giải thích ngắn>`;
+GIẢI THÍCH: <1 câu giải thích ngắn>${presetBlock(sp)}`;
   copyTxt(prompt, btn, 'Đã chép câu lệnh bộ câu đố!');
 }
 
@@ -362,7 +382,7 @@ function copyPolish(btn) {
 1) Kiểm tra 100% đáp án đúng duy nhất, không mơ hồ.
 2) Sắp xếp độ khó tăng dần: câu 1 dễ lấy tự tin, câu cuối là bẫy hay nhất.
 3) Rút gọn câu hỏi và phương án cho vừa màn hình dọc TikTok.
-4) Đảm bảo mọi dòng ẢNH: đều bằng tiếng Anh và cấm chữ/số/watermark.`;
+4) Đảm bảo mọi dòng ẢNH: đều bằng tiếng Anh và cấm chữ/số/watermark.${presetBlock(curStylePreset())}`;
   copyTxt(prompt, btn, 'Đã chép lệnh siết độ khó!');
 }
 
@@ -559,7 +579,7 @@ async function start() {
   $('tighten').checked = localStorage.getItem('dv_tighten') !== '0';
   $('foley').checked = localStorage.getItem('dv_foley') !== '0';
   $('script').value = localStorage.getItem('dv_script') || SAMPLES.tntv;
-  onScript(); loadMeta(); loadList();
+  onScript(); loadMeta(); loadStylePresets(); loadList();
   const j = localStorage.getItem('dv_job'); if (j) watch(j);
 }
 start();

@@ -13,6 +13,7 @@ import LT_PAGE from './long_tieng.html';
 import DD_PAGE from './dau_dau.html';
 import SD_PAGE from './so_do.html';
 import TK_PAGE from './tong_ket.html';
+import HV_PAGE from './hoc_video.html';
 import SUA_CANH from './sua_canh.html';     // bảng sửa từng cảnh
 import CHUNG from './chung.html';           // thanh chuyển phần mềm, lưu vào Ảnh, xem phim trong trang: dùng chung cho mọi trang
 
@@ -26,6 +27,7 @@ const LT_WF = 'long-tieng.yml';       // lồng tiếng Việt khớp phụ đ�
 const DD_WF = 'dau-dau.yml';          // hoạt hình nhân vật Đầu Đậu 2.5D trên nền Muse
 const SD_WF = 'so-do.yml';            // sơ đồ động & khối tầng Isometric 2.5D
 const TK_WF = 'tong-ket.yml';         // video tổng kết Wrapped & xuất CSV hàng loạt
+const HV_WF = 'hoc-video.yml';        // phân tích video đối thủ (FB/YT/TikTok/IG) & trích công thức
 const KC_WF = 'ke-chuyen.yml';        // phim người que (kênh Chuyện du học)
 const PH_WF = 'phim-hay.yml';         // phim hoạt hình 2D, máy dựng ở kho kenhgt247/Phim-hay
 const AM_WF = 'anime.yml';            // phim anime vẽ bằng code, máy dựng ở anime/
@@ -366,6 +368,9 @@ export default {
     }
     if (p === '/tong-ket' || p === '/tong-ket/') {
       return trang(TK_PAGE);
+    }
+    if (p === '/hoc-video' || p === '/hoc-video/') {
+      return trang(HV_PAGE);
     }
     // ---------- biểu tượng ứng dụng (thêm vào màn hình chính) ----------
     if (p === '/apple-touch-icon.png' || p === '/apple-touch-icon-precomposed.png' || p === '/icon-180.png' || p === '/icon-512.png' || p === '/favicon.ico') {
@@ -907,6 +912,146 @@ export default {
         });
         if (!r.ok) return err('Không lưu được Brand Kit: ' + r.status, 500);
         return json({ ok: true, brand: bk });
+      }
+      // ---------- KHO CÔNG THỨC ĐỐI THỦ (STYLE PRESETS) ----------
+      if (p === '/api/presets' && req.method === 'GET') {
+        const r = await rawFile(env, 'engine/style_presets.json');
+        if (!r.ok) return json({ items: [] });
+        try {
+          const d = await r.json();
+          return json({ items: Array.isArray(d.items) ? d.items : [] });
+        } catch (e) {
+          return json({ items: [] });
+        }
+      }
+      if (p === '/api/presets' && req.method === 'POST') {
+        const b = await req.json();
+        const name = String(b.name || '').trim().slice(0, 80);
+        if (name.length < 2) return err('Tên công thức quá ngắn.');
+        const slugId = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().replace(/[^a-z0-9_]+/g, '_').replace(/^_|_$/g, '').slice(0, 42) || ('preset_' + Date.now().toString(36));
+        const validModes = ['kham_pha', 'kham_pha_xep_giay', 'dau_dau', 'do_vui', 'so_do'];
+        const palette = Array.isArray(b.palette)
+          ? b.palette.map(x => String(x || '').trim()).filter(x => /^#[0-9a-fA-F]{6}$/.test(x)).slice(0, 5)
+          : [];
+        const entry = {
+          id: slugId(b.id || name),
+          name,
+          mode: validModes.includes(b.mode) ? b.mode : 'kham_pha',
+          source: String(b.source || 'Học từ đối thủ').trim().slice(0, 120),
+          hook_rule: String(b.hook_rule || '').trim().slice(0, 400),
+          pacing_rule: String(b.pacing_rule || '').trim().slice(0, 400),
+          visual_style: String(b.visual_style || '').trim().slice(0, 600),
+          camera_rule: String(b.camera_rule || '').trim().slice(0, 400),
+          caption_rule: String(b.caption_rule || '').trim().slice(0, 300),
+          palette,
+          prompt_addon: String(b.prompt_addon || '').trim().slice(0, 400),
+        };
+        const cur = await ghJson(env, '/contents/engine/style_presets.json');
+        let list = [];
+        if (cur && cur.content) {
+          try {
+            const parsed = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(cur.content.replace(/\n/g, '')), c => c.charCodeAt(0))));
+            list = Array.isArray(parsed.items) ? parsed.items : [];
+          } catch (e) { list = []; }
+        }
+        const next = [entry, ...list.filter(x => x && x.id !== entry.id)].slice(0, 40);
+        const r = await gh(env, '/contents/engine/style_presets.json', {
+          method: 'PUT',
+          body: JSON.stringify({ message: 'Style presets: lưu ' + entry.id, content: b64utf8(JSON.stringify({ items: next }, null, 2) + '\n'), sha: cur && cur.sha }),
+        });
+        if (!r.ok) return err('Không lưu được công thức: ' + r.status, 500);
+        return json({ ok: true, item: entry, items: next });
+      }
+      if (p === '/api/presets/xoa' && req.method === 'POST') {
+        const id = String((await req.json()).id || '').replace(/[^a-z0-9_]/g, '');
+        if (!id) return err('Thiếu mã công thức.');
+        const cur = await ghJson(env, '/contents/engine/style_presets.json');
+        if (!cur || !cur.content) return json({ ok: true, items: [] });
+        let list = [];
+        try {
+          const parsed = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(cur.content.replace(/\n/g, '')), c => c.charCodeAt(0))));
+          list = Array.isArray(parsed.items) ? parsed.items : [];
+        } catch (e) { list = []; }
+        const next = list.filter(x => x && x.id !== id);
+        const r = await gh(env, '/contents/engine/style_presets.json', {
+          method: 'PUT',
+          body: JSON.stringify({ message: 'Style presets: xóa ' + id, content: b64utf8(JSON.stringify({ items: next }, null, 2) + '\n'), sha: cur.sha }),
+        });
+        if (!r.ok) return err('Không xóa được công thức: ' + r.status, 500);
+        return json({ ok: true, items: next });
+      }
+      // ---------- HỌC VIDEO ĐỐI THỦ (FB / YT / TikTok / IG -> DNA & Prompt) ----------
+      if (p === '/api/hv/tao' && req.method === 'POST') {
+        const { url, target_mode, new_topic } = await req.json();
+        const link = String(url || '').trim();
+        let okUrl = false;
+        try {
+          const u = new URL(link);
+          const h = u.hostname.toLowerCase();
+          const allow = ['facebook.com', 'fb.watch', 'fb.com', 'youtube.com', 'youtu.be', 'tiktok.com', 'instagram.com'];
+          okUrl = (u.protocol === 'http:' || u.protocol === 'https:') && allow.some(d => h === d || h.endsWith('.' + d));
+        } catch (e) { okUrl = false; }
+        if (!okUrl) return err('Hãy dán link hợp lệ từ Facebook (Reels/Watch/fb.watch), YouTube Shorts, TikTok hoặc Instagram.');
+        const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+        const validModes = ['auto', 'kham_pha', 'kham_pha_xep_giay', 'dau_dau', 'do_vui', 'so_do'];
+        const job = JSON.stringify({
+          id,
+          url: link.slice(0, 800),
+          target_mode: validModes.includes(target_mode) ? target_mode : 'auto',
+          new_topic: String(new_topic || '').trim().slice(0, 300),
+        });
+        const r = await gh(env, `/actions/workflows/${HV_WF}/dispatches`, {
+          method: 'POST', body: JSON.stringify({ ref: 'main', inputs: { job_id: id, job } }),
+        });
+        if (!r.ok) return err('GitHub không nhận lệnh phân tích (' + r.status + '): ' + (await r.text()).slice(0, 200), 502);
+        return json({ ok: true, id });
+      }
+      k = p.match(/^\/api\/hv\/trangthai\/([a-z0-9]+)$/);
+      if (k) {
+        const rel = await ghJson(env, `/releases/tags/hv-${k[1]}`);
+        if (rel) {
+          let info = {};
+          try { info = JSON.parse(rel.body || '{}'); } catch (e) { info = {}; }
+          return json(info.ok ? { state: 'xong', info } : { state: 'loi', error: info.error || 'Không phân tích được video.' });
+        }
+        return json(await status(env, k[1], 'hv', HV_WF));
+      }
+      k = p.match(/^\/hv\/v\/([a-z0-9]+)\/(sheet|txt)$/);
+      if (k) {
+        const rel = await ghJson(env, `/releases/tags/hv-${k[1]}`);
+        const target = k[2] === 'sheet' ? 'contact_sheet.jpg' : 'phan_tich.txt';
+        const asset = ((rel && rel.assets) || []).find(a => a.name === target);
+        if (!asset) return new Response('Chưa có tệp', { status: 404 });
+        const r = await gh(env, `/releases/assets/${asset.id}`, { headers: { accept: 'application/octet-stream' } });
+        const ct = k[2] === 'sheet' ? 'image/jpeg' : 'text/plain; charset=utf-8';
+        return new Response(r.body, { headers: { 'content-type': ct, 'cache-control': 'private, max-age=3600' } });
+      }
+      if (p === '/api/hv/ds') {
+        return json(await dsPhim(env, new URL(req.url), 'hv-', i => ({
+          url: i.url || '',
+          platform: i.platform || '',
+          duration: i.duration || 0,
+          aspect: i.aspect || '',
+          scene_count: i.scene_count || 0,
+          avg_shot_sec: i.avg_shot_sec || 0,
+          words_per_sec: i.words_per_sec || 0,
+          motion_score: i.motion_score || 0,
+          recommended_mode: i.recommended_mode || 'kham_pha',
+          palette: i.palette || [],
+          hook_3s: i.hook_3s || '',
+          has_sheet: !!i.has_sheet,
+          has_txt: !!i.has_txt,
+          analysis_prompt: i.analysis_prompt || '',
+        })));
+      }
+      if (p === '/api/hv/xoa' && req.method === 'POST') {
+        const id = String((await req.json()).id || '').replace(/[^a-z0-9]/g, '');
+        const rel = id && await ghJson(env, `/releases/tags/hv-${id}`);
+        if (rel) {
+          await gh(env, `/releases/${rel.id}`, { method: 'DELETE' });
+          await gh(env, `/git/refs/tags/hv-${id}`, { method: 'DELETE' });
+        }
+        return json({ ok: true });
       }
       // ---------- SƠ ĐỒ ĐỘNG & ISOMETRIC 2.5D ----------
       if (p === '/api/sd/tao' && req.method === 'POST') {

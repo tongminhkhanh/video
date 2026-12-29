@@ -1,0 +1,79 @@
+name: Phan tich video doi thu
+run-name: "hv ${{ inputs.job_id }}"
+
+on:
+  workflow_dispatch:
+    inputs:
+      job_id:
+        description: "Mã phân tích"
+        required: true
+      job:
+        description: "Nội dung (JSON: id, url, target_mode, new_topic)"
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: hv-${{ inputs.job_id }}
+
+env:
+  GIT_HTTP_LOW_SPEED_LIMIT: 1000
+  GIT_HTTP_LOW_SPEED_TIME: 20
+
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Lay ma nguon
+        uses: actions/checkout@v4
+
+      - name: Cai Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Nho thu vien
+        id: venv
+        uses: actions/cache@v4
+        with:
+          path: ~/venv
+          key: venv-hv-${{ runner.os }}-py312-v1
+
+      - name: Nho mo hinh whisper
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: hv-whisper-v1
+
+      - name: Cai thu vien nhe
+        if: steps.venv.outputs.cache-hit != 'true'
+        run: |
+          python -m venv ~/venv
+          ~/venv/bin/pip install -q --upgrade pip
+          ~/venv/bin/pip install -q yt-dlp opencv-python-headless Pillow numpy faster-whisper tokenizers==0.22.2 huggingface-hub==1.33.0
+
+      - name: Cap nhat yt-dlp va phan tich video
+        env:
+          JOB: ${{ inputs.job }}
+          FB_COOKIES_B64: ${{ secrets.FB_COOKIES_B64 }}
+        run: |
+          ~/venv/bin/pip install -q --upgrade yt-dlp
+          printf '%s' "$JOB" > job.json
+          ~/venv/bin/python engine/hoc_video.py job.json out
+
+      - name: Dua ket qua len
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          JOB_ID: ${{ inputs.job_id }}
+        run: |
+          [ -f out/info.json ] || echo '{"ok": false, "error": "Máy phân tích bị dừng giữa chừng."}' > out/info.json
+          TAG="hv-$JOB_ID"
+          ASSETS="out/info.json"
+          for f in out/contact_sheet.jpg out/phan_tich.txt; do
+            [ -f "$f" ] && ASSETS="$ASSETS $f"
+          done
+          gh release delete "$TAG" --yes --cleanup-tag 2>/dev/null || true
+          gh release create "$TAG" $ASSETS --title "$TAG" --notes-file out/info.json --prerelease
