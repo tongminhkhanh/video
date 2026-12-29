@@ -517,7 +517,16 @@ def run(job, out_dir):
     log(f'Mặt cắt 2D: "{parsed["title"]}" | {len(scenes)} cảnh | palette={palette} | khung={khung} | muse={use_muse}')
 
     with tempfile.TemporaryDirectory() as work:
-        wavs = LV.tts_all([LV.clean_say(sc['say']) for sc in scenes], voice, work)
+        say_texts = [LV.clean_say(sc['say']) for sc in scenes]
+        try:
+            wavs = LV.tts_all(say_texts, voice, work)
+        except Exception as e:
+            if str(voice).startswith('edge:'):
+                fb_voice = 'auto:nam' if 'namminh' in str(voice).lower() else 'auto:nu'
+                log(f'Edge-TTS lỗi ({type(e).__name__}) -> tự chuyển sang VieNeu-TTS ({fb_voice}).')
+                wavs = LV.tts_all(say_texts, fb_voice, work)
+            else:
+                raise
         sr = 44100
         clips = [LV.trim(LV.read_wav(w), sr=sr) for w in wavs]
         if want_tighten:
