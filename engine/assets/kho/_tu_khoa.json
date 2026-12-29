@@ -61,5 +61,26 @@
    "thitong.io.vn"
   ],
   "muse": true
+ },
+ "l_hay_n": {
+  "ten": "l hay n?",
+  "tu_khoa": [
+   "l hay n?"
+  ],
+  "muse": true
+ },
+ "ghep_tu_de_nho": {
+  "ten": "ghép từ để nhớ",
+  "tu_khoa": [
+   "ghép từ để nhớ"
+  ],
+  "muse": true
+ },
+ "it_ma_deu": {
+  "ten": "ít mà đều",
+  "tu_khoa": [
+   "ít mà đều"
+  ],
+  "muse": true
  }
 }
