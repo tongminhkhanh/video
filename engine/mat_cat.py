@@ -474,6 +474,20 @@ def render_variant(parsed, timeline, word_timings, wav_path, total_sec, sub_mode
                 proc.stdin.write(jpg_bytes)
                 if fi == thumb_idx or thumb_pil is None:
                     thumb_pil = Image.open(io.BytesIO(jpg_bytes)).convert('RGB')
+            # Render 1 frame bìa sạch chữ từ cảnh mở đầu (nhà phao/hook chính) để tránh chồng chữ trên bia.jpg
+            _, st0, en0 = timeline[0]
+            t_th = st0 + (en0 - st0) * 0.55
+            th_url = page.evaluate('s => window.renderFrame(s)', {
+                't': round(t_th, 3),
+                'prog': 0.55,
+                'overall': 0.1,
+                'scene_idx': 0,
+                'scene': scenes[0],
+                'sub': None,
+                'hide_chrome': True,
+                'quality': 0.92,
+            })
+            thumb_pil = Image.open(io.BytesIO(base64.b64decode(th_url.split(',', 1)[1]))).convert('RGB')
             browser.close()
     finally:
         proc.stdin.close()
@@ -577,9 +591,9 @@ def run(job, out_dir):
             whoosh = KP.synth_whoosh(sr=sr)
             pop = KP.synth_pop(sr=sr)
             for wt in whoosh_times:
-                KP.overlay_sfx(mix, whoosh, wt, 0.12, sr=sr)
+                KP.overlay_sfx(mix, whoosh, wt, 0.055, sr=sr)
             for pt in pop_times:
-                KP.overlay_sfx(mix, pop, pt, 0.13, sr=sr)
+                KP.overlay_sfx(mix, pop, pt, 0.045, sr=sr)
 
         peak = float(np.abs(mix).max()) if len(mix) else 1.0
         if peak > 0.96:

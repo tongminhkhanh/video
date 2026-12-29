@@ -167,14 +167,14 @@
     g.beginPath();
     g.moveTo(-20, groundY + 8);
     const peaks = variant === 1
-      ? [[0.14, 0.30], [0.36, 0.16], [0.62, 0.25], [0.85, 0.18], [1.05, 0.42]]
-      : [[0.12, 0.36], [0.33, 0.22], [0.58, 0.30], [0.80, 0.18], [1.04, 0.34]];
+      ? [[0.14, 0.42], [0.38, 0.32], [0.64, 0.40], [0.86, 0.34], [1.05, 0.50]]
+      : [[0.12, 0.44], [0.34, 0.34], [0.58, 0.42], [0.82, 0.35], [1.04, 0.48]];
     for (let i = 0; i < peaks.length; i++) {
       const px = peaks[i][0] * w;
       const py = groundY * peaks[i][1];
       const prevX = i === 0 ? -20 : peaks[i - 1][0] * w;
       const cx = (prevX + px) * 0.5;
-      g.quadraticCurveTo(cx, Math.min(py, groundY * 0.55) - (i % 2 ? 40 : 12), px, py);
+      g.quadraticCurveTo(cx, Math.min(py, groundY * 0.60) - (i % 2 ? 24 : 8), px, py);
     }
     g.lineTo(w + 20, groundY + 8);
     g.closePath();
@@ -185,8 +185,8 @@
     g.fillStyle = pal.hillNear;
     g.beginPath();
     g.moveTo(-20, groundY + 8);
-    g.bezierCurveTo(w * 0.22, groundY * 0.46, w * 0.40, groundY * 0.58, w * 0.60, groundY * 0.52);
-    g.bezierCurveTo(w * 0.80, groundY * 0.46, w * 0.92, groundY * 0.58, w + 20, groundY * 0.55);
+    g.bezierCurveTo(w * 0.22, groundY * 0.58, w * 0.40, groundY * 0.68, w * 0.60, groundY * 0.62);
+    g.bezierCurveTo(w * 0.80, groundY * 0.57, w * 0.92, groundY * 0.66, w + 20, groundY * 0.64);
     g.lineTo(w + 20, groundY + 8);
     g.closePath();
     g.fill();
@@ -955,7 +955,7 @@
     g.font = `900 ${fs}px McMont, sans-serif`;
     const lines = wrapLines(title.toUpperCase(), w * (portrait ? 0.88 : 0.72), 2);
     const cx = w * 0.5;
-    const topY = portrait ? 132 : 84;
+    const topY = portrait ? 166 : 84;
     g.translate(cx, topY);
     g.scale(0.92 + 0.08 * enter, 0.92 + 0.08 * enter);
     g.globalAlpha = clamp(enter);
@@ -1062,31 +1062,33 @@
     });
 
     // 3. Scene title (top tier) + yellow callout pins + clean bottom subtitle
+    const hideChrome = !!state.hide_chrome;
     const titleCol = pal.titleColors[si % pal.titleColors.length];
-    drawSceneTitle(w, h, scene.heading || '', titleCol, prog);
+    if (!hideChrome) drawSceneTitle(w, h, scene.heading || '', titleCol, prog);
     drawCallouts(w, h, scene.callouts || [], prog);
-    drawSubtitles(w, h, groundY, state.sub);
+    if (!hideChrome) drawSubtitles(w, h, groundY, state.sub);
 
-    // 5. Subtle progress bar at very bottom
-    const bw = Math.round(w * clamp(state.overall || 0));
-    g.fillStyle = 'rgba(255,255,255,0.20)';
-    g.fillRect(0, h - 10, w, 10);
-    g.fillStyle = pal.accent;
-    g.fillRect(0, h - 10, bw, 10);
+    // 5. Subtle progress bar + compact brand pill (skipped for clean cover frame)
+    if (!hideChrome) {
+      const bw = Math.round(w * clamp(state.overall || 0));
+      g.fillStyle = 'rgba(255,255,255,0.20)';
+      g.fillRect(0, h - 10, w, 10);
+      g.fillStyle = pal.accent;
+      g.fillRect(0, h - 10, bw, 10);
 
-    // Subtle brand badge top-right
-    const bName = (CFG.brand && CFG.brand.name) ? String(CFG.brand.name).slice(0, 18) : '';
-    if (bName) {
-      g.save();
-      g.font = `800 ${portrait ? 22 : 19}px McMont, sans-serif`;
-      const tw = g.measureText(bName).width + 26;
-      const bh = portrait ? 40 : 34;
-      const bx = w - tw - 28, by = portrait ? 44 : 26;
-      rr(bx, by, tw, bh, bh / 2);
-      g.fillStyle = 'rgba(27,23,20,0.68)'; g.fill();
-      g.fillStyle = '#ffd43b'; g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.fillText(bName, bx + tw / 2, by + bh / 2 + 1);
-      g.restore();
+      const bName = (CFG.brand && CFG.brand.name) ? String(CFG.brand.name).slice(0, 18) : '';
+      if (bName) {
+        g.save();
+        g.font = `800 ${portrait ? 18 : 17}px McMont, sans-serif`;
+        const tw = g.measureText(bName).width + 22;
+        const bh = portrait ? 34 : 30;
+        const bx = w - tw - 24, by = portrait ? 34 : 22;
+        rr(bx, by, tw, bh, bh / 2);
+        g.fillStyle = 'rgba(27,23,20,0.68)'; g.fill();
+        g.fillStyle = '#ffd43b'; g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.fillText(bName, bx + tw / 2, by + bh / 2 + 1);
+        g.restore();
+      }
     }
 
     return cv.toDataURL('image/jpeg', state.quality || 0.90);
