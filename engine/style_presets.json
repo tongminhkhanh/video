@@ -3,7 +3,7 @@
     {
       "id": "nghichly_trituedangian_52s",
       "name": "NghichLy_TriTueDanGian_52s",
-      "mode": "do_vui",
+      "mode": "kham_pha_xep_giay",
       "source": "Học từ đối thủ",
       "hook_rule": "Mở đầu trong 2.9 giây đầu (khoảng 10 đến 13 chữ) bằng một nghịch lý thị giác đời thường: đặt bối cảnh thiên nhiên khắc nghiệt đối lập trực tiếp với kết quả hoặc sinh hoạt bình thản khó tin, tạo khoảng trống tò mò buộc người xem phải ở lại tìm lời giải cơ chế.",
       "pacing_rule": "Tổng thời lượng mục tiêu 50 đến 55 giây (tương đương 10 cảnh, trung bình 5.27 giây/cảnh, độ chuyển động 61.4/100). Tốc độ đọc đều 3.36 chữ/giây, chia câu gọn trung bình 17 đến 18 chữ mỗi nhịp hình; với dạng đố vui gồm 3 câu hỏi, mỗi câu chiếm khoảng 3 cảnh (Câu hỏi nghịch lý + 4 đáp án -> Đáp án & cơ chế vận hành -> Phản biện kỹ thuật & chứng thực), giữ nhịp chuyển cảnh dứt khoát không khoảng lặng",
