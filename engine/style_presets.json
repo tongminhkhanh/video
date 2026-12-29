@@ -1,6 +1,25 @@
 {
   "items": [
     {
+      "id": "lapghepcokhi_3dmatcat_70s",
+      "name": "LapGhepCoKhi_3DMatCat_70s",
+      "mode": "mat_cat",
+      "source": "Học từ đối thủ",
+      "hook_rule": "Mở đầu trong 3 giây đầu bằng một định luật tự nhiên hiển nhiên rồi lập tức bẻ gãy bằng nhu cầu thực tế ngược chiều (nước chỉ chảy xuống nhưng nhà lại ở trên đồi), kết hợp góc cắt dọc sườn đồi để tạo khoảng trống kỹ thuật buộc người xem ở lại.",
+      "pacing_rule": "Tổng thời lượng mục tiêu 65 đến 75 giây (khoảng 16 cảnh, trung bình 4.4 giây/cảnh, mức chuyển động 58.7/100). Tốc độ đọc 3.3 chữ/giây, mỗi nhịp khoảng 14 đến 15 chữ theo vòng lặp sửa lỗi (lắp 1 bộ phận -> lộ nhược điểm -> thêm chi tiết cơ khí -> lặp lại tới khi tự động hóa), có xen cảnh nội thất, cận cảnh xung lực và chuyển bối cảnh ngày/đêm.",
+      "visual_style": "Vertical 9:16 semi-realistic 3D diorama cutaway illustration for animated explainer video, exposed soil and rocky hillside cross-section with bright teal-blue water pipes, stylized miniature mountain village and palm trees, high-contrast red-bordered air chamber cutaway, clean lower subtitle zone, olive green, river blue, warm timber brown, and sand beige palette, no text, no numbers, no watermark",
+      "camera_rule": "Luân phiên toàn cảnh địa hình đồi dốc và mặt cắt đường ống -> cận cảnh xung lực/rung mờ -> cắt ngang nội thất nhà -> zoom đặc tả buồng khí nén đứng -> chuyển cảnh ban đêm giữ nguyên mặt cắt -> flycam toàn cảnh bản làng -> bám ống leo dốc vào bồn chứa.",
+      "caption_rule": "Phụ đề chữ in hoa ngắn gọn kiểu nhấn từng từ (như RIVER, WALL, SPRING, PUMP) đặt ở vùng an toàn 1/3 dưới; nhãn chú thích và mũi tên tọa độ (0..1) chỉ thẳng vào cụm van, buồng khí nén hoặc điểm dội nước; giữ dải trời/nền thoáng cho tiêu đề.",
+      "palette": [
+        "#9b8d70",
+        "#82aabd",
+        "#598556",
+        "#996d50",
+        "#3d4f2e"
+      ],
+      "prompt_addon": "Giữ tính liên tục của mặt cắt 3D bán thực tế (ống xanh ngọc, đất/đá phân tầng, buồng khí nén viền nổi bật) và xen 1 cảnh nội thất cùng 1 cảnh đêm để tạo nhịp thở; chốt bằng cảnh ống leo dốc cấp nước và câu hỏi mồi bình luận về quê nhà."
+    },
+    {
       "id": "chuoileothang_matcat2d_125s",
       "name": "ChuoiLeoThang_MatCat2D_125s",
       "mode": "mat_cat",
