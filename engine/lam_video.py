@@ -1052,17 +1052,18 @@ def make(job, outdir):
     blocks = [b for b in blocks if not b['cta']] + [cta]           # ô kết luôn ở cuối
     used = []
     school = d.get('school') or job.get('school') or ''
-    want_muse_auto = bool(job.get('muse_auto'))
+    style = (d.get('style') or job.get('style') or '').strip()
+    muse_mode = job.get('muse_mode') or ('auto' if job.get('muse_auto') else 'off')
     muse_ok = MUSE.available()
-    muse_auto_n, muse_exp_n = 0, 0
+    muse_n = 0
     for b in blocks:
-        if b.get('muse') and muse_ok and muse_exp_n < 12:
+        if b.get('muse') and muse_ok and muse_n < 15:
             try:
-                key = MUSE.generate_to_kho(b['muse'], name=b['big'] or b['muse'][:40], context=b['say'][:160])
+                key = MUSE.generate_to_kho(b['muse'], name=b['big'] or b['muse'][:40], context=b['say'][:160], style=style)
                 log('Muse (@muse):', b['big'], '->', key)
                 b['image'] = key
                 KB._INDEX = None
-                muse_exp_n += 1
+                muse_n += 1
             except Exception as e:
                 log('Muse lỗi (@muse), dùng hình kho:', e)
                 b['image'] = KB.pick_image(b, used, school)
@@ -1072,16 +1073,19 @@ def make(job, outdir):
             b['image'] = '@' + b['kind']
         else:
             img, sc = KB.pick_image_scored(b, used, school)
-            if want_muse_auto and muse_ok and muse_auto_n < 6 and not b.get('img') and not img.startswith('truong/') and sc < 1.5:
+            need_muse = muse_ok and muse_n < 15 and not b.get('img') and not img.startswith('truong/') and (
+                muse_mode == 'all' or (muse_mode == 'auto' and sc < 1.5)
+            )
+            if need_muse:
                 try:
                     desc = f"{b['big']} {b['small']}".strip() or b['say'][:60]
-                    key = MUSE.generate_to_kho(desc, name=b['big'] or desc[:40], context=b['say'][:160])
-                    log(f'Muse (auto, score={sc:.2f}):', b['big'], '->', key)
+                    key = MUSE.generate_to_kho(desc, name=b['big'] or desc[:40], context=b['say'][:160], style=style)
+                    log(f'Muse ({muse_mode}, score={sc:.2f}):', b['big'], '->', key)
                     img = key
                     KB._INDEX = None
-                    muse_auto_n += 1
+                    muse_n += 1
                 except Exception as e:
-                    log('Muse lỗi (auto), giữ hình kho:', e)
+                    log(f'Muse lỗi ({muse_mode}), giữ hình kho:', e)
             b['image'] = img
         used.append(b['image'])
     if school:                                                     # ảnh thật chưa dùng: đặt vào các ô chưa có ảnh trường
