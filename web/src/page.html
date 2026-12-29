@@ -248,7 +248,8 @@
       </details>
       <label>Tô màu hình</label>
       <div class="tabs3"><button class="chip on" id="mauIt" type="button" onclick="mauSet('it')">2 ô điểm nhấn</button><button class="chip" id="mauHet" type="button" onclick="mauSet('het')">Tất cả các ô</button></div>
-      <label style="display:flex;gap:10px;align-items:flex-start;color:#333;font-size:15px;margin-top:12px"><input type="checkbox" id="museAuto" onchange="localStorage.setItem('hdvt_muse_auto', this.checked ? '1' : '0')" style="width:auto"> Tự vẽ bằng Muse cho ô chưa có hình hợp (tối đa 6 ảnh tự động/video; hoặc ghi <code>@muse: mô tả</code> cuối dòng tiêu đề ô)</label>
+      <label>Vẽ hình bằng Muse <span class="muted">(luôn hỗ trợ <code>@muse: mô tả</code> và dòng <code>PHONG CÁCH:</code> đầu kịch bản)</span></label>
+      <div class="tabs3"><button class="chip on" id="museOff" type="button" onclick="museSet('off')">Tắt</button><button class="chip" id="museAuto" type="button" onclick="museSet('auto')">Tự vẽ ô thiếu</button><button class="chip" id="museAll" type="button" onclick="museSet('all')">Vẽ mới hết</button></div>
       <label>Liên hệ hiện ở ô cuối video (để trống nếu giữ nguyên dòng nhỏ của kịch bản) và trong bài đăng</label>
       <input type="text" id="phone" placeholder="VD: Hotline/Zalo: 09xx xxx xxx" onchange="localStorage.setItem('hdvt_contact', this.value)">
       <label style="display:flex;gap:10px;align-items:flex-start;color:#333;font-size:15px;margin-top:12px"><input type="checkbox" id="cta" checked onchange="localStorage.setItem('hdvt_cta', this.checked ? '1' : '0')" style="width:auto"> Cuối video: hiện lần lượt 4 biểu tượng tim · lưu · chia sẻ · theo dõi kèm tiếng "tách", và đọc câu "Thả tim, lưu video và theo dõi kênh…" nếu kịch bản chưa có</label>
@@ -902,7 +903,7 @@ async function make() {
   $('go').disabled = true;
   missRecord(script);
   try {
-    const j = await api('/api/tao', { method: 'POST', body: JSON.stringify({ script, voice: $('voice').value, phone: $('phone').value.trim(), cta: $('cta').checked, nhac: $('nhac').value, nhac_vol: +$('nhacVol').value, mau: MAU, muse_auto: $('museAuto').checked }) });
+    const j = await api('/api/tao', { method: 'POST', body: JSON.stringify({ script, voice: $('voice').value, phone: $('phone').value.trim(), cta: $('cta').checked, nhac: $('nhac').value, nhac_vol: +$('nhacVol').value, mau: MAU, muse_mode: MUSE_MODE }) });
     localStorage.setItem('hdvt_job', j.id);
     watch(j.id);
   } catch (e) { $('job').innerHTML = `<div class="warn">${e.message}</div>`; $('go').disabled = false; }
@@ -1044,6 +1045,8 @@ async function quickAdd(w) {
 
 // ---------------- nhạc nền ----------------
 let NHAC = [], MAU = localStorage.getItem('hdvt_mau') || 'it';
+let MUSE_MODE = localStorage.getItem('hdvt_muse_mode') || (localStorage.getItem('hdvt_muse_auto') === '1' ? 'auto' : 'off');
+function museSet(m) { MUSE_MODE = ['off', 'auto', 'all'].includes(m) ? m : 'off'; localStorage.setItem('hdvt_muse_mode', MUSE_MODE); $('museOff').classList.toggle('on', MUSE_MODE === 'off'); $('museAuto').classList.toggle('on', MUSE_MODE === 'auto'); $('museAll').classList.toggle('on', MUSE_MODE === 'all'); }
 function mauSet(v) { MAU = v; localStorage.setItem('hdvt_mau', v); $('mauIt').classList.toggle('on', v === 'it'); $('mauHet').classList.toggle('on', v === 'het'); }
 async function loadNhac() {
   try { NHAC = (await api('/api/nhac')).list || []; } catch (e) { NHAC = []; }
@@ -1364,7 +1367,7 @@ async function start() {
   $('hotText').value = localStorage.getItem('hdvt_hot') || '';
   $('phone').value = localStorage.getItem('hdvt_contact') || '';
   $('cta').checked = localStorage.getItem('hdvt_cta') !== '0';
-  $('museAuto').checked = localStorage.getItem('hdvt_muse_auto') === '1';
+  museSet(MUSE_MODE);
   preview();
   const j = localStorage.getItem('hdvt_job'); if (j) watch(j);
 }
