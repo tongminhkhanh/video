@@ -296,10 +296,10 @@ def _parse_morph(val):
         else:
             cn = _norm_key(rest)
             color = ARROW_COLORS.get(cn, color)
-    x, y = 0.50, 0.44
+    x, y = 0.80, 0.34
     if '@' in s:
         s, xy_raw = s.split('@', 1)
-        x, y = _parse_xy(xy_raw, 0.50, 0.44)
+        x, y = _parse_xy(xy_raw, 0.80, 0.34)
     parts = re.split(r'->|→', s, maxsplit=1)
     if len(parts) < 2:
         return None
@@ -400,6 +400,40 @@ def guess_module_from_text(text):
     return 'nha_phao'
 
 
+_IMG_PERSON_RE = re.compile(
+    r'\b(farmer|villager|villagers|person|people|man|woman|child|children|student|students|worker|engineer|doctor|boy|girl|family|homeowner)\b',
+    re.I,
+)
+_STYLE_BOILERPLATE_PATTERNS = (
+    r'2d vietnamese(?:\s+educational)?\s+comic(?:\s+book)?\s+illustration',
+    r'bold(?:\s+thick)?\s+dark\s+ink\s+outlines(?:\s*\(#1b1714\))?',
+    r'clean(?:\s+simple)?\s+flat\s+cel-shaded(?:\s+colors)?',
+    r'not\s+realistic',
+    r'not\s+painterly',
+    r'not\s+cluttered',
+    r'plain\s+open(?:\s+sky|\s+empty)?(?:\s+backdrop|\s+sky)?\s+in\s+top\s+24%',
+    r'no\s+speech\s+bubbles',
+    r'no\s+text',
+    r'no\s+letters',
+    r'no\s+numbers',
+    r'no\s+watermark',
+    r'no\s+borders',
+)
+
+
+def _dedupe_muse_img_prompt(img_prompt):
+    """Loại bỏ cụm style lặp lại trong ẢNH: để không làm loãng MUSE_COMIC_STYLE chuẩn."""
+    s = str(img_prompt or '').strip()
+    if not s:
+        return ''
+    cleaned = s
+    for pat in _STYLE_BOILERPLATE_PATTERNS:
+        cleaned = re.sub(pat, '', cleaned, flags=re.I)
+    cleaned = re.sub(r'\s*,\s*(?:,\s*)+', ', ', cleaned)
+    cleaned = re.sub(r'^[,\s;.-]+|[,\s;.-]+$', '', cleaned).strip()
+    return cleaned if len(cleaned) >= 12 else s
+
+
 def parse_script(text, use_muse=True):
     text = (text or '').replace('\r\n', '\n').replace('\r', '\n')
     text = re.sub(r'[\u2060\ufffc\u200b\ufeff]', '', text)
@@ -424,6 +458,18 @@ def parse_script(text, use_muse=True):
                 mod = guess_module_from_text(cur['heading'] + ' ' + say)
         elif mod == 'muse' and not (cur['img'] and use_muse):
             mod = guess_module_from_text(cur['heading'] + ' ' + say)
+        # Tự chống trùng nhân vật & chồng huy hiệu trên cảnh Muse
+        char_obj = cur['character']
+        stickers = cur['stickers'][:2]
+        if mod == 'muse':
+            if char_obj and _IMG_PERSON_RE.search(cur['img'] or ''):
+                char_obj = None
+            if cur['morph'] and stickers:
+                mx, my = float(cur['morph']['x']), float(cur['morph']['y'])
+                stickers = [
+                    st for st in stickers
+                    if ((float(st['x']) - mx) ** 2 + (float(st['y']) - my) ** 2) ** 0.5 >= 0.28
+                ]
         res['scenes'].append({
             'heading': cur['heading'][:34],
             'module': mod,
@@ -434,13 +480,13 @@ def parse_script(text, use_muse=True):
             'title_color': cur['title_color'],
             'subject': cur['subject'],
             'sub_motion': cur['sub_motion'],
-            'character': cur['character'],
+            'character': char_obj,
             'puppet': cur['puppet'],
             'puppet_action': cur['puppet_action'],
             'puppet_pos': cur['puppet_pos'],
             'physics': cur['physics'],
             'morph': cur['morph'],
-            'stickers': cur['stickers'][:2],
+            'stickers': stickers,
             'counter': cur['counter'],
             'trans': cur['trans'],
             'water_from': cur['water_from'],
@@ -600,7 +646,10 @@ def parse_script(text, use_muse=True):
                 continue
             if kn in ('hieu_ung', 'fx', 'effect', 'effects'):
                 effs = [_norm_key(x) for x in re.split(r'[,;|]+', val) if x.strip()]
-                ensure()['effects'] = [e for e in effs if e in VALID_EFFECTS]
+                c = ensure()
+                if 'rung_lac' in effs and c['cam'] == 'zoom_in':
+                    c['cam'] = 'rung'
+                c['effects'] = [e for e in effs if e in VALID_EFFECTS]
                 continue
             if kn in ('chu_thich', 'callout', 'ghim', 'tag'):
                 co = _parse_callout(val)
@@ -713,9 +762,10 @@ def generate_muse_images(scenes, style, aspect, stage_dir, use_muse):
         if sc['module'] == 'muse' and sc['img']:
             co_cue = CO_PROMPTS.get(sc.get('co', 'toan_canh'), CO_PROMPTS['toan_canh'])
             no_people = ', clean empty stage foreground with NO people and NO characters' if (sc.get('character') or sc.get('puppet')) else ''
+            scene_desc = _dedupe_muse_img_prompt(sc['img'])
             try:
-                log(f'Gọi Muse Comic cảnh {i + 1} [{sc.get("co", "toan_canh")}]: {sc["img"][:70]}...')
-                im = MU.call_muse_scene(f'{co_cue} {sc["img"]}{no_people}', style=full_style, aspect=aspect, timeout=120)
+                log(f'Gọi Muse Comic cảnh {i + 1} [{sc.get("co", "toan_canh")}]: {scene_desc[:70]}...')
+                im = MU.call_muse_scene(f'{co_cue} {scene_desc}{no_people}', style=full_style, aspect=aspect, timeout=120)
                 fn = f'bg_{i}.jpg'
                 im.convert('RGB').save(os.path.join(stage_dir, fn), quality=90)
                 images_map[str(i)] = '/' + fn

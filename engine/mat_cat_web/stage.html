@@ -528,7 +528,7 @@
     if (expr === 'lo_lang') {
       g.beginPath(); g.moveTo(-13, -27); g.lineTo(-4, -30); g.moveTo(13, -27); g.lineTo(4, -30); g.stroke();
     } else if (expr === 'tu_tin') {
-      g.beginPath(); g.moveTo(-13, -29); g.lineTo(-4, -26); g.moveTo(13, -29); g.lineTo(4, -26); g.stroke();
+      g.beginPath(); g.moveTo(-13, -30); g.lineTo(-4, -27.5); g.moveTo(13, -30); g.lineTo(4, -27.5); g.stroke();
     } else if (expr === 'ngac_nhien') {
       g.beginPath(); g.arc(-8, -28, 5, Math.PI, 0); g.arc(8, -28, 5, Math.PI, 0); g.stroke();
     }
@@ -556,8 +556,8 @@
       g.beginPath(); g.moveTo(-40, -35); g.lineTo(0, -65); g.lineTo(40, -35); g.closePath(); g.fill(); g.stroke();
     } else if (role.hat === 'helmet') {
       g.fillStyle = '#ffd43b'; inkStyle(3.8);
-      g.beginPath(); g.arc(0, -32, 24, Math.PI, 0); g.lineTo(29, -31); g.lineTo(-29, -31); g.closePath(); g.fill(); g.stroke();
-      g.fillStyle = '#fcc419'; rr(-6, -57, 12, 22, 4); g.fill(); g.stroke();
+      g.beginPath(); g.arc(0, -34, 24, Math.PI, 0); g.lineTo(29, -33); g.lineTo(-29, -33); g.closePath(); g.fill(); g.stroke();
+      g.fillStyle = '#fcc419'; rr(-6, -58, 12, 22, 4); g.fill(); g.stroke();
     } else {
       g.fillStyle = '#2b211b'; inkStyle(3.2);
       g.beginPath(); g.arc(0, -24, 24.5, Math.PI * 1.10, Math.PI * 1.90); g.quadraticCurveTo(10, -36, 0, -32); g.quadraticCurveTo(-12, -36, -23.3, -31.5); g.closePath(); g.fill(); g.stroke();
@@ -725,15 +725,15 @@
     const u = easeInOut(clamp((prog - 0.10) / 0.72));
     const pathStr = MORPH_CACHE[key](u);
     const portrait = h > w;
-    const sz = portrait ? 240 : 200;
-    const cx = clamp(Number(morph.x ?? 0.5), 0.16, 0.84) * w;
-    const cy = clamp(Number(morph.y ?? 0.44), 0.24, 0.64) * h;
+    const sz = portrait ? 144 : 124;
+    const cx = clamp(Number(morph.x ?? 0.80), 0.14, 0.86) * w;
+    const cy = clamp(Number(morph.y ?? 0.34), 0.22, 0.64) * h;
 
     g.save();
     g.translate(cx, cy);
-    // Soft comic badge backing
-    g.fillStyle = 'rgba(255,255,255,0.88)'; inkStyle(4.5);
-    g.beginPath(); g.arc(0, 0, sz * 0.62, 0, Math.PI * 2); g.fill(); g.stroke();
+    // Compact corner picture-in-picture badge
+    g.fillStyle = 'rgba(255,255,255,0.82)'; inkStyle(3.5);
+    g.beginPath(); g.arc(0, 0, sz * 0.56, 0, Math.PI * 2); g.fill(); g.stroke();
     // Morph SVG path (0..100 -> -sz/2..sz/2)
     g.translate(-sz / 2, -sz / 2);
     g.scale(sz / 100, sz / 100);
@@ -775,7 +775,7 @@
     const txt = (counter.prefix ? counter.prefix + ' ' : '') + cur.toLocaleString('vi-VN') + (counter.unit ? ' ' + counter.unit : '');
     const enter = easeOutBack(prog / 0.24);
     const cx = clamp(Number(counter.x ?? 0.50), 0.18, 0.82) * w;
-    const cy = clamp(Number(counter.y ?? (portrait ? 0.29 : 0.26)), 0.18, 0.62) * h;
+    const cy = clamp(Number(counter.y ?? (portrait ? 0.23 : 0.22)), 0.18, 0.62) * h;
     const fs = portrait ? 42 : 34;
 
     g.save();
@@ -1044,6 +1044,9 @@
   function drawEffects(w, h, groundY, effects, t, arrows) {
     if (!effects || !effects.length) return;
     g.save();
+    g.beginPath();
+    g.rect(0, 0, w, groundY);
+    g.clip();
     if (effects.includes('nang')) {
       const sx = w * 0.84, sy = groundY * 0.24;
       g.fillStyle = '#ffd43b'; inkStyle(4);
@@ -1089,8 +1092,12 @@
         const bx = w * (0.08 + seeded(i + 21) * 0.84) + Math.sin(t * 2.5 + i) * 14;
         const by = groundY - ((t * 95 + seeded(i + 33) * groundY * 0.65) % (groundY * 0.65));
         const br = 8 + (i % 4) * 5;
-        g.fillStyle = 'rgba(224,242,254,0.48)'; inkStyle(2.4);
+        g.fillStyle = 'rgba(224,242,254,0.34)';
+        g.strokeStyle = 'rgba(255,255,255,0.72)';
+        g.lineWidth = 2.2;
         g.beginPath(); g.arc(bx, by, br, 0, Math.PI * 2); g.fill(); g.stroke();
+        g.fillStyle = 'rgba(255,255,255,0.82)';
+        g.beginPath(); g.arc(bx - br * 0.3, by - br * 0.3, Math.max(1.8, br * 0.22), 0, Math.PI * 2); g.fill();
       }
     }
     if (effects.includes('lua')) {

@@ -429,16 +429,21 @@ Thời lượng mục tiêu: ${dur} giây (${sc} cảnh ngắn).
 ${$('idea').value.trim() ? 'CHỦ ĐỀ CỤ THỂ: ' + $('idea').value.trim() : 'CHỦ ĐỀ: tự chọn 1 bí mật cơ chế cực cuốn hút.'}${avoidLine()}
 
 QUY TẮC HÌNH ẢNH COMIC 2D & 6 NHỊP BẮT BUỘC:
-1) Mọi dòng ẢNH: phải viết tiếng Anh, phong cách 2D Vietnamese comic book illustration, bold thick dark ink outlines (#1b1714), clean flat cel-shaded colors, NOT realistic, NOT cluttered, ONE large hero subject filling 65-80% of middle frame, plain open sky/backdrop in top 24%, NO text, NO numbers, NO watermark.
+1) Mọi dòng ẢNH: viết tiếng Anh ngắn gọn mô tả đúng bố cục/chủ thể (KHÔNG lặp lại chuỗi style comic/outline/no watermark vì hệ thống tự gắn sẵn), giữ 1 chủ thể lớn chiếm 65–80% giữa khung và vùng trời/nền trống thoáng ở 24% phía trên cho tiêu đề.
 2) Luân phiên CỠ: giữa các cảnh: toan_canh -> can_canh -> cat_ngang.
-3) Có thể dùng 5 tính năng hoạt hình mới đúng chỗ:
-- NHÂN VẬT: nong_dan|hoc_sinh|ky_su|bac_si|dan_thuong | hanh_dong: chi_tay|di_bo|chay|lam_viec|vac_do|vay_chao|nhay_len|ngoi_hoc|leo_doc|boi_loi|suy_nghi|om_dau | bieu_cam: cuoi|ngac_nhien|lo_lang|tu_tin|giai_thich | vi_tri: trai|giua|phai
-- NHÂN VẬT MUSE: <mô tả tiếng Anh full-body nền trắng> | DONG: vay_tay|di_bo|nhay_mua|chay|giai_thich | vi_tri: trai|giua|phai
-- VẬT LÝ: hat_roi|tuong_do|bap_benh|con_lac|bong_nay
-- BIẾN HÌNH: giot_nuoc|may|tia_set|ngoi_nha|trai_tim|rang|cay|banh_rang|mat_troi|ca|ngon_lua|bong_den -> <hình đích> [@ x,y]
-- STICKER: bong_den|trai_tim|canh_bao|ngoi_sao|tich_xanh|dong_ho @ x,y
-- SỐ ĐẾM: 0 -> 600 <đơn vị> và CHUYỂN: cat|mo_dan|truot_ngang|zoom_xuyen
-- CHỦ THỂ: <1 vật nền trắng> | DONG: noi_nuoc|chay_ngang|bom_nhip|bay_luon|roi_xuong|xoay_tron|lac_lu|rung_lac|bat_nay|truot_doc|phong_to|cat_mo|nen_gian|quy_dao|song_luon|do_nghieng|keo_day|moc_len|tach_doi
+3) Chống rối hình trên cảnh MÔ HÌNH: muse:
+- KHÔNG gắn NHÂN VẬT: vector lên cảnh MÔ HÌNH: muse (muốn người cử động thì dùng NHÂN VẬT MUSE:, muốn người tĩnh thì mô tả tự nhiên trong ẢNH:; NHÂN VẬT: chỉ dùng cho cảnh mô-đun vector).
+- KHÔNG dùng NƯỚC: phẳng cho cảnh Muse có ống/bình khép kín (chỉ dùng cho cảnh lũ/thung lũng hở toàn khung).
+- Mỗi cảnh chỉ chọn TỐI ĐA 1 điểm nhấn phụ sạch mắt (BIẾN HÌNH góc phụ @ 0.80,0.34, hoặc 1 STICKER góc trống, hoặc SỐ ĐẾM, hoặc 1 CHỦ THỂ); KHÔNG vẽ MŨI TÊN: đè lên tranh cắt ngang Muse đã có mũi tên sẵn.
+- Muốn rung máy hãy dùng CAM: rung (KHÔNG viết HIỆU ỨNG: rung_lac).
+- Danh sách tùy chọn:
+  · NHÂN VẬT (mô-đun vector): nong_dan|hoc_sinh|ky_su|bac_si|dan_thuong | hanh_dong: chi_tay|di_bo|chay|lam_viec|vac_do|vay_chao|nhay_len|ngoi_hoc|leo_doc|boi_loi|suy_nghi|om_dau | bieu_cam: cuoi|ngac_nhien|lo_lang|tu_tin|giai_thich | vi_tri: trai|giua|phai
+  · NHÂN VẬT MUSE: <mô tả tiếng Anh full-body nền trắng> | DONG: vay_tay|di_bo|nhay_mua|chay|giai_thich | vi_tri: trai|giua|phai
+  · VẬT LÝ: hat_roi|tuong_do|bap_benh|con_lac|bong_nay
+  · BIẾN HÌNH: giot_nuoc|may|tia_set|ngoi_nha|trai_tim|rang|cay|banh_rang|mat_troi|ca|ngon_lua|bong_den -> <hình đích> [@ 0.80,0.34]
+  · STICKER: bong_den|trai_tim|canh_bao|ngoi_sao|tich_xanh|dong_ho @ x,y
+  · SỐ ĐẾM: 0 -> 600 <đơn vị> và CHUYỂN: cat|mo_dan|truot_ngang|zoom_xuyen
+  · CHỦ THỂ: <1 vật nền trắng> | DONG: noi_nuoc|chay_ngang|bom_nhip|bay_luon|roi_xuong|xoay_tron|lac_lu|rung_lac|bat_nay|truot_doc|phong_to|cat_mo|nen_gian|quy_dao|song_luon|do_nghieng|keo_day|moc_len|tach_doi
 4) Cấu trúc 6 nhịp: Hook nghịch lý 3s (<= 14 chữ) -> Bối cảnh -> Cách cũ/Biến cố -> Tư duy đảo ngược -> Giải thích cơ chế 2 bước -> Số liệu quy mô + câu hỏi mở kéo bình luận.
 
 ĐỊNH DẠNG BẮT BUỘC (không markdown, không **, số trong câu KỂ viết bằng chữ):
@@ -484,8 +489,8 @@ function copyPolish(btn) {
   const prompt = `Hãy nâng cấp kịch bản Mặt cắt Comic 2D ở trên (giữ đúng định dạng ĐÁY / TIÊU ĐỀ / CỠ / MÀU TĐ / CHUYỂN / MÔ HÌNH / ẢNH / NHÂN VẬT / NHÂN VẬT MUSE / VẬT LÝ / BIẾN HÌNH / STICKER / SỐ ĐẾM / CHỦ THỂ / NƯỚC / HIỆU ỨNG / CHÚ THÍCH / MŨI TÊN / KỂ):
 1) Hook cảnh 1 gọn dưới 14 chữ, tạo nghịch lý ngay.
 2) Cắt gọn mỗi dòng KỂ còn 15–25 chữ tự nhiên, con số viết bằng chữ.
-3) Luân phiên CỠ: toan_canh/can_canh/cat_ngang và giữ mọi dòng ẢNH: ít rối, 1 chủ thể lớn chiếm 65–80% khung.
-4) Thêm CHÚ THÍCH: vàng kèm | tu: <từ khóa> khớp đúng lời KỂ, phối hợp 1–2 STICKER:/BIẾN HÌNH:/SỐ ĐẾM:/VẬT LÝ:/NHÂN VẬT: hợp lý và đảm bảo cảnh cuối có câu hỏi mở.${presetBlock(curStylePreset())}`;
+3) Luân phiên CỠ: toan_canh/can_canh/cat_ngang; rút gọn ẢNH: (không lặp style boilerplate vì hệ thống tự gắn sẵn), giữ vùng trời trống 24% phía trên cho tiêu đề.
+4) Gỡ NHÂN VẬT: vector trên cảnh MÔ HÌNH: muse (dùng NHÂN VẬT MUSE: hoặc để Muse tự vẽ người); gỡ NƯỚC: phẳng trên cảnh ống/bình khép kín; dùng CAM: rung thay vì HIỆU ỨNG: rung_lac; mỗi cảnh tối đa 1 điểm nhấn phụ sạch mắt (BIẾN HÌNH góc @ 0.80,0.34, hoặc 1 STICKER, hoặc SỐ ĐẾM, hoặc 1 CHỦ THỂ) và đảm bảo cảnh cuối có câu hỏi mở.${presetBlock(curStylePreset())}`;
   copyTxt(prompt, btn, 'Đã chép lệnh siết nhịp!');
 }
 
