@@ -3624,5 +3624,12 @@
    "điện thoại cũ"
   ],
   "may_ve": 1
+ },
+ "ve_chia_khoa": {
+  "ten": "chìa khóa",
+  "tu_khoa": [
+   "chìa khóa"
+  ],
+  "may_ve": 1
  }
 }
