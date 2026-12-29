@@ -41,6 +41,7 @@ META = {
     'khung': 'khung',
     'giong': 'voice',
     'nhac': 'nhac',
+    'phu de': 'sub_style',
 }
 
 
@@ -62,7 +63,7 @@ def parse_script(text):
     text = (text or '').replace('\r\n', '\n').replace('\r', '\n')
     text = re.sub(r'[\u2060\ufffc\u200b\ufeff]', '', text)
     text = re.sub(r'(?m)^[ \t]*```.*$', '', text).replace('**', '')
-    out = {'title': '', 'style': '', 'khung': '', 'voice': '', 'nhac': '', 'scenes': []}
+    out = {'title': '', 'style': '', 'khung': '', 'voice': '', 'nhac': '', 'sub_style': '', 'scenes': []}
     cur = None
     plain_buf = []
 
@@ -73,7 +74,7 @@ def parse_script(text):
         txt = ' '.join(plain_buf).strip()
         plain_buf = []
         if txt:
-            out['scenes'].append({'scene': txt, 'say': txt})
+            out['scenes'].append({'scene': txt, 'say': txt, 'stat': ''})
 
     def flush_cur():
         nonlocal cur
@@ -81,8 +82,9 @@ def parse_script(text):
             return
         sc = (cur.get('scene') or '').strip()
         sy = ' '.join(cur.get('says') or []).strip()
+        st = (cur.get('stat') or '').strip()
         if sc or sy:
-            out['scenes'].append({'scene': sc or sy, 'say': sy or sc})
+            out['scenes'].append({'scene': sc or sy, 'say': sy or sc, 'stat': st})
         cur = None
 
     for raw in text.split('\n'):
@@ -100,12 +102,19 @@ def parse_script(text):
             if key in ('canh', 'hinh', 'anh', 'mo ta', 'scene'):
                 flush_plain()
                 flush_cur()
-                cur = {'scene': val, 'says': []}
+                cur = {'scene': val, 'says': [], 'stat': ''}
+                continue
+            if key in ('so', 'nhan', 'stat', 'con so'):
+                flush_plain()
+                if cur is None:
+                    cur = {'scene': '', 'says': [], 'stat': val}
+                else:
+                    cur['stat'] = val
                 continue
             if key in ('ke', 'loi', 'doc', 'thuyet minh', 'voice', 'narration'):
                 flush_plain()
                 if cur is None:
-                    cur = {'scene': '', 'says': []}
+                    cur = {'scene': '', 'says': [], 'stat': ''}
                 if val:
                     cur['says'].append(val)
                 continue
@@ -259,6 +268,79 @@ def render_sub_overlay(words, active_idx, w, h):
     x_pos = (w - box_w) // 2
     y_pos = int(h * (0.76 if portrait else 0.81)) - box_h // 2
     y_pos = max(20, min(h - box_h - 24, y_pos))
+    return bgr, alpha, x_pos, y_pos
+
+
+def render_sub_viral(words, accent, w, h):
+    """Phụ đề kiểu caloc.mp4: 1–3 chữ to đậm, viền đen dày, trắng nhấn vàng, không hộp nền."""
+    portrait = h > w
+    text = ' '.join(words).strip()
+    if not text:
+        return None
+    fs = 82 if portrait else 74
+    stroke_w = 12
+    max_w = int(w * 0.88)
+    tmp = ImageDraw.Draw(Image.new('RGBA', (10, 10)))
+    while fs > 54:
+        f = font_load(fs, 'ExtraBold')
+        if tmp.textbbox((0, 0), text, font=f, stroke_width=stroke_w)[2] <= max_w:
+            break
+        fs -= 4
+    f = font_load(fs, 'ExtraBold')
+    pad = stroke_w + 18
+    bb = tmp.textbbox((0, 0), text, font=f, stroke_width=stroke_w)
+    tw, th = bb[2] - bb[0], bb[3] - bb[1]
+    bw, bh = min(w - 16, tw + pad * 2), min(h // 3, th + pad * 2)
+    ov = Image.new('RGBA', (bw, bh), (0, 0, 0, 0))
+    d = ImageDraw.Draw(ov)
+    tx = (bw - tw) // 2 - bb[0]
+    ty = (bh - th) // 2 - bb[1]
+    fill = (255, 225, 53, 255) if accent else (255, 255, 255, 255)
+    d.text((tx + 4, ty + 7), text, font=f, fill=(0, 0, 0, 175), stroke_width=stroke_w, stroke_fill=(0, 0, 0, 175))
+    d.text((tx, ty), text, font=f, fill=fill, stroke_width=stroke_w, stroke_fill=(12, 12, 14, 255))
+    arr = np.asarray(ov)
+    bgr = arr[:, :, [2, 1, 0]].astype(np.float32)
+    alpha = (arr[:, :, 3:4].astype(np.float32)) / 255.0
+    x_pos = (w - bw) // 2
+    y_pos = int(h * (0.70 if portrait else 0.78)) - bh // 2
+    y_pos = max(20, min(h - bh - 24, y_pos))
+    return bgr, alpha, x_pos, y_pos
+
+
+def render_stat_overlay(stat_text, w, h):
+    """Số liệu nổi bật kiểu caloc.mp4 (VD: '82 cm', '100')."""
+    stat_text = (stat_text or '').strip()
+    if not stat_text:
+        return None
+    portrait = h > w
+    pure_num = bool(re.fullmatch(r'[\d.,+%]+', stat_text))
+    fs = (144 if len(stat_text) <= 4 else 108) if portrait else (132 if len(stat_text) <= 4 else 98)
+    stroke_w = 14
+    max_w = int(w * 0.84)
+    tmp = ImageDraw.Draw(Image.new('RGBA', (10, 10)))
+    while fs > 60:
+        f = font_load(fs, 'ExtraBold')
+        if tmp.textbbox((0, 0), stat_text, font=f, stroke_width=stroke_w)[2] <= max_w:
+            break
+        fs -= 6
+    f = font_load(fs, 'ExtraBold')
+    pad = stroke_w + 20
+    bb = tmp.textbbox((0, 0), stat_text, font=f, stroke_width=stroke_w)
+    tw, th = bb[2] - bb[0], bb[3] - bb[1]
+    bw, bh = min(w - 16, tw + pad * 2), min(h // 2, th + pad * 2)
+    ov = Image.new('RGBA', (bw, bh), (0, 0, 0, 0))
+    d = ImageDraw.Draw(ov)
+    tx = (bw - tw) // 2 - bb[0]
+    ty = (bh - th) // 2 - bb[1]
+    fill = (255, 255, 255, 255) if pure_num else (255, 225, 53, 255)
+    d.text((tx + 5, ty + 8), stat_text, font=f, fill=(0, 0, 0, 180), stroke_width=stroke_w, stroke_fill=(0, 0, 0, 180))
+    d.text((tx, ty), stat_text, font=f, fill=fill, stroke_width=stroke_w, stroke_fill=(12, 12, 14, 255))
+    arr = np.asarray(ov)
+    bgr = arr[:, :, [2, 1, 0]].astype(np.float32)
+    alpha = (arr[:, :, 3:4].astype(np.float32)) / 255.0
+    x_pos = (w - bw) // 2
+    y_pos = int(h * (0.20 if portrait else 0.18)) - bh // 2
+    y_pos = max(20, min(h - bh - 24, y_pos))
     return bgr, alpha, x_pos, y_pos
 
 
@@ -421,9 +503,9 @@ def make_cover(pil_img, title, out_path, w, h):
     im.convert('RGB').save(out_path, quality=92)
 
 
-def render_variant(raw_imgs, scenes, timeline, total_sec, wav_path, title, want_subs, out_mp4, out_cover, w, h):
+def render_variant(raw_imgs, scenes, timeline, total_sec, wav_path, title, want_subs, out_mp4, out_cover, w, h, sub_style='viral'):
     """Dựng 1 bản video (dọc hoặc ngang) từ danh sách ảnh cảnh + timeline + audio."""
-    log(f'Dựng bản {w}x{h} ({total_sec:.1f}s, {len(scenes)} cảnh)...')
+    log(f'Dựng bản {w}x{h} ({total_sec:.1f}s, {len(scenes)} cảnh, phụ đề={sub_style})...')
     hi_w, hi_h = int(round(w * 1.14)), int(round(h * 1.14))
     bgr_imgs = []
     for im in raw_imgs:
@@ -432,9 +514,10 @@ def render_variant(raw_imgs, scenes, timeline, total_sec, wav_path, title, want_
 
     make_cover(raw_imgs[0], title, out_cover, w, h)
 
-    max_w_chunk = 7 if h > w else 10
+    max_w_chunk = 3 if sub_style == 'viral' else (7 if h > w else 10)
     scene_chunks = [wrap_words(sc['say'], max_w_chunk) for sc in scenes]
     sub_cache = {}
+    stat_ovs = {i: render_stat_overlay(sc.get('stat', ''), w, h) for i, sc in enumerate(scenes) if sc.get('stat')}
     title_ov = render_title_overlay(title, w, h)
 
     n = len(timeline)
@@ -480,6 +563,12 @@ def render_variant(raw_imgs, scenes, timeline, total_sec, wav_path, title, want_
                 op = min(1.0, t / 0.35) if t < 0.35 else (max(0.0, (2.8 - t) / 0.5) if t > 2.3 else 1.0)
                 blend_overlay(frame, title_ov, op)
 
+            if idx in stat_ovs and stat_ovs[idx] is not None:
+                st_in = t - v_start
+                st_rem = v_end - t
+                sop = min(1.0, st_in / 0.25) if st_in < 0.25 else (max(0.0, st_rem / 0.3) if st_rem < 0.3 else 1.0)
+                blend_overlay(frame, stat_ovs[idx], sop)
+
             if want_subs and say_st - 0.05 <= t <= say_en + 0.15:
                 chunks = scene_chunks[idx]
                 if chunks:
@@ -493,9 +582,16 @@ def render_variant(raw_imgs, scenes, timeline, total_sec, wav_path, title, want_
                             ci, ai = k, w_pos - acc
                             break
                         acc += len(ch)
-                    ckey = (idx, ci, ai)
-                    if ckey not in sub_cache:
-                        sub_cache[ckey] = render_sub_overlay(chunks[ci], ai, w, h)
+                    if sub_style == 'viral':
+                        ckey = (idx, ci)
+                        if ckey not in sub_cache:
+                            joined = ' '.join(chunks[ci])
+                            accent = bool(re.search(r'[?!\d]', joined) or (len(chunks) > 1 and ci == len(chunks) - 1))
+                            sub_cache[ckey] = render_sub_viral(chunks[ci], accent, w, h)
+                    else:
+                        ckey = (idx, ci, ai)
+                        if ckey not in sub_cache:
+                            sub_cache[ckey] = render_sub_overlay(chunks[ci], ai, w, h)
                     blend_overlay(frame, sub_cache[ckey], 1.0)
 
             proc.stdin.write(frame.tobytes())
@@ -522,8 +618,9 @@ def run(job, out_dir):
     nhac = job.get('nhac') if 'nhac' in job else (d.get('nhac') or 'nhe_nhang')
     nhac_vol = job.get('nhac_vol', 45)
     want_subs = job.get('subs', True)
+    sub_style = 'pill' if (job.get('sub_style') or d.get('sub_style') or 'viral').strip().lower() == 'pill' else 'viral'
 
-    log(f'Khám phá: "{title}" | {len(scenes)} cảnh | khung={khung} | giọng={voice}')
+    log(f'Khám phá: "{title}" | {len(scenes)} cảnh | khung={khung} | giọng={voice} | phụ đề={sub_style}')
 
     with tempfile.TemporaryDirectory() as work:
         say_txt = [LV.clean_say(sc['say']) for sc in scenes]
@@ -560,14 +657,14 @@ def run(job, out_dir):
             render_variant(
                 raw_imgs, scenes, timeline, total_sec, wav_path, title, want_subs,
                 os.path.join(out_dir, file_doc), os.path.join(out_dir, 'bia.jpg'),
-                1080, 1920,
+                1080, 1920, sub_style=sub_style,
             )
         if khung in ('ngang', 'ca_hai'):
             file_ngang = base + '_ngang_16x9.mp4'
             render_variant(
                 raw_imgs, scenes, timeline, total_sec, wav_path, title, want_subs,
                 os.path.join(out_dir, file_ngang), os.path.join(out_dir, 'bia_ngang.jpg'),
-                1920, 1080,
+                1920, 1080, sub_style=sub_style,
             )
 
         info = {
@@ -577,6 +674,7 @@ def run(job, out_dir):
             'file': file_doc,
             'file_ngang': file_ngang,
             'khung': khung,
+            'sub_style': sub_style,
             'seconds': round(total_sec, 1),
             'scenes': len(scenes),
             'muse_ok': muse_ok,
