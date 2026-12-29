@@ -248,6 +248,7 @@
       </details>
       <label>Tô màu hình</label>
       <div class="tabs3"><button class="chip on" id="mauIt" type="button" onclick="mauSet('it')">2 ô điểm nhấn</button><button class="chip" id="mauHet" type="button" onclick="mauSet('het')">Tất cả các ô</button></div>
+      <label style="display:flex;gap:10px;align-items:flex-start;color:#333;font-size:15px;margin-top:12px"><input type="checkbox" id="museAuto" onchange="localStorage.setItem('hdvt_muse_auto', this.checked ? '1' : '0')" style="width:auto"> Tự vẽ bằng Muse cho ô chưa có hình hợp (tối đa 6 ảnh tự động/video; hoặc ghi <code>@muse: mô tả</code> cuối dòng tiêu đề ô)</label>
       <label>Liên hệ hiện ở ô cuối video (để trống nếu giữ nguyên dòng nhỏ của kịch bản) và trong bài đăng</label>
       <input type="text" id="phone" placeholder="VD: Hotline/Zalo: 09xx xxx xxx" onchange="localStorage.setItem('hdvt_contact', this.value)">
       <label style="display:flex;gap:10px;align-items:flex-start;color:#333;font-size:15px;margin-top:12px"><input type="checkbox" id="cta" checked onchange="localStorage.setItem('hdvt_cta', this.checked ? '1' : '0')" style="width:auto"> Cuối video: hiện lần lượt 4 biểu tượng tim · lưu · chia sẻ · theo dõi kèm tiếng "tách", và đọc câu "Thả tim, lưu video và theo dõi kênh…" nếu kịch bản chưa có</label>
@@ -273,6 +274,7 @@
       <div class="row"><input type="text" id="missNew" placeholder="Tự thêm ý cần vẽ (VD: ký túc xá Đài Loan)" style="flex:1"><button class="btn ghost" onclick="missAddManual()">Thêm</button></div>
       <div class="mchips" id="missList" style="margin-top:8px"></div>
       <p class="row" style="margin-top:10px">
+        <button class="btn" id="khoMuseBtn" onclick="museDrawMissing()">Vẽ tự động bằng Muse</button>
         <button class="btn or" onclick="copyDraw(true)">Chép câu lệnh vẽ (lưới 4 hình / ảnh)</button>
         <button class="btn ghost" onclick="copyDraw(false)">Chép câu lệnh vẽ từng hình</button>
       </p>
@@ -900,7 +902,7 @@ async function make() {
   $('go').disabled = true;
   missRecord(script);
   try {
-    const j = await api('/api/tao', { method: 'POST', body: JSON.stringify({ script, voice: $('voice').value, phone: $('phone').value.trim(), cta: $('cta').checked, nhac: $('nhac').value, nhac_vol: +$('nhacVol').value, mau: MAU }) });
+    const j = await api('/api/tao', { method: 'POST', body: JSON.stringify({ script, voice: $('voice').value, phone: $('phone').value.trim(), cta: $('cta').checked, nhac: $('nhac').value, nhac_vol: +$('nhacVol').value, mau: MAU, muse_auto: $('museAuto').checked }) });
     localStorage.setItem('hdvt_job', j.id);
     watch(j.id);
   } catch (e) { $('job').innerHTML = `<div class="warn">${e.message}</div>`; $('go').disabled = false; }
@@ -1207,13 +1209,31 @@ async function khoUpload() {
   } catch (e) { $('khoMsg').innerHTML = `<div class="warn">${escH(e.message)}</div>`; }
   btn.disabled = false; btn.textContent = 'Tải lên kho';
 }
+async function museDrawMissing() {
+  const a = missGet().slice(0, 10);
+  if (!a.length) return alert('Chưa có hình nào thiếu.');
+  const btn = $('khoMuseBtn'); btn.disabled = true; btn.textContent = 'Đang gửi lệnh Muse...';
+  try {
+    const r = await api('/api/kho-muse', { method: 'POST', body: JSON.stringify({ items: a.map(m => ({ t: m.t, y: m.y || '' })) }) });
+    const done = new Set(a.map(m => m.t.toLowerCase()));
+    missSet(missGet().filter(m => !done.has(m.t.toLowerCase())));
+    $('khoMsg').innerHTML = `<div class="ok">Đã gửi Muse vẽ <b>${r.n}</b> hình. Kho sẽ tự cập nhật sau vài phút.</div>`;
+    missRender(); khoPending();
+  } catch (e) { $('khoMsg').innerHTML = `<div class="warn">${escH(e.message)}</div>`; }
+  btn.disabled = false; btn.textContent = 'Vẽ tự động bằng Muse';
+}
 let KPOLL = null;
 async function khoPending() {
   clearTimeout(KPOLL);
   try {
     const d = await api('/api/kho-cho');
-    if (d.n) { $('khoPending').innerHTML = `<span class="spin"></span>Đang tách nền ${d.n} ảnh...`; KPOLL = setTimeout(khoPending, 20000); }
-    else if ($('khoPending').textContent) { $('khoPending').textContent = ''; KHO = await api('/api/kho'); buildIdx(); khoRender(); preview(); }
+    if (d.n || d.muse) {
+      const parts = [];
+      if (d.muse) parts.push(`đang vẽ bằng Muse (${d.muse} lượt)`);
+      if (d.n) parts.push(`đang tách nền ${d.n} ảnh`);
+      $('khoPending').innerHTML = `<span class="spin"></span>${parts.join(' · ')}...`;
+      KPOLL = setTimeout(khoPending, 20000);
+    } else if ($('khoPending').textContent) { $('khoPending').textContent = ''; KHO = await api('/api/kho'); buildIdx(); khoRender(); preview(); }
   } catch (e) {}
 }
 function khoRender() {
@@ -1344,6 +1364,7 @@ async function start() {
   $('hotText').value = localStorage.getItem('hdvt_hot') || '';
   $('phone').value = localStorage.getItem('hdvt_contact') || '';
   $('cta').checked = localStorage.getItem('hdvt_cta') !== '0';
+  $('museAuto').checked = localStorage.getItem('hdvt_muse_auto') === '1';
   preview();
   const j = localStorage.getItem('hdvt_job'); if (j) watch(j);
 }
