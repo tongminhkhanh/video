@@ -193,13 +193,15 @@ def download_video(url, work_dir):
 
     if not mp4_path:
         err_tail = ((r.stderr or '') + '\n' + (r.stdout or '')).strip()[-500:]
+        log(f'yt-dlp chi tiết ({r.returncode}): {err_tail[-300:]}')
         low = err_tail.lower()
-        if plat == 'facebook' or 'login' in low or 'private' in low or 'cookies' in low:
+        plat_name = {'facebook': 'Facebook', 'youtube': 'YouTube', 'tiktok': 'TikTok', 'instagram': 'Instagram'}.get(plat, 'mạng xã hội')
+        if plat == 'facebook' or any(k in low for k in ('login', 'private', 'cookies', 'sign in', 'bot')):
             raise RuntimeError(
-                'Không tải tự động được video Facebook này (có thể đang ở chế độ riêng tư hoặc yêu cầu đăng nhập). '
+                f'Không tải tự động được video {plat_name} này từ máy chủ đám mây (video riêng tư, yêu cầu đăng nhập hoặc nền tảng chặn IP máy chủ). '
                 'Mẹo nhanh: tải file .mp4 về máy rồi thả vào Tab 1 (Giải phẫu nhanh trên trình duyệt — 0 giây chờ, không bao giờ bị chặn).'
             )
-        raise RuntimeError(f'Không tải được video từ link ({r.returncode}): {err_tail[:260]}')
+        raise RuntimeError(f'Không tải được video {plat_name} từ link ({r.returncode}): {err_tail[:260]}')
 
     # Chuẩn hóa về mp4 nếu yt-dlp lưu mkv/webm
     if not mp4_path.lower().endswith('.mp4'):
