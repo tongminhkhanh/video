@@ -399,8 +399,94 @@ def blend_overlay(frame_bgr, ov, opacity=1.0):
     return frame_bgr
 
 
-def mix_audio(clips, nhac, nhac_vol, work, sr=44100):
-    """Ghép lời đọc + nhạc nền, trả về (wav_path, timeline, total_sec)."""
+def parse_stat_num(stat_text):
+    """Tách tiền tố, số mục tiêu, số lẻ, dấu thập phân và hậu tố từ chuỗi SỐ: (VD: '82 cm', '3.5 tỷ', '100%')."""
+    s = (stat_text or '').strip()
+    m = re.match(r'^([^\d+-]*)([+-]?\d+(?:[.,]\d+)?)(.*)$', s)
+    if not m:
+        return None
+    prefix, num_str, suffix = m.group(1), m.group(2), m.group(3)
+    sep = ',' if ',' in num_str else '.'
+    decimals = len(num_str.split(sep)[1]) if sep in num_str else 0
+    try:
+        target = float(num_str.replace(',', '.'))
+    except ValueError:
+        return None
+    return prefix, target, decimals, sep, suffix, s
+
+
+def format_stat_num(parsed, progress):
+    """Đếm nhanh ease-out cubic từ 0 tới số mục tiêu; khi >= 1.0 trả về đúng chuỗi gốc."""
+    if progress >= 1.0:
+        return parsed[5]
+    prefix, target, decimals, sep, suffix, _ = parsed
+    p = max(0.0, min(1.0, float(progress)))
+    e = 1.0 - (1.0 - p) ** 3
+    val = target * e
+    if decimals > 0:
+        txt = f'{val:.{decimals}f}'
+        if sep == ',':
+            txt = txt.replace('.', ',')
+    else:
+        txt = str(int(round(val)))
+    return f'{prefix}{txt}{suffix}'
+
+
+def synth_whoosh(dur=0.28, sr=44100):
+    """Tiếng whoosh nhẹ tự sinh khi chuyển cảnh."""
+    n = int(dur * sr)
+    rng = np.random.default_rng(42)
+    noise = rng.standard_normal(n).astype(np.float32)
+    k = np.ones(35, dtype=np.float32) / 35.0
+    smooth = np.convolve(noise, k, mode='same')
+    env = np.sin(np.pi * np.linspace(0.0, 1.0, n, dtype=np.float32)) ** 2
+    sig = smooth * env
+    peak = float(np.abs(sig).max()) or 1.0
+    return sig / peak
+
+
+def synth_pop(dur=0.11, sr=44100):
+    """Tiếng pop gọn tự sinh khi bật con số nổi bật."""
+    n = int(dur * sr)
+    t = np.linspace(0.0, dur, n, endpoint=False, dtype=np.float32)
+    freq = np.where(t < 0.04, 520.0 + (980.0 - 520.0) * (t / 0.04), 980.0 - (980.0 - 440.0) * ((t - 0.04) / max(0.001, dur - 0.04)))
+    phase = 2.0 * np.pi * np.cumsum(freq) / sr
+    sig = np.sin(phase) * np.exp(-28.0 * t)
+    peak = float(np.abs(sig).max()) or 1.0
+    return sig.astype(np.float32) / peak
+
+
+def overlay_sfx(buf, sfx, at_sec, gain, sr=44100):
+    start = max(0, int(round(at_sec * sr)))
+    if start >= len(buf):
+        return
+    end = min(len(buf), start + len(sfx))
+    buf[start:end] += sfx[:end - start] * gain
+
+
+def tts_edge(texts, voice_name, work):
+    """Đọc lời tiếng Việt siêu nhanh qua edge-tts (miễn phí, không cần GPU/PyTorch)."""
+    import asyncio
+    import edge_tts
+
+    outs = []
+
+    async def _gen_all():
+        for i, txt in enumerate(texts):
+            mp3_p = os.path.join(work, f'edge_{i:03d}.mp3')
+            wav_p = os.path.join(work, f'say_{i:03d}.wav')
+            comm = edge_tts.Communicate(txt or ' ', voice_name)
+            await comm.save(mp3_p)
+            subprocess.run([FF, '-v', 'error', '-y', '-i', mp3_p, '-ac', '1', '-ar', '44100', '-sample_fmt', 's16', wav_p], check=True)
+            os.remove(mp3_p)
+            outs.append(wav_p)
+
+    asyncio.run(_gen_all())
+    return outs
+
+
+def mix_audio(clips, nhac, nhac_vol, work, sr=44100, scenes=None, want_foley=True):
+    """Ghép lời đọc + nhạc nền + hiệu ứng Foley (whoosh chuyển cảnh, pop số liệu)."""
     parts = [np.zeros(int(LEAD * sr), np.float32)]
     t = LEAD
     timeline = []
@@ -446,6 +532,15 @@ def mix_audio(clips, nhac, nhac_vol, work, sr=44100):
             mix = voice_sig
     else:
         mix = voice_sig
+
+    if want_foley:
+        whoosh = synth_whoosh(sr=sr)
+        pop = synth_pop(sr=sr)
+        for idx, start, _end, _dur in timeline:
+            if idx > 0:
+                overlay_sfx(mix, whoosh, start - GAP * 0.5 - 0.08, 0.16, sr=sr)
+            if scenes and idx < len(scenes) and (scenes[idx].get('stat') or '').strip():
+                overlay_sfx(mix, pop, start + 0.04, 0.26, sr=sr)
 
     peak = float(np.abs(mix).max()) if len(mix) else 1.0
     if peak > 0.96:
@@ -517,7 +612,9 @@ def render_variant(raw_imgs, scenes, timeline, total_sec, wav_path, title, want_
     max_w_chunk = 3 if sub_style == 'viral' else (7 if h > w else 10)
     scene_chunks = [wrap_words(sc['say'], max_w_chunk) for sc in scenes]
     sub_cache = {}
-    stat_ovs = {i: render_stat_overlay(sc.get('stat', ''), w, h) for i, sc in enumerate(scenes) if sc.get('stat')}
+    stat_parsed = {i: parse_stat_num(sc.get('stat', '')) for i, sc in enumerate(scenes) if sc.get('stat')}
+    stat_static = {i: render_stat_overlay(sc.get('stat', ''), w, h) for i, sc in enumerate(scenes) if sc.get('stat') and not stat_parsed.get(i)}
+    stat_cache = {}
     title_ov = render_title_overlay(title, w, h)
 
     n = len(timeline)
@@ -563,11 +660,19 @@ def render_variant(raw_imgs, scenes, timeline, total_sec, wav_path, title, want_
                 op = min(1.0, t / 0.35) if t < 0.35 else (max(0.0, (2.8 - t) / 0.5) if t > 2.3 else 1.0)
                 blend_overlay(frame, title_ov, op)
 
-            if idx in stat_ovs and stat_ovs[idx] is not None:
+            if idx in stat_parsed or idx in stat_static:
                 st_in = t - v_start
                 st_rem = v_end - t
-                sop = min(1.0, st_in / 0.25) if st_in < 0.25 else (max(0.0, st_rem / 0.3) if st_rem < 0.3 else 1.0)
-                blend_overlay(frame, stat_ovs[idx], sop)
+                sop = min(1.0, st_in / 0.20) if st_in < 0.20 else (max(0.0, st_rem / 0.30) if st_rem < 0.30 else 1.0)
+                parsed = stat_parsed.get(idx)
+                if parsed is not None:
+                    step = 14 if st_in >= 0.85 else min(14, int((st_in / 0.85) * 14))
+                    skey = (idx, step)
+                    if skey not in stat_cache:
+                        stat_cache[skey] = render_stat_overlay(format_stat_num(parsed, step / 14.0), w, h)
+                    blend_overlay(frame, stat_cache[skey], sop)
+                elif stat_static.get(idx) is not None:
+                    blend_overlay(frame, stat_static[idx], sop)
 
             if want_subs and say_st - 0.05 <= t <= say_en + 0.15:
                 chunks = scene_chunks[idx]
@@ -618,15 +723,21 @@ def run(job, out_dir):
     nhac = job.get('nhac') if 'nhac' in job else (d.get('nhac') or 'nhe_nhang')
     nhac_vol = job.get('nhac_vol', 45)
     want_subs = job.get('subs', True)
+    want_foley = job.get('foley', True)
     sub_style = 'pill' if (job.get('sub_style') or d.get('sub_style') or 'viral').strip().lower() == 'pill' else 'viral'
 
-    log(f'Khám phá: "{title}" | {len(scenes)} cảnh | khung={khung} | giọng={voice} | phụ đề={sub_style}')
+    log(f'Khám phá: "{title}" | {len(scenes)} cảnh | khung={khung} | giọng={voice} | phụ đề={sub_style} | foley={want_foley}')
 
     with tempfile.TemporaryDirectory() as work:
         say_txt = [LV.clean_say(sc['say']) for sc in scenes]
-        wavs = LV.tts_all(say_txt, voice, work)
+        if voice.startswith('edge:'):
+            wavs = tts_edge(say_txt, voice[5:], work)
+            used_voice = voice
+        else:
+            wavs = LV.tts_all(say_txt, voice, work)
+            used_voice = LV.USED_VOICE[0] or voice
         clips = [LV.trim(LV.read_wav(w)) for w in wavs]
-        wav_path, timeline, total_sec = mix_audio(clips, nhac, nhac_vol, work)
+        wav_path, timeline, total_sec = mix_audio(clips, nhac, nhac_vol, work, scenes=scenes, want_foley=want_foley)
 
         raw_imgs = []
         muse_ok, muse_fail = 0, 0
@@ -679,7 +790,8 @@ def run(job, out_dir):
             'scenes': len(scenes),
             'muse_ok': muse_ok,
             'muse_fail': muse_fail,
-            'voice': LV.USED_VOICE[0] or voice,
+            'foley': bool(want_foley),
+            'voice': used_voice,
             'script': job.get('script', ''),
         }
         with open(os.path.join(out_dir, 'info.json'), 'w', encoding='utf-8') as f:
