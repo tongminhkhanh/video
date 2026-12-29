@@ -13,7 +13,7 @@
 @media(min-width:761px) and (max-width:1100px){body{padding-left:76px!important}#dayApp{width:76px;padding:14px 8px}#dayApp::before,#dayApp small{display:none}#dayApp a{grid-template-columns:1fr;justify-items:center;gap:4px;font-size:12px;padding:10px 2px;text-align:center}#dayApp svg{grid-row:auto}}
 @media(max-width:760px){
  body{padding-bottom:calc(66px + env(safe-area-inset-bottom))!important}
- #dayApp small{display:none}#dayApp{position:fixed;margin:0;inset:auto 0 0;z-index:50;display:grid;grid-template-columns:repeat(5,1fr);background:#fff;border-top:1px solid #ddd3c2;padding:5px 4px calc(5px + env(safe-area-inset-bottom));font:600 12px/1.2 -apple-system,system-ui,sans-serif}
+ #dayApp small{display:none}#dayApp{position:fixed;margin:0;inset:auto 0 0;z-index:50;display:grid;grid-template-columns:repeat(6,1fr);background:#fff;border-top:1px solid #ddd3c2;padding:5px 4px calc(5px + env(safe-area-inset-bottom));font:600 11px/1.15 -apple-system,system-ui,sans-serif}
 #dayApp a{display:grid;justify-items:center;gap:3px;padding:6px 2px 5px;color:#6a6158;text-decoration:none;border-radius:12px;-webkit-tap-highlight-color:transparent}
  #dayApp a[aria-current]{color:#17130f;background:#f3ead9}#dayApp svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
  body.dango #dayApp{display:none}body.dango{padding-bottom:0!important}
@@ -32,6 +32,7 @@
 <a href="/ke-chuyen"><svg viewBox="0 0 24 24"><circle cx="12" cy="5.5" r="2.6"/><path d="M12 8.5v6M7 11.5h10M12 14.5l-4 6M12 14.5l4 6"/></svg><span>Kể chuyện</span><small>Phim người que</small></a>
 <a href="/"><svg viewBox="0 0 24 24"><path d="M4 20l1.2-4.5L16 4.7a1.8 1.8 0 0 1 2.6 0l.7.7a1.8 1.8 0 0 1 0 2.6L8.5 18.8zM14 7l3 3"/></svg><span>Vẽ tay</span><small>Giới thiệu trường</small></a>
 <a href="/phim-hay"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="3"/><path d="M10 9.2v5.6l4.8-2.8z"/></svg><span>Phim hay</span><small>Phim hoạt hình</small></a>
+<a href="/kham-pha"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8M12 3a13 13 0 0 1 0 18M12 3a13 13 0 0 0 0 18"/></svg><span>Khám phá</span><small>Thiên nhiên, tài liệu</small></a>
 </nav>
 <script>
 (()=>{
@@ -64,6 +65,6 @@ window.luuVeMay=async url=>{const anh=/\/bia(_ngang)?$/.test(url),o=document.cre
  else{h.textContent='Đã lấy xong';p.textContent='Bấm để lưu tệp vào máy.';l.textContent='Lưu tệp';l.onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.append(a);a.click();a.remove();dong()}}}
 window.xemTo=url=>{const o=document.createElement('div');o.className='xemto';const n=document.createElement('button');n.textContent='Đóng';const v=document.createElement(/^data:|\/bia/.test(url)?'img':'video');v.src=url;if(v.tagName==='VIDEO'){v.controls=v.playsInline=v.autoplay=true}n.onclick=()=>{if(v.pause){v.pause();v.removeAttribute('src')}o.remove()};o.append(n,v);document.body.append(o)}
 // chặn mọi link mở thẳng tệp: ứng dụng ở màn hình chính không có nút quay lại
-addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href]');if(!a)return;const h=a.getAttribute('href'),m=h.match(/^\/(?:(?:kc|kt|ph)\/)?v\/[a-z0-9]+(?:\/(tai|bia|bia_ngang|ngang|ngang_tai|1))?$/);if(!m)return;if(/tai$|^1$/.test(m[1]||'')){if(!(APP||/Android/i.test(navigator.userAgent)))return;e.preventDefault();e.stopImmediatePropagation();window.luuVeMay(h)}else{e.preventDefault();e.stopImmediatePropagation();window.xemTo(h)}},true)
+addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href]');if(!a)return;const h=a.getAttribute('href'),m=h.match(/^\/(?:(?:kc|kt|ph|kp)\/)?v\/[a-z0-9]+(?:\/(tai|bia|bia_ngang|ngang|ngang_tai|1))?$/);if(!m)return;if(/tai$|^1$/.test(m[1]||'')){if(!(APP||/Android/i.test(navigator.userAgent)))return;e.preventDefault();e.stopImmediatePropagation();window.luuVeMay(h)}else{e.preventDefault();e.stopImmediatePropagation();window.xemTo(h)}},true)
 })()
 </script>
