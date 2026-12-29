@@ -14,6 +14,11 @@
   input[type=text], input[type=password], select, textarea { width:100%; border:1.5px solid var(--line); border-radius:12px; padding:11px 12px; font:inherit; background:#fff; color:var(--ink); }
   textarea { min-height:240px; resize:vertical; font-family:ui-monospace,Consolas,monospace; font-size:14.5px; line-height:1.55; }
   .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .promptbtns { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:12px; }
+  .promptbtns button { border:1.5px solid var(--line); border-radius:12px; padding:11px 10px; background:#fff; color:var(--ink); font:700 14px/1.25 inherit; cursor:pointer; text-align:left; }
+  .promptbtns button.main { background:var(--or); color:#fff; border-color:var(--or); }
+  .promptbtns small { display:block; font-weight:400; font-size:12.5px; margin-top:4px; opacity:.86; }
   .btn { border:0; border-radius:12px; padding:11px 16px; font:700 15px/1.2 inherit; cursor:pointer; background:var(--ac); color:#fff; text-decoration:none; display:inline-flex; align-items:center; justify-content:center; gap:6px; }
   .btn.or { background:var(--or); }
   .btn.ghost { background:#f1e8d8; color:var(--ink); }
@@ -31,7 +36,7 @@
   .item { border-top:1px solid var(--line); padding:12px 0; }
   .item:first-child { border-top:0; padding-top:0; }
   .badge { display:inline-block; font-size:12px; font-weight:700; padding:3px 8px; border-radius:99px; background:#eef1eb; color:#2f4c3d; margin-right:6px; }
-  @media(max-width:600px){ .btn:not(.ghost):not(.sm) { width:100%; } }
+  @media(max-width:680px){ .grid2, .promptbtns { grid-template-columns:1fr; } .btn:not(.ghost):not(.sm) { width:100%; } }
 </style>
 </head><body>
 <main>
@@ -47,17 +52,55 @@
   <section id="app" class="hide">
     <div class="card">
       <h1>Khám phá – Video thiên nhiên & đa chủ đề</h1>
-      <p class="muted">Ảnh tràn khung do <b>Muse</b> vẽ theo từng cảnh (không vẽ tay), chuyển động Ken Burns điện ảnh, chuyển cảnh mượt, giọng đọc VieNeu tiếng Việt và phụ đề karaoke. Hỗ trợ cả khung dọc 9:16 và khung ngang 16:9.</p>
-      <div class="row" style="margin-top:10px">
-        <button class="btn or" type="button" onclick="copyPrompt()">Chép câu lệnh nhờ AI viết kịch bản</button>
-        <button class="btn ghost" type="button" onclick="loadSample()">Dùng mẫu "Vòng đời của bướm"</button>
+      <p class="muted">Ảnh tràn khung do <b>Muse</b> vẽ theo từng cảnh (không vẽ tay), chuyển động Ken Burns mượt, chuyển cảnh crossfade, giọng VieNeu tiếng Việt, phụ đề chữ to viền đen kiểu <code>caloc.mp4</code> hoặc hộp nền karaoke, hỗ trợ cả dọc 9:16 và ngang 16:9.</p>
+    </div>
+
+    <div class="card">
+      <h2>Bước 1. Chọn chủ đề &amp; lấy câu lệnh viết kịch bản</h2>
+      <div class="grid2">
+        <div>
+          <label>Mảng chủ đề / phong cách ảnh</label>
+          <select id="topic" onchange="onTopic()">
+            <option value="mat_cat">Minh họa 2D mặt cắt khoa học (kiểu cá thòi lòi)</option>
+            <option value="thien_nhien">Thiên nhiên &amp; Động vật (ảnh thật NatGeo)</option>
+            <option value="khoa_hoc">Khoa học &amp; Vũ trụ</option>
+            <option value="lich_su">Lịch sử &amp; Địa danh</option>
+            <option value="suc_khoe">Cơ thể người &amp; Sức khỏe</option>
+            <option value="tu_do">Tự do (mọi chủ đề khác)</option>
+          </select>
+        </div>
+        <div>
+          <label>Thời lượng phim</label>
+          <select id="dur" onchange="localStorage.setItem('kp_dur', this.value)">
+            <option value="45">Khoảng 45 giây (5–6 cảnh)</option>
+            <option value="60" selected>Khoảng 1 phút (6–8 cảnh)</option>
+            <option value="90">Khoảng 1 phút rưỡi (9–11 cảnh)</option>
+            <option value="120">Khoảng 2 phút (12–14 cảnh)</option>
+            <option value="180">Khoảng 3 phút (16–20 cảnh)</option>
+          </select>
+        </div>
+      </div>
+
+      <label>Ý tưởng / chủ đề cụ thể <span class="muted">(để trống thì AI tự chọn)</span></label>
+      <input type="text" id="idea" oninput="localStorage.setItem('kp_idea', this.value)" placeholder="VD: Vì sao cá thòi lòi sống được trong hang bùn sâu 82 cm?">
+
+      <div class="promptbtns">
+        <button class="main" type="button" onclick="copyWrite(this)">Chép câu lệnh viết phim<small>Dán vào ChatGPT hoặc Gemini, ra thẳng kịch bản đúng dạng.</small></button>
+        <button type="button" onclick="copySuggest10(this)">Gợi ý 10 chủ đề hay<small>Chưa biết làm gì thì bấm nút này (tự tránh trùng video đã dựng).</small></button>
+        <button type="button" onclick="copyPolish(this)">Sửa kịch bản cho hay hơn<small>Dán ngay sau khi AI viết xong để gọt mở đầu và nhịp đọc.</small></button>
+      </div>
+
+      <div class="row" style="margin-top:12px">
+        <span class="muted">Mẫu thử nhanh:</span>
+        <button class="btn ghost sm" type="button" onclick="loadSample('caloc')">Cá thòi lòi đào hang (kiểu caloc.mp4)</button>
+        <button class="btn ghost sm" type="button" onclick="loadSample('buom')">Vòng đời của bướm (ảnh thật)</button>
       </div>
     </div>
 
     <div class="card">
-      <h2>1. Kịch bản</h2>
-      <p class="muted">Mỗi cảnh gồm dòng <code>CẢNH: mô tả hình ảnh</code> và dòng <code>KỂ: lời đọc tiếng Việt</code> (hoặc dán từng đoạn văn cách nhau 1 dòng trống). Dòng <code>PHONG CÁCH:</code> đầu kịch bản quyết định màu sắc &amp; chất liệu toàn bộ video (tối đa 20 cảnh).</p>
-      <textarea id="script" oninput="onScript()" placeholder="TÊN: ...&#10;PHONG CÁCH: National Geographic macro photography, natural sunlight...&#10;&#10;CẢNH: ...&#10;KỂ: ..."></textarea>
+      <h2>Bước 2. Kịch bản &amp; tùy chọn xuất video</h2>
+      <p class="muted">Mỗi cảnh gồm <code>CẢNH: mô tả hình ảnh</code>, dòng tùy chọn <code>SỐ: 82 cm</code> (bật chữ số cực to trên màn hình) và <code>KỂ: lời đọc tiếng Việt</code>. Dòng <code>PHONG CÁCH:</code> đầu kịch bản khóa chất liệu hình cả video (tối đa 20 cảnh).</p>
+      <textarea id="script" oninput="onScript()" placeholder="TÊN: ...&#10;PHONG CÁCH: ...&#10;&#10;CẢNH: ...&#10;SỐ: 82 cm&#10;KỂ: ..."></textarea>
       <p class="muted" id="stats" style="margin:6px 0 0"></p>
 
       <label>Khung hình xuất video</label>
@@ -65,6 +108,13 @@
         <button class="chip on" id="kDoc" type="button" onclick="setKhung('doc')">Dọc 9:16<br><small>TikTok · Shorts</small></button>
         <button class="chip" id="kNgang" type="button" onclick="setKhung('ngang')">Ngang 16:9<br><small>YouTube</small></button>
         <button class="chip" id="kCaHai" type="button" onclick="setKhung('ca_hai')">Cả hai<br><small>Dọc + Ngang</small></button>
+      </div>
+
+      <label>Kiểu phụ đề</label>
+      <div class="tabs3">
+        <button class="chip on" id="subViral" type="button" onclick="setSubMode('viral')">Chữ to viền đen<br><small>Kiểu caloc.mp4</small></button>
+        <button class="chip" id="subPill" type="button" onclick="setSubMode('pill')">Hộp nền karaoke<br><small>Đọc sáng từng chữ</small></button>
+        <button class="chip" id="subOff" type="button" onclick="setSubMode('off')">Tắt phụ đề<br><small>Chỉ hình + tiếng</small></button>
       </div>
 
       <label>Giọng đọc</label>
@@ -77,18 +127,13 @@
         <input type="range" id="nhacVol" min="0" max="100" value="45" style="width:130px" oninput="$('nvTxt').textContent=this.value+'%';localStorage.setItem('kp_nvol',this.value)">
       </div>
 
-      <label style="display:flex;gap:10px;align-items:center;font-weight:500">
-        <input type="checkbox" id="subs" checked onchange="localStorage.setItem('kp_subs', this.checked?'1':'0')" style="width:auto">
-        Hiện phụ đề karaoke từng chữ ở phần dưới video
-      </label>
-
       <p style="margin-top:16px"><button class="btn" id="go" onclick="make()">Tạo video Khám phá</button></p>
       <div id="job"></div>
     </div>
 
     <div class="card">
       <div class="row" style="justify-content:space-between">
-        <h2 style="margin:0">2. Video đã dựng</h2>
+        <h2 style="margin:0">Bước 3. Video đã dựng</h2>
         <button class="btn ghost sm" type="button" onclick="loadList()">Làm mới</button>
       </div>
       <div id="list" style="margin-top:12px"><p class="muted">Đang tải...</p></div>
@@ -106,7 +151,60 @@ async function api(p, opt = {}) {
 }
 function show(id) { $('login').classList.toggle('hide', id !== 'login'); $('app').classList.toggle('hide', id !== 'app'); }
 
-const SAMPLE = `TÊN: Vòng đời kỳ diệu của loài bướm
+const TOPICS = {
+  mat_cat: {
+    name: 'Minh họa 2D mặt cắt khoa học (như kiểu cá thòi lòi đào hang)',
+    style: '2D scientific cutaway cross-section illustration, thin crisp dark ink outlines, warm earthy flat-shaded colors, clear underground soil and water layers, educational nature documentary cartoon style, no text, no numbers, no watermark',
+    ph: 'VD: Vì sao cá thòi lòi sống được trong hang bùn sâu 82 cm?'
+  },
+  thien_nhien: {
+    name: 'Thiên nhiên & Động vật',
+    style: 'National Geographic macro nature photography, golden natural sunlight, crisp focus, rich natural colors, cinematic depth of field, no text, no watermark',
+    ph: 'VD: Vòng đời kỳ diệu của loài bướm'
+  },
+  khoa_hoc: {
+    name: 'Khoa học & Vũ trụ',
+    style: 'Cinematic science visualization and photorealistic astronomy illustration, dramatic rim lighting, deep contrast, ultra-detailed, no text, no watermark',
+    ph: 'VD: Nếu Mặt Trời tắt thì Trái Đất ra sao?'
+  },
+  lich_su: {
+    name: 'Lịch sử & Địa danh',
+    style: 'Historical documentary cinematic illustration, atmospheric warm light, realistic period architecture and clothing, rich texture, no text, no watermark',
+    ph: 'VD: Người cổ đại xây kim tự tháp bằng cách nào?'
+  },
+  suc_khoe: {
+    name: 'Cơ thể người & Sức khỏe',
+    style: 'Clean modern 2D medical cutaway illustration, soft pastel palette, crisp outlines, friendly educational anatomy style, no text, no watermark',
+    ph: 'VD: Điều gì xảy ra khi bạn ngủ đủ 8 tiếng?'
+  },
+  tu_do: {
+    name: 'Tự do (đa chủ đề)',
+    style: 'Cinematic educational documentary illustration, crisp detail, natural lighting, cohesive color palette, no text, no watermark',
+    ph: 'Nhập bất kỳ chủ đề nào bạn muốn...'
+  }
+};
+
+const SAMPLES = {
+  caloc: `TÊN: Cá thòi lòi đào hang bùn sâu 82 cm
+PHONG CÁCH: 2D scientific cutaway cross-section illustration, thin crisp dark ink outlines, warm earthy flat-shaded colors, mangrove mudflat background, clear underground soil and water layers, educational nature documentary cartoon style, no text, no numbers, no watermark
+
+CẢNH: Cross-section 2D illustration of a mangrove mudflat showing a deep curving mud burrow filled partially with murky teal water, a clever mudskipper fish resting inside with golden eggs stuck to the upper chamber ceiling
+KỂ: Bạn có tin một con cá lại biết xây cả hầm trú ẩn có phòng chứa không khí dưới lòng đất?
+
+CẢNH: Wide 2D cutaway illustration showing the vertical winding mud burrow reaching deep through layers of sand, brown clay, and dark mud beneath mangrove roots, a mudskipper digging at the bottom
+SỐ: 82 cm
+KỂ: Cá thòi lòi có thể đào hang sâu tới tám mươi hai xăng ti mét ngay trong bãi bùn ngập mặn.
+
+CẢNH: Close-up 2D cutaway illustration inside the underground mud chamber where the mudskipper carries air bubbles in its puffed cheeks to keep a dry pocket above the teal water surface
+SỐ: 100%
+KỂ: Mỗi khi nước lên, nó ngậm không khí mang xuống hang, tạo thành túi khí bí mật để hàng trăm quả trứng hô hấp an toàn.
+
+CẢNH: 2D cross-section illustration showing a sleek mudskipper swimming upward toward the sunlit burrow entrance while a tall white egret stands waiting on the muddy shore above
+KỂ: Khi muốn ngoi lên săn mồi, nó phải canh thật kỹ vì phía trên luôn có loài cò trắng rình rập.
+
+CẢNH: Wide daytime 2D illustration of a peaceful mangrove forest mudflat with sparkling teal water rising over the hidden burrows, tiny mudskippers peeking near green grass tufts
+KỂ: Nhờ chiếc hang kiến trúc kỳ diệu ấy, cá thòi lòi sống khỏe giữa rừng ngập mặn suốt cả năm.`,
+  buom: `TÊN: Vòng đời kỳ diệu của loài bướm
 PHONG CÁCH: National Geographic macro nature photography, golden morning sunlight, crisp focus, rich natural colors, cinematic depth of field, no text, no watermark
 
 CẢNH: Extreme macro photograph of tiny pearlescent butterfly eggs clustered on the underside of a fresh vibrant green leaf with morning dewdrops
@@ -122,21 +220,79 @@ CẢNH: Dramatic macro photograph of a colorful monarch butterfly slowly emergin
 KỂ: Bên trong chiếc kén tĩnh lặng là phép màu biến hóa. Sau một đến hai tuần, lớp vỏ tách ra và một chú bướm rực rỡ bước ra ánh sáng.
 
 CẢNH: Wide sunlit meadow macro photograph of a vibrant butterfly spreading wide patterned wings flying above blooming wildflowers in golden hour
-KỂ: Đôi cánh khô dần dưới nắng sớm, sẵn sàng cho chuyến bay đầu tiên đi hút mật và thụ phấn cho muôn loài hoa.`;
+KỂ: Đôi cánh khô dần dưới nắng sớm, sẵn sàng cho chuyến bay đầu tiên đi hút mật và thụ phấn cho muôn loài hoa.`
+};
 
-const AI_PROMPT = `Hãy viết kịch bản video ngắn dạng phim tài liệu / khám phá (khoảng 45–90 giây, 5 đến 10 cảnh) về chủ đề: [ĐIỀN CHỦ ĐỀ CỦA BẠN Ở ĐÂY].
-
-Giữ ĐÚNG định dạng sau để phần mềm tự động vẽ ảnh AI và đọc giọng tiếng Việt:
-TÊN: <Tiêu đề ngắn gọn dưới 60 ký tự>
-PHONG CÁCH: <Mô tả phong cách ảnh bằng tiếng Anh, VD: National Geographic macro nature photography, natural sunlight, cinematic, crisp detail, no text, no watermark>
-
-CẢNH: <Mô tả chi tiết 1 khung hình bằng tiếng Anh (chủ thể, ánh sáng, góc máy, bối cảnh), tuyệt đối không có chữ hay số trong ảnh>
-KỂ: <1–2 câu lời bình tiếng Việt tự nhiên, giàu hình ảnh, con số viết bằng chữ cho dễ đọc>
-
-(Lặp lại cặp CẢNH / KỂ cho từng cảnh, mỗi cảnh cách nhau 1 dòng trống. Không dùng dấu sao ** hay markdown.)`;
-
+const DUR_SCENES = { '45': '5 đến 6', '60': '6 đến 8', '90': '9 đến 11', '120': '12 đến 14', '180': '16 đến 20' };
+let DONE_TITLES = [];
 let KHUNG = localStorage.getItem('kp_khung') || 'doc';
+let SUB_MODE = localStorage.getItem('kp_sub_mode') || (localStorage.getItem('kp_subs') === '0' ? 'off' : 'viral');
 let POLL = null;
+
+function curTopic() { return TOPICS[$('topic').value] || TOPICS.mat_cat; }
+function onTopic() {
+  localStorage.setItem('kp_topic', $('topic').value);
+  $('idea').placeholder = curTopic().ph;
+}
+function avoidLine() {
+  return DONE_TITLES.length ? `\nĐÃ LÀM RỒI (đừng lặp lại): ${[...new Set(DONE_TITLES)].slice(0, 20).join('; ')}.` : '';
+}
+function ideaLine() {
+  const y = $('idea').value.trim();
+  return y ? `CHỦ ĐỀ CỤ THỂ: ${y}` : 'CHỦ ĐỀ: tự chọn một sự thật khoa học/thiên nhiên thật bất ngờ và cuốn hút.';
+}
+
+async function copyTxt(text, btn, okMsg) {
+  let ok = 1;
+  try { await navigator.clipboard.writeText(text); }
+  catch (e) { const a = document.createElement('textarea'); a.value = text; document.body.append(a); a.select(); ok = document.execCommand('copy'); a.remove(); }
+  const old = btn.dataset.o || (btn.dataset.o = btn.innerHTML);
+  btn.textContent = ok ? okMsg : 'Không chép được, thử lại';
+  setTimeout(() => { btn.innerHTML = old; }, 2200);
+}
+
+function copyWrite(btn) {
+  const tp = curTopic(), dur = $('dur').value, sc = DUR_SCENES[dur] || '6 đến 8';
+  const prompt = `Bạn là biên kịch video ngắn khoa học/khám phá triệu view (nhịp nhanh, mở đầu gây tò mò, câu ngắn súc tích hợp phụ đề to 1–3 chữ).
+Mảng nội dung: ${tp.name}.
+Thời lượng mục tiêu: khoảng ${dur} giây (${sc} cảnh).
+${ideaLine()}${avoidLine()}
+
+NẾU ở trên tôi đã chọn một số trong danh sách bạn gợi ý, hãy viết đúng chủ đề đó.
+
+BẮT BUỘC giữ ĐÚNG định dạng sau (không dùng markdown, không dùng **, mỗi cảnh cách nhau 1 dòng trống):
+TÊN: <Tiêu đề ngắn gọn dưới 60 ký tự>
+PHONG CÁCH: ${tp.style}
+
+CẢNH: <Mô tả chi tiết 1 khung hình bằng tiếng Anh, đồng nhất nét vẽ/ánh sáng xuyên suốt video, KHÔNG có chữ/số/logo/watermark trong ảnh>
+SỐ: <Tùy chọn: chỉ thêm dòng này ở 1–3 cảnh có con số đắt giá, VD: 82 cm hoặc 100%>
+KỂ: <1–2 câu lời bình tiếng Việt giàu nhịp điệu, con số viết bằng chữ để máy đọc tự nhiên>`;
+  copyTxt(prompt, btn, 'Đã chép câu lệnh viết phim!');
+}
+
+function copySuggest10(btn) {
+  const tp = curTopic(), dur = $('dur').value;
+  const prompt = `Gợi ý 10 chủ đề video ngắn (khoảng ${dur} giây) thuộc mảng: ${tp.name}.
+${ideaLine()}${avoidLine()}
+
+Tiêu chí: có một nghịch lý hoặc con số gây tò mò ngay 3 giây đầu, dễ minh họa bằng tranh/ảnh.
+Với mỗi chủ đề, chỉ ghi đúng 3 dòng:
+1) Tên video
+2) Câu mở đầu gây sốc (1 câu)
+3) Con số đắt giá nhất sẽ hiện to trên màn hình
+
+CHƯA viết kịch bản. Tôi sẽ nhắn số tôi chọn rồi gửi câu lệnh viết phim.`;
+  copyTxt(prompt, btn, 'Đã chép lệnh gợi ý 10 chủ đề!');
+}
+
+function copyPolish(btn) {
+  const prompt = `Hãy sửa lại kịch bản ở trên cho cuốn hút hơn hẳn, giữ ĐÚNG định dạng TÊN / PHONG CÁCH / CẢNH / SỐ / KỂ:
+1) Câu mở đầu cảnh 1 phải là câu hỏi hoặc sự thật bất ngờ trong 15 chữ đầu.
+2) Cắt bỏ mọi từ thừa để mỗi câu KỂ đọc gọn, nhịp nhanh, cực hợp phụ đề to 1–3 chữ.
+3) Giữ đồng nhất mô tả chủ thể (màu sắc, bối cảnh, góc nhìn) trong mọi dòng CẢNH để các ảnh AI liền mạch với nhau; tuyệt đối không chèn chữ/số vào ảnh.
+4) Bổ sung dòng SỐ: ở 1–3 cảnh có con số ấn tượng nhất. Con số trong KỂ viết bằng chữ.`;
+  copyTxt(prompt, btn, 'Đã chép lệnh sửa kịch bản!');
+}
 
 function setKhung(k) {
   KHUNG = ['doc', 'ngang', 'ca_hai'].includes(k) ? k : 'doc';
@@ -146,20 +302,23 @@ function setKhung(k) {
   $('kCaHai').classList.toggle('on', KHUNG === 'ca_hai');
 }
 
-function loadSample() {
-  $('script').value = SAMPLE;
-  onScript();
+function setSubMode(m) {
+  SUB_MODE = ['viral', 'pill', 'off'].includes(m) ? m : 'viral';
+  localStorage.setItem('kp_sub_mode', SUB_MODE);
+  $('subViral').classList.toggle('on', SUB_MODE === 'viral');
+  $('subPill').classList.toggle('on', SUB_MODE === 'pill');
+  $('subOff').classList.toggle('on', SUB_MODE === 'off');
 }
 
-async function copyPrompt() {
-  try { await navigator.clipboard.writeText(AI_PROMPT); alert('Đã chép câu lệnh! Dán vào ChatGPT hoặc Gemini rồi thay [ĐIỀN CHỦ ĐỀ CỦA BẠN Ở ĐÂY].'); }
-  catch (e) { prompt('Chép câu lệnh này:', AI_PROMPT); }
+function loadSample(key) {
+  $('script').value = SAMPLES[key] || SAMPLES.caloc;
+  onScript();
 }
 
 function onScript() {
   const t = $('script').value;
   localStorage.setItem('kp_script', t);
-  const blocks = t.split(/\n\s*\n/).map(s => s.trim()).filter(Boolean).filter(s => !/^(TÊN|TIÊU ĐỀ|PHONG CÁCH|CHỦ ĐỀ|KHUNG|GIỌNG|NHẠC)\s*:/i.test(s) || /^CẢNH\s*:/im.test(s));
+  const blocks = t.split(/\n\s*\n/).map(s => s.trim()).filter(Boolean).filter(s => !/^(TÊN|TIÊU ĐỀ|PHONG CÁCH|CHỦ ĐỀ|KHUNG|GIỌNG|NHẠC|PHỤ ĐỀ)\s*:/i.test(s) || /^CẢNH\s*:/im.test(s));
   const keLines = (t.match(/^KỂ\s*:.*$/gim) || []).map(l => l.replace(/^KỂ\s*:/i, '').trim());
   const words = (keLines.length ? keLines.join(' ') : blocks.join(' ')).split(/\s+/).filter(Boolean).length;
   const nScenes = Math.min(20, (t.match(/^CẢNH\s*:/gim) || []).length || blocks.length);
@@ -184,7 +343,6 @@ async function loadMeta() {
   $('nhac').value = localStorage.getItem('kp_nhac') || 'nhe_nhang';
   const vol = localStorage.getItem('kp_nvol') || '45';
   $('nhacVol').value = vol; $('nvTxt').textContent = vol + '%';
-  $('subs').checked = localStorage.getItem('kp_subs') !== '0';
 }
 
 function renderResult(id, info) {
@@ -211,8 +369,13 @@ async function make() {
     const j = await api('/api/kp/tao', {
       method: 'POST',
       body: JSON.stringify({
-        script, khung: KHUNG, voice: $('voice').value,
-        nhac: $('nhac').value, nhac_vol: +$('nhacVol').value, subs: $('subs').checked,
+        script,
+        khung: KHUNG,
+        voice: $('voice').value,
+        nhac: $('nhac').value,
+        nhac_vol: +$('nhacVol').value,
+        subs: SUB_MODE !== 'off',
+        sub_style: SUB_MODE === 'pill' ? 'pill' : 'viral',
       }),
     });
     localStorage.setItem('kp_job', j.id);
@@ -249,6 +412,7 @@ async function loadList() {
   try {
     const d = await api(window.dsUrl ? window.dsUrl('/api/kp/ds') : '/api/kp/ds');
     const items = d.items || [];
+    DONE_TITLES = items.map(it => it.title).filter(Boolean);
     if (!items.length) {
       $('list').innerHTML = '<p class="muted">Chưa có video Khám phá nào.</p>';
     } else {
@@ -288,8 +452,13 @@ async function login() {
 async function start() {
   try { await api('/api/kp/ds'); } catch (e) { return show('login'); }
   show('app');
+  $('topic').value = localStorage.getItem('kp_topic') || 'mat_cat';
+  $('dur').value = localStorage.getItem('kp_dur') || '60';
+  $('idea').value = localStorage.getItem('kp_idea') || '';
+  onTopic();
   setKhung(KHUNG);
-  $('script').value = localStorage.getItem('kp_script') || SAMPLE;
+  setSubMode(SUB_MODE);
+  $('script').value = localStorage.getItem('kp_script') || SAMPLES.caloc;
   onScript();
   loadMeta();
   loadList();
