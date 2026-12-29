@@ -84,15 +84,15 @@ function makePaperGrainCanvas(base = '#f5ecd8', fleck = '#e3d5ba', seed = 17) {
     const r = 1 + seedRand(seed + i * 11) * 3.5;
     ctx.fillRect(x, y, r, r * 0.8);
   }
-  ctx.globalAlpha = 0.25;
+  ctx.globalAlpha = 0.10;
   ctx.strokeStyle = '#9c8669';
-  ctx.lineWidth = 4;
+  ctx.lineWidth = 3;
   ctx.beginPath();
   ctx.moveTo(256, 0);
   ctx.lineTo(256, 512);
   ctx.stroke();
-  ctx.globalAlpha = 0.09;
-  for (let dx = -18; dx <= 18; dx += 4) {
+  ctx.globalAlpha = 0.03;
+  for (let dx = -12; dx <= 12; dx += 4) {
     ctx.fillStyle = '#5c4632';
     ctx.fillRect(256 + dx, 0, 2, 512);
   }
@@ -253,8 +253,8 @@ function buildWorld() {
 
   // Portrait backdrop page dimensions vs landscape backdrop page
   const portrait = CFG.h > CFG.w;
-  const bdW = portrait ? 4.45 : 6.0;
-  const bdH = portrait ? 4.45 : 3.55;
+  const bdW = portrait ? 4.6 : 6.0;
+  const bdH = portrait ? 5.1 : 3.55;
 
   // Main backdrop pop-up pivot anchored along z = -1.65 so it hinges 0° -> 90°
   backdropPivot = new THREE.Group();
@@ -277,13 +277,13 @@ function buildWorld() {
   backdropMesh.add(frameBack);
   backdropPivot.add(backdropMesh);
 
-  // Previous page pivot for smooth 3D page-turn transition
+  // Previous page pivot anchored at the LEFT spine edge so it flips cleanly like a real book page
   prevBackdropPivot = new THREE.Group();
-  prevBackdropPivot.position.set(0, 0.04, -1.63);
+  prevBackdropPivot.position.set(-bdW / 2, 0.04, -1.63);
   prevBackdropPivot.visible = false;
   scene.add(prevBackdropPivot);
   const pGeo = new THREE.PlaneGeometry(bdW, bdH);
-  pGeo.translate(0, bdH / 2, 0);
+  pGeo.translate(bdW / 2, bdH / 2, 0);
   prevBackdropMesh = new THREE.Mesh(
     pGeo,
     new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.9, side: THREE.DoubleSide })
@@ -352,9 +352,9 @@ function buildWorld() {
   starTex.colorSpace = THREE.SRGBColorSpace;
   const stringMat = new THREE.LineBasicMaterial({ color: '#4a3728' });
   const specs = [
-    { x: -1.35, y: 3.15, z: -0.75, w: 0.92, h: 0.58, star: false },
-    { x: 1.28, y: 3.40, z: -0.88, w: 0.78, h: 0.50, star: false },
-    { x: 0.12, y: 3.58, z: -0.55, w: 0.44, h: 0.44, star: true },
+    { x: -1.18, y: 3.58, z: -0.75, w: 0.84, h: 0.52, star: false },
+    { x: 1.24, y: 3.74, z: -0.88, w: 0.74, h: 0.46, star: false },
+    { x: 0.98, y: 3.26, z: -0.60, w: 0.40, h: 0.40, star: true },
   ];
   specs.forEach((sp, i) => {
     const piv = new THREE.Group();
@@ -720,12 +720,12 @@ window.renderFrame = function (st) {
     backdropPivot.rotation.x = -(1 - unfold) * (Math.PI * 0.46);
 
     const turn = st.turn ?? 0;
-    if (turn > 0.001 && st.prevIdx != null && bgTextures[st.prevIdx]) {
+    if (turn > 0.001 && turn < 0.98 && st.prevIdx != null && bgTextures[st.prevIdx]) {
       prevBackdropPivot.visible = true;
       prevBackdropMesh.material.map = bgTextures[st.prevIdx];
       prevBackdropMesh.material.needsUpdate = true;
-      prevBackdropPivot.rotation.y = -easeOutCubic(turn) * (Math.PI * 0.72);
-      prevBackdropPivot.rotation.x = easeOutCubic(turn) * 0.15;
+      prevBackdropPivot.rotation.y = -easeOutCubic(turn) * (Math.PI * 0.92);
+      prevBackdropPivot.rotation.x = 0;
     } else {
       prevBackdropPivot.visible = false;
     }
@@ -755,17 +755,20 @@ window.renderFrame = function (st) {
     setHeroAsset(sIdx);
     if (heroMesh.visible) {
       const e = prog;
+      const portrait = h > w;
       let hx = 0, hy = 1.45, hz = 0.02, rx = 0, ry = 0, rz = 0;
       const popLift = easeOutBack(Math.min(1, st.unfold ?? 1));
 
       if (motion === 'bay_luon') {
-        hx = (-1.15 + 2.30 * e) * travel;
+        const spanX = portrait ? 0.78 : 1.15;
+        hx = (-spanX + 2 * spanX * e) * travel;
         hy = 1.85 + Math.sin(e * Math.PI) * 0.45 + Math.sin(tSec * 4.5) * 0.10;
         hz = 0.10 + Math.sin(e * Math.PI * 2) * 0.22 * travel;
         rz = Math.sin(tSec * 3.0) * 0.12;
         ry = Math.sin(e * Math.PI) * 0.24 * travel;
       } else if (motion === 'boi_song') {
-        hx = (-1.05 + 2.10 * e) * travel;
+        const spanX = portrait ? 0.75 : 1.05;
+        hx = (-spanX + 2 * spanX * e) * travel;
         hy = 1.18 + Math.sin(tSec * 3.2) * 0.14;
         hz = 0.20;
         rz = Math.cos(tSec * 3.2) * 0.09;
@@ -775,7 +778,8 @@ window.renderFrame = function (st) {
         hz = 0.14;
         rz = -0.22 + 0.10 * Math.sin(tSec * 4.0);
       } else if (motion === 'lan_chay') {
-        hx = (-1.20 + 2.40 * e) * travel;
+        const spanX = portrait ? 0.80 : 1.20;
+        hx = (-spanX + 2 * spanX * e) * travel;
         hy = curHeroH * 0.50 + 0.08 + Math.abs(Math.sin(tSec * 8.0)) * 0.08;
         hz = 0.18;
         rz = Math.sin(tSec * 8.0) * 0.05;

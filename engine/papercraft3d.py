@@ -254,10 +254,10 @@ def _smoothstep(x):
 def _cam_for_scene(idx, e, portrait):
     m = idx % 4
     if portrait:
-        z_base = 6.25
-        y_base = 2.15
-        look_y = 1.45
-        fov = 44.0
+        z_base = 5.55
+        y_base = 2.25
+        look_y = 1.66
+        fov = 43.0
         if m == 0:
             pos = [-0.25 + 0.50 * e, y_base - 0.15 * e, z_base - 0.45 * e]
         elif m == 1:
