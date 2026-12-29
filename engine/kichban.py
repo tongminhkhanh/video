@@ -1,19 +1,17 @@
 # -*- coding: utf-8 -*-
-"""Đọc kịch bản và tự chọn hình trong kho.
+"""Đọc kịch bản và tự chọn hình trong kho cho video bảng trắng đa chủ đề.
 
 Kịch bản (mỗi Ô cách nhau 1 dòng trống):
 
-    TIÊU ĐỀ: TOPIK 4 khỏi chứng minh tài chính?
-    NGUỒN: Bộ Tư pháp Hàn Quốc (moj.go.kr), thông báo 7/10/2026
+    TIÊU ĐỀ: Vòng đời kỳ diệu của loài bướm
+    PHONG CÁCH: minh họa khoa học thiếu nhi dễ thương, màu tươi sáng
+    NGUỒN: Khoa học lớp 5
 
-    TOPIK 4 | khỏi chứng minh tiền?
-    Có TOPIK cấp bốn, sắp không cần chứng minh tài chính khi xin visa du học Hàn?
-
-    1. Miễn chứng minh | tài chính
-    Một: người có TOPIK cấp bốn được miễn chứng minh tài chính khi xin visa.
+    1. Giai đoạn trứng | nhỏ xíu trên lá @muse: tiny butterfly eggs on a green leaf
+    Một: bướm mẹ đẻ những quả trứng nhỏ xíu lên mặt dưới lá cây.
 
 Dòng đầu của Ô = chữ viết lên bảng ("chữ to | chữ nhỏ"). Các dòng sau = lời đọc.
-Thêm @ten_hinh để tự chọn hình, @logo cho Ô kết (logo + lời kêu gọi).
+Thêm @ten_hinh để chọn hình có sẵn trong kho, hoặc @muse: <mô tả> để Muse vẽ riêng.
 """
 import json, os, re, unicodedata
 
@@ -140,6 +138,9 @@ def kho_index():
     except Exception:
         meta = {}
     idx = {}
+    if not os.path.isdir(KHO):
+        _INDEX = idx
+        return idx
     for f in sorted(os.listdir(KHO)):
         if not f.endswith('.png'):
             continue
@@ -152,13 +153,13 @@ def kho_index():
     for it in idx.values():
         for k in set(it['kws']):
             df[k] = df.get(k, 0) + 1
-    for it in idx.values():                       # từ khoá phổ biến (du học, Hàn Quốc...) ít giá trị
+    for it in idx.values():                       # từ khoá quá phổ biến thì giảm trọng số
         it['w'] = {k: (0.35 if k in CHUNG else 1.0) / (1.0 + df[k] / 14.0) for k in it['kws']}
     _INDEX = idx
     return idx
 
 
-CHUNG = {'du học', 'hàn quốc', 'đài loan', 'học sinh', 'sinh viên', 'du học sinh', 'nhật bản', 'trung quốc'}
+CHUNG = {'học sinh', 'kiến thức', 'video', 'hướng dẫn', 'bài học', 'tự học'}
 STOP = set('va la co cho cua the nhung mot cac nhieu khi thi se da duoc de den tu voi trong ban minh nay do ra vao len'.split())
 
 
@@ -223,9 +224,8 @@ def pick_image_scored(block, used=(), school=None):
         if sc > score:
             best, score = name, sc
     if best is None:
-        for name in ('tu_van_giai_thich', 'ho_so_du_hoc', 'hoc_tieng_han'):
-            if name in idx:
-                return name, 0.0
+        if not idx:
+            return '', 0.0
         return next(iter(idx)), 0.0
     return best, score
 

@@ -5,6 +5,10 @@ on:
       items:
         description: "Danh sách hình cần vẽ (JSON: [{t, y}])"
         required: true
+      style:
+        description: "Phong cách nét vẽ (tùy chọn)"
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -34,6 +38,7 @@ jobs:
           MUSE_KEY: ${{ secrets.MUSE_KEY }}
           MUSE_MODEL: ${{ secrets.MUSE_MODEL }}
           MUSE_ITEMS: ${{ inputs.items }}
+          MUSE_STYLE: ${{ inputs.style }}
         run: python engine/muse.py --batch-env MUSE_ITEMS
       - name: Luu ket qua
         run: |

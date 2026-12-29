@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>HD Vẽ Tay – Du Học Hải Dương</title>
+<title>Vẽ Tay Studio – Video bảng trắng đa chủ đề</title>
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="/icon-180.png">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -50,6 +50,7 @@
   .cells { display:grid; grid-template-columns: 1fr; gap:8px; margin-top:10px; }
   .cell { display:flex; gap:10px; border:1px solid var(--line); border-radius:12px; padding:8px; background:#fffdf8; }
   .cell img { width:92px; height:70px; object-fit:contain; background:#fff; border-radius:8px; flex:none; }
+  .cell .musebox { width:92px; height:70px; flex:none; border-radius:8px; background:#fff2e0; color:#b35a00; font-size:12px; font-weight:600; display:flex; align-items:center; justify-content:center; text-align:center; padding:4px; border:1px dashed #ec9b4e; }
   .mayo { border:1.5px solid #f0c9a0; background:#fff6ea; border-radius:12px; padding:12px 14px; margin:10px 0; } .mayo p { margin:4px 0 8px; } .mayo .btn { margin:0; }
   .cell .n { font-size:12px; color:#999; }
   .cell .big { color: var(--red); font-weight:700; font-size:16px; }
@@ -85,14 +86,13 @@
   .spin { display:inline-block; width:16px; height:16px; border:3px solid #cfd8f3; border-top-color: var(--blue); border-radius:50%; animation: s 1s linear infinite; vertical-align: -3px; margin-right:6px; }
   button { color: inherit; -webkit-tap-highlight-color: transparent; }
   @media (max-width:760px) {
-    #script, .posts textarea { font-size:16px; }   /* dưới 16px thì iPhone tự phóng to trang khi chạm vào ô */
+    #script, .posts textarea { font-size:16px; }
     header { display:block; padding:calc(env(safe-area-inset-top) + 10px) 14px 10px; } header b { display:block; font-size:21px; margin-bottom:10px; }
     header nav { display:grid; grid-template-columns:1fr 1fr 1fr 1fr; gap:4px; margin:0; background:#eef1fa; border-radius:12px; padding:4px; } header nav a { display:none; }
     header nav button { padding:10px 2px; font-size:14px; font-weight:600; border-radius:9px; white-space:nowrap; min-height:42px; color:#4a5168; } nav button.on { background:#fff; color:var(--blue); box-shadow:0 1px 4px rgba(20,40,110,.18); }
     main { padding:12px; } .card { padding:16px; border-radius:18px; } .btn { min-height:50px; font-size:16px; } .chip { min-height:44px; font-size:15px; } label { font-size:14px; } .muted { font-size:14px; line-height:1.5; } .btn:not(.ghost) { width:100%; }
     .list .item { flex-wrap:wrap; } .list .item a, .list .item button { min-height:40px; font-size:14px; }
   }
-  /* máy tính: ba bước nằm cạnh nhau */
   @media (min-width:761px) { main { max-width:1500px; padding:20px; } header { padding:12px 20px; } button, summary, .chip { cursor:pointer; } .chip:hover, .btn:hover:not(:disabled) { filter:brightness(.95); } .kgrid { grid-template-columns:repeat(auto-fill,minmax(130px,1fr)); }
     #tab-ds, #tab-kho, #tab-tudien { max-width:1040px; margin:0 auto; } }
   @media (min-width:1280px) { #tab-lam:not(.hide) { display:grid; grid-template-columns:minmax(330px,1.05fr) minmax(360px,1.25fr) minmax(300px,.9fr); gap:16px; align-items:start; } #tab-lam > .card { margin:0; padding:18px; }
@@ -102,7 +102,8 @@
 </head>
 <body>
 <div id="login" class="card hide">
-  <h2>HD Vẽ Tay – Du Học Hải Dương</h2>
+  <h2>Vẽ Tay Studio</h2>
+  <p class="muted">Video bảng trắng đa chủ đề &amp; đa phong cách.</p>
   <label>Mật khẩu</label>
   <input type="password" id="pw" autocomplete="current-password">
   <p><button class="btn" onclick="login()">Vào</button> <span id="loginMsg" class="muted"></span></p>
@@ -110,7 +111,7 @@
 
 <div id="app" class="hide">
 <header>
-  <b>HD Vẽ Tay</b>
+  <b>Vẽ Tay Studio</b>
   <nav>
     <button data-tab="lam" class="on">Làm video</button>
     <button data-tab="ds">Đã làm</button>
@@ -122,49 +123,51 @@
   <!-- ===================== LÀM VIDEO ===================== -->
   <section id="tab-lam">
     <div class="card">
-      <h2><span>1</span>Viết kịch bản bằng AI</h2>
-      <p class="muted">Nội dung chuẩn là quan trọng nhất. Dán thông tin chính thức anh có (trang web trường, thông báo của cơ quan nhà nước...), chọn độ dài, chép câu lệnh rồi dán vào ChatGPT hoặc Gemini.</p>
+      <h2><span>1</span>Chọn chủ đề &amp; viết kịch bản bằng AI</h2>
+      <p class="muted">Chọn tự do mảng chủ đề, phong cách nét vẽ và giọng điệu — máy sẽ tự tạo câu lệnh AI kèm dòng <code>PHONG CÁCH:</code> và mô tả <code>@muse:</code> để Muse vẽ đúng bộ hình cho mọi chủ đề.</p>
+
       <details id="hotBox" style="margin-bottom:6px">
         <summary><b>Học từ video hot của kênh khác</b> (chép lời rồi viết lại của mình)</summary>
-        <p class="muted">Dán link TikTok/Facebook/YouTube để lấy lời, hoặc tự dán lời vào ô. Chỉ học ý tưởng: AI sẽ viết mới hoàn toàn, kiểm tra lại số liệu, bỏ lời quảng cáo của bên kia.</p>
+        <p class="muted">Dán link TikTok/Facebook/YouTube để lấy lời, hoặc tự dán lời vào ô. Chỉ học ý tưởng: AI sẽ viết mới hoàn toàn, kiểm tra lại số liệu và bỏ quảng cáo bên kia.</p>
         <div class="row"><input type="text" id="hotUrl" placeholder="https://www.tiktok.com/@.../video/..." style="flex:1"><button class="btn ghost" id="hotGet" onclick="hotFetch()">Lấy lời</button></div>
         <textarea id="hotText" placeholder="Lời của video gốc..." style="margin-top:8px;min-height:100px" oninput="localStorage.setItem('hdvt_hot', this.value); preview()"></textarea>
         <p class="row"><button class="btn or" onclick="copyRemix()">Chép câu lệnh viết lại</button></p>
         <div id="hotMsg" class="muted"></div>
       </details>
-      <label>Loại video</label>
-      <div class="row" id="kinds">
-        <button class="chip on" data-kind="kienthuc">Kiến thức du học</button>
-        <button class="chip" data-kind="truong">Giới thiệu trường</button>
-      </div>
-      <div id="schoolBox" class="hide" style="margin-top:8px">
-        <label>Trường</label>
-        <div class="row">
-          <select id="school" onchange="pickSchool()" style="flex:1"></select>
-          <input type="text" id="schoolNew" placeholder="Tên trường, ví dụ: Sùng Hữu" oninput="tenChuDe()" style="flex:1" class="hide">
-        </div>
-        <label>Giới thiệu hệ nào</label>
-        <select id="he" onchange="tenChuDe()"></select>
-        <div id="schoolInfo" class="muted"></div>
-        <div id="schoolPhotos" class="row" style="margin-top:6px"></div>
-        <details style="margin-top:6px">
-          <summary>Thêm ảnh thật của trường</summary>
-          <p class="muted">Chỉ dùng ảnh trường cho phép hoặc anh tự chụp. Ảnh tự thu nhỏ trước khi lưu.</p>
-          <div class="row" style="align-items:center">
-            <select id="photoKind">
-              <option value="anh_cong_truong">Cổng trường</option><option value="anh_khuon_vien">Khuôn viên</option>
-              <option value="anh_toa_nha">Tòa nhà</option><option value="anh_ky_tuc_xa">Ký túc xá</option>
-              <option value="anh_lop_hoc">Lớp học</option><option value="anh_hoat_dong_sinh_vien">Hoạt động sinh viên</option>
-              <option value="anh_logo_truong">Logo trường</option>
-            </select>
-            <input type="file" id="photoFile" accept="image/*">
-            <button class="btn ghost" onclick="upPhoto()">Lưu ảnh</button>
-          </div>
-          <div id="photoMsg" class="muted"></div>
-        </details>
-      </div>
-      <label>Chủ đề video</label>
-      <input type="text" id="topic" placeholder="Ví dụ: TOPIK 4 được miễn chứng minh tài chính">
+
+      <label>Mảng chủ đề</label>
+      <select id="vtTopic" onchange="onTopicCfg()">
+        <option value="tu_do">Tự do (bất kỳ chủ đề nào)</option>
+        <option value="tieu_hoc">Giáo dục &amp; Tiểu học</option>
+        <option value="khoa_hoc">Khoa học &amp; Thiên nhiên</option>
+        <option value="tai_chinh">Tài chính &amp; Kỹ năng</option>
+        <option value="suc_khoe">Sức khỏe &amp; Đời sống</option>
+        <option value="lich_su">Lịch sử &amp; Kiến thức</option>
+        <option value="san_pham">Giới thiệu website / sản phẩm</option>
+      </select>
+
+      <label>Phong cách nét vẽ (cho Muse &amp; câu lệnh vẽ)</label>
+      <select id="vtStyle" onchange="onStyleCfg()">
+        <option value="but_long">Bút lông bảng trắng cổ điển</option>
+        <option value="thieu_nhi">Hoạt hình thiếu nhi tươi sáng</option>
+        <option value="so_tay">Phác thảo sổ tay (Sketchbook)</option>
+        <option value="mat_cat">Minh họa mặt cắt khoa học 2D</option>
+        <option value="vector">Vector phẳng tối giản</option>
+        <option value="tu_nhap">Tự nhập phong cách riêng...</option>
+      </select>
+      <input type="text" id="vtStyleCustom" class="hide" style="margin-top:6px" placeholder="VD: minimalist Japanese ink sketch with soft teal accents, white background" oninput="localStorage.setItem('hdvt_style_custom', this.value)">
+
+      <label>Giọng điệu kể chuyện</label>
+      <select id="vtTone" onchange="localStorage.setItem('hdvt_tone', this.value)">
+        <option value="cuon_hut">Cuốn hút, mở đầu gây tò mò</option>
+        <option value="than_thien">Thân thiện cho học sinh &amp; phụ huynh</option>
+        <option value="chuyen_gia">Chuyên gia súc tích, dễ nhớ</option>
+        <option value="hai_huoc">Hài hước dí dỏm</option>
+      </select>
+
+      <label>Chủ đề cụ thể <span class="muted">(để trống nếu muốn AI gợi ý)</span></label>
+      <input type="text" id="topic" placeholder="VD: Vòng đời kỳ diệu của loài bướm" oninput="localStorage.setItem('hdvt_topic_text', this.value)">
+
       <label>Độ dài</label>
       <div class="row" id="lens">
         <button class="chip" data-len="30">30 giây</button>
@@ -176,24 +179,28 @@
       <div id="lenCustom" class="row hide" style="align-items:center;margin-top:8px">
         <input type="number" id="lenMin" min="0.5" max="15" step="0.5" value="5" style="width:110px" oninput="preview()"> <span>phút</span>
       </div>
-      <p class="muted">Độ dài này chỉ để AI biết nên viết bao nhiêu Ô. Video thật dài đúng theo kịch bản: dài bao nhiêu thì video dài bấy nhiêu, máy không cắt hay kéo dãn.</p>
-      <label>Thông tin chính thức anh có (dán nguyên văn + link nguồn)</label>
-      <textarea id="facts" placeholder="Dán nội dung thông báo, trang web trường, kèm đường link..."></textarea>
+      <p class="muted">Độ dài chỉ để AI biết nên viết bao nhiêu Ô. Video thật dài đúng theo kịch bản.</p>
+
+      <label>Thông tin / ý chính có sẵn (tùy chọn)</label>
+      <textarea id="facts" placeholder="Dán ý chính, số liệu, nội dung web hoặc link nguồn..."></textarea>
+
       <p class="row">
         <button class="btn" id="aiBtn" onclick="aiWrite()">Claude viết kịch bản <small style="opacity:.75;font-weight:400">(cần khoá API)</small></button>
-        <button class="btn or" onclick="copyPrompt()">Chép câu lệnh</button>
-        <button class="btn ghost hide" id="suaTruong" onclick="copySuaTruong()">Chép lệnh sửa bài cho hay hơn</button>
+        <button class="btn or" onclick="copyPrompt()">Chép câu lệnh viết kịch bản</button>
+        <button class="btn ghost" onclick="copySuggest10()">Gợi ý 10 chủ đề hay</button>
+        <button class="btn ghost" onclick="copyPolish()">Sửa kịch bản cho hay hơn</button>
         <a class="btn ghost" href="https://chatgpt.com/" target="_blank" rel="noopener">Mở ChatGPT</a>
         <a class="btn ghost" href="https://gemini.google.com/" target="_blank" rel="noopener">Mở Gemini</a>
       </p>
       <div id="copyMsg" class="muted"></div>
+
       <details style="margin-top:10px">
-        <summary><b>Cách nhanh hơn: tạo trợ lý riêng trong ChatGPT hoặc Gemini (làm một lần)</b></summary>
+        <summary><b>Tạo trợ lý riêng trong ChatGPT hoặc Gemini (làm một lần)</b></summary>
         <ol class="muted" style="padding-left:18px">
           <li>Bấm <b>Chép hướng dẫn trợ lý</b> bên dưới.</li>
-          <li><b>ChatGPT</b> (trên máy tính hoặc chatgpt.com): GPTs → <b>Tạo</b> → tab <b>Cấu hình</b> → dán vào ô <b>Hướng dẫn</b>, đặt tên "Kịch bản Du Học Hải Dương", bật <b>Tìm kiếm web</b> → <b>Tạo</b> (chọn "Chỉ mình tôi").</li>
+          <li><b>ChatGPT</b>: GPTs → <b>Tạo</b> → tab <b>Cấu hình</b> → dán vào ô <b>Hướng dẫn</b>, đặt tên "Biên kịch Vẽ Tay Studio".</li>
           <li><b>Gemini</b>: Gems → <b>Gem mới</b> → dán vào ô <b>Hướng dẫn</b> → Lưu.</li>
-          <li>Từ nay chỉ cần gõ: <i>"Chủ đề: học bổng Bộ Giáo dục Đài Loan. Độ dài: 1 phút"</i>, trợ lý tự tìm nguồn và trả kịch bản đúng định dạng để dán vào bước 2.</li>
+          <li>Từ nay chỉ cần nhắn chủ đề + phong cách + độ dài, trợ lý tự trả kịch bản đúng dạng.</li>
         </ol>
         <button class="btn ghost" onclick="copyGpt()">Chép hướng dẫn trợ lý</button>
       </details>
@@ -201,8 +208,8 @@
 
     <div class="card">
       <h2><span>2</span>Dán kịch bản và kiểm tra</h2>
-      <p class="muted">Mỗi Ô cách nhau 1 dòng trống. Dòng đầu là chữ viết lên bảng: <b>chữ to | chữ nhỏ</b>. Các dòng sau là lời đọc. Đánh số ý bằng "1. ", "2. ". Ô cuối thêm <b>@logo</b>.</p>
-      <p class="row"><button class="chip" onclick="useSample()">Dùng kịch bản mẫu</button> <button class="chip" onclick="useSampleSchool()">Mẫu giới thiệu trường</button></p>
+      <p class="muted">Mỗi Ô cách nhau 1 dòng trống. Dòng đầu: <b>chữ to | chữ nhỏ</b> (có thể thêm <code>@ten_hinh</code> hoặc <code>@muse: mô tả tiếng Anh</code>). Dòng đầu kịch bản hỗ trợ <code>PHONG CÁCH:</code>, <code>TIÊU ĐỀ:</code>, <code>NGUỒN:</code>.</p>
+      <p class="row"><button class="chip" onclick="useSample('thitong')">Mẫu giới thiệu thitong.io.vn</button> <button class="chip" onclick="useSample('buom')">Mẫu Vòng đời của bướm</button></p>
       <textarea id="script" spellcheck="false" oninput="preview()"></textarea>
       <div class="stat" id="stat"></div>
       <div id="warns"></div>
@@ -221,11 +228,11 @@
         <div id="ntList" class="muted" style="margin-top:6px">Đang tải...</div>
       </details>
       <details style="margin-top:8px">
-        <summary>Thêm giọng của anh (nhân bản từ file ghi âm)</summary>
-        <p class="muted">Ghi âm 10–15 giây đọc rõ ràng, phòng yên tĩnh (dùng app Ghi âm của iPhone), rồi chọn file ở đây.</p>
+        <summary>Thêm giọng của bạn (nhân bản từ file ghi âm)</summary>
+        <p class="muted">Ghi âm 10–15 giây đọc rõ ràng, phòng yên tĩnh, rồi chọn file ở đây.</p>
         <p class="warn">Kho GitHub đang để công khai nên ai cũng tải được file ghi âm này. Chỉ tải lên nếu chấp nhận điều đó, và chỉ dùng giọng của người đã đồng ý.</p>
         <div class="row" style="align-items:center">
-          <input type="text" id="gName" placeholder="Tên giọng (VD: anh Bắc)" style="flex:1">
+          <input type="text" id="gName" placeholder="Tên giọng (VD: Minh)" style="flex:1">
           <input type="file" id="gFile" accept="audio/*,.m4a,.mp3,.wav">
           <button class="btn ghost" onclick="upVoice()">Lưu giọng</button>
         </div>
@@ -240,7 +247,7 @@
       <audio id="nhacAudio" class="hide" controls loop style="width:100%;margin-top:6px"></audio>
       <div id="nhacVolBox" style="display:flex;align-items:center;gap:10px;margin-top:6px"><span class="muted">Nhỏ</span><input type="range" id="nhacVol" min="0" max="100" step="5" value="50" style="flex:1" oninput="nhacSave()"><span class="muted">To</span><b id="nhacVolN" style="width:44px;text-align:right">50%</b></div>
       <details style="margin-top:6px"><summary class="muted">Dùng nhạc của mình (tải lên)</summary>
-        <p class="muted">Chỉ dùng nhạc được phép dùng miễn phí cho video, ví dụ YouTube Audio Library hoặc Pixabay Music (ghi lại nguồn). Không dùng nhạc trên TikTok, nhạc ca sĩ, nhạc phim.</p>
+        <p class="muted">Chỉ dùng nhạc được phép dùng miễn phí (YouTube Audio Library, Pixabay Music...).</p>
         <input type="file" id="nhacFile" accept="audio/*">
         <input type="text" id="nhacTen" placeholder="Tên bài (VD: Piano sáng)" style="margin-top:6px">
         <input type="text" id="nhacNguon" placeholder="Nguồn (VD: YouTube Audio Library)" style="margin-top:6px">
@@ -248,11 +255,11 @@
       </details>
       <label>Tô màu hình</label>
       <div class="tabs3"><button class="chip on" id="mauIt" type="button" onclick="mauSet('it')">2 ô điểm nhấn</button><button class="chip" id="mauHet" type="button" onclick="mauSet('het')">Tất cả các ô</button></div>
-      <label>Vẽ hình bằng Muse <span class="muted">(luôn hỗ trợ <code>@muse: mô tả</code> và dòng <code>PHONG CÁCH:</code> đầu kịch bản)</span></label>
-      <div class="tabs3"><button class="chip on" id="museOff" type="button" onclick="museSet('off')">Tắt</button><button class="chip" id="museAuto" type="button" onclick="museSet('auto')">Tự vẽ ô thiếu</button><button class="chip" id="museAll" type="button" onclick="museSet('all')">Vẽ mới hết</button></div>
+      <label>Vẽ hình bằng Muse <span class="muted">(nhận <code>PHONG CÁCH:</code> và <code>@muse: mô tả</code>)</span></label>
+      <div class="tabs3"><button class="chip" id="museOff" type="button" onclick="museSet('off')">Tắt</button><button class="chip" id="museAuto" type="button" onclick="museSet('auto')">Tự vẽ ô thiếu</button><button class="chip on" id="museAll" type="button" onclick="museSet('all')">Vẽ mới hết</button></div>
       <label>Liên hệ hiện ở ô cuối video (để trống nếu giữ nguyên dòng nhỏ của kịch bản) và trong bài đăng</label>
-      <input type="text" id="phone" placeholder="VD: Hotline/Zalo: 09xx xxx xxx" onchange="localStorage.setItem('hdvt_contact', this.value)">
-      <label style="display:flex;gap:10px;align-items:flex-start;color:#333;font-size:15px;margin-top:12px"><input type="checkbox" id="cta" checked onchange="localStorage.setItem('hdvt_cta', this.checked ? '1' : '0')" style="width:auto"> Cuối video: hiện lần lượt 4 biểu tượng tim · lưu · chia sẻ · theo dõi kèm tiếng "tách", và đọc câu "Thả tim, lưu video và theo dõi kênh…" nếu kịch bản chưa có</label>
+      <input type="text" id="phone" placeholder="VD: Website hoặc Hotline/Zalo (tùy chọn)" onchange="localStorage.setItem('hdvt_contact', this.value)">
+      <label style="display:flex;gap:10px;align-items:flex-start;color:#333;font-size:15px;margin-top:12px"><input type="checkbox" id="cta" checked onchange="localStorage.setItem('hdvt_cta', this.checked ? '1' : '0')" style="width:auto"> Cuối video: hiện lần lượt 4 biểu tượng tim · lưu · chia sẻ · theo dõi kèm tiếng "tách", và đọc câu nhắc theo dõi kênh nếu kịch bản chưa có</label>
       <p><button class="btn" id="go" onclick="make()">Tạo video</button></p>
       <div id="job"></div>
     </div>
@@ -271,15 +278,15 @@
   <section id="tab-kho" class="hide">
     <div class="card">
       <h2>Hình còn thiếu</h2>
-      <p class="muted">Ô nào trong kịch bản chưa có hình hợp sẽ được ghi vào đây (số đỏ = số lần gặp). Bấm <b>Chép câu lệnh vẽ</b>, dán vào ChatGPT/Gemini để vẽ, tải ảnh về rồi thêm vào kho ở dưới. Ý nào không cần hình thì bấm ✕.</p>
-      <div class="row"><input type="text" id="missNew" placeholder="Tự thêm ý cần vẽ (VD: ký túc xá Đài Loan)" style="flex:1"><button class="btn ghost" onclick="missAddManual()">Thêm</button></div>
+      <p class="muted">Ô nào trong kịch bản chưa có hình hợp sẽ được ghi vào đây (số đỏ = số lần gặp). Bấm <b>Vẽ tự động bằng Muse</b> để vẽ theo phong cách đang chọn ở Bước 1, hoặc chép câu lệnh vẽ ngoài rồi tải lên ở dưới.</p>
+      <div class="row"><input type="text" id="missNew" placeholder="Tự thêm ý cần vẽ (VD: sâu bướm ăn lá)" style="flex:1"><button class="btn ghost" onclick="missAddManual()">Thêm</button></div>
       <div class="mchips" id="missList" style="margin-top:8px"></div>
       <p class="row" style="margin-top:10px">
         <button class="btn" id="khoMuseBtn" onclick="museDrawMissing()">Vẽ tự động bằng Muse</button>
         <button class="btn or" onclick="copyDraw(true)">Chép câu lệnh vẽ (lưới 4 hình / ảnh)</button>
         <button class="btn ghost" onclick="copyDraw(false)">Chép câu lệnh vẽ từng hình</button>
       </p>
-      <p class="muted">Lưới 4 hình nhanh hơn: 1 lần vẽ ra 4 hình, phần mềm tự cắt. Nếu ChatGPT vẽ các hình dính vào nhau, nhắn thêm: "Redraw with much wider white gaps between the 4 pictures."</p>
+      <p class="muted">Lưới 4 hình nhanh hơn: 1 lần vẽ ra 4 hình, phần mềm tự cắt. Nếu ảnh bị dính nhau, nhắn thêm: "Redraw with much wider white gaps between the 4 pictures."</p>
     </div>
     <div class="card">
       <h2>Thêm ảnh vào kho</h2>
@@ -307,10 +314,10 @@
   <section id="tab-tudien" class="hide">
     <div class="card">
       <h2>Từ điển cách đọc</h2>
-      <p class="muted">Chỉ đổi cách giọng máy đọc, chữ trên bảng giữ nguyên. Ví dụ: TOPIK → tô pích, Takming → Đức Minh.</p>
+      <p class="muted">Chỉ đổi cách giọng máy đọc, chữ trên bảng giữ nguyên. Ví dụ: IOE → I O E, VioEdu → Vi Ô Ê Đu.</p>
       <div class="row">
-        <input type="text" id="paK" placeholder="Chữ viết (VD: Yonsei)" style="flex:1">
-        <input type="text" id="paV" placeholder="Cách đọc (VD: Yôn Sê)" style="flex:1">
+        <input type="text" id="paK" placeholder="Chữ viết (VD: IOE)" style="flex:1">
+        <input type="text" id="paV" placeholder="Cách đọc (VD: I O E)" style="flex:1">
         <button class="btn" onclick="paAdd()">Thêm</button>
       </div>
       <label>Tìm</label>
@@ -322,38 +329,130 @@
 </div>
 
 <script>
-const SAMPLE = `TIÊU ĐỀ: TOPIK 4 khỏi chứng minh tài chính?
-NGUỒN: Bộ Tư pháp Hàn Quốc – thông báo về visa du học sinh
+const TOPICS = {
+  tu_do: { name: 'Tự do (bất kỳ chủ đề nào)', ph: 'Nhập bất kỳ chủ đề nào bạn muốn...' },
+  tieu_hoc: { name: 'Giáo dục & Tiểu học', ph: 'VD: Mẹo sửa lỗi chính tả l/n và s/x cho học sinh lớp 3' },
+  khoa_hoc: { name: 'Khoa học & Thiên nhiên', ph: 'VD: Vòng đời kỳ diệu của loài bướm' },
+  tai_chinh: { name: 'Tài chính & Kỹ năng', ph: 'VD: Quy tắc 50/30/20 quản lý tiền tiêu vặt thông minh' },
+  suc_khoe: { name: 'Sức khỏe & Đời sống', ph: 'VD: Điều gì xảy ra khi bạn ngủ đủ 8 tiếng mỗi đêm?' },
+  lich_su: { name: 'Lịch sử & Kiến thức', ph: 'VD: Nguồn gốc của chiếc bánh chưng ngày Tết' },
+  san_pham: { name: 'Giới thiệu website / sản phẩm', ph: 'VD: Cổng luyện thi Tiểu học miễn phí thitong.io.vn' }
+};
 
-TOPIK 4 | khỏi chứng minh tiền?
-Có TOPIK cấp bốn, sắp không cần chứng minh tài chính khi xin visa du học Hàn?
+const STYLES = {
+  but_long: 'hand-drawn marker doodle, thick clean black ink outlines, flat colors (#2046AA, #D62632, #EE8014, soft grey), no gradients, pure white background',
+  thieu_nhi: 'cute friendly children book cartoon illustration, soft rounded dark outlines, bright cheerful pastel flat colors, pure white background',
+  so_tay: 'clean sketchbook ink pen illustration with subtle warm yellow marker highlights, minimal lines, pure white background',
+  mat_cat: '2D scientific cutaway diagram illustration, thin crisp dark ink outlines, warm earthy flat colors, educational clarity, pure white background',
+  vector: 'minimalist flat modern vector icon illustration, geometric clean shapes, cohesive balanced palette, pure white background'
+};
 
-Bộ Tư pháp Hàn công bố | 7/10/2026 @visa_d_2_hoac_d_10
-Bộ Tư pháp Hàn Quốc đã công bố kế hoạch đổi visa cho du học sinh.
+const TONES = {
+  cuon_hut: 'cuốn hút, câu mở đầu đặt nghịch lý hoặc câu hỏi gây tò mò ngay 3 giây đầu',
+  than_thien: 'thân thiện, gần gũi, dễ hiểu cho học sinh và phụ huynh',
+  chuyen_gia: 'súc tích, rõ ràng, logic kiểu chuyên gia chia sẻ nhanh',
+  hai_huoc: 'hài hước dí dỏm, ví von sinh động nhưng vẫn đúng sự thật'
+};
 
-1. Miễn chứng minh | tài chính @so_tiet_kiem_ngan_hang
-Một: người có TOPIK cấp bốn được miễn chứng minh tài chính khi xin visa du học.
+const SAMPLES = {
+  thitong: `TIÊU ĐỀ: Cổng Luyện Thi Tiểu Học miễn phí – thitong.io.vn
+PHONG CÁCH: ${STYLES.thieu_nhi}
+NGUỒN: thitong.io.vn – Cổng Luyện Thi Tiểu Học Lớp 1–5
 
-2. Làm thêm | = tiếng Hàn + điểm học
-Hai: điều kiện làm thêm sẽ xét theo trình độ tiếng Hàn và điểm học do trường xác nhận.
+Luyện thi Tiểu học | miễn phí 100%? @luyen_thi_tieu_hoc
+Phụ huynh có con học lớp một đến lớp năm đang tìm chỗ ôn tập vừa miễn phí, vừa không bị quảng cáo chen ngang giữa bài làm?
 
-3. 1 đến 3 năm | visa tìm việc
-Ba: visa tìm việc sau tốt nghiệp cho ở từ một đến ba năm, tuỳ tiếng Hàn và mức chuẩn bị.
+thitong.io.vn | Cổng Luyện Thi Tiểu Học @thitong_io_vn
+Hãy thử ghé thi tông chấm i ô chấm vê en — nền tảng luyện tập độc lập dành riêng cho học sinh Tiểu học theo chương trình mới.
 
-Siết chặt | tiền cọc tăng
-Đi kèm là siết chặt: mở rộng tiền đặt cọc du học với các nước có nguy cơ cư trú trái phép cao.
+5 sân chơi | trọng tâm lớp 1–5 @5_san_choi
+Trang tổng hợp năm sân chơi quen thuộc: I O E Tiếng Anh, Toán Violympic, Đấu trường VioEdu, Trạng Nguyên Tiếng Việt và Kỹ năng sống.
 
-Áp dụng khi nào? | nửa cuối năm nay
-Bộ cho biết phần tự làm được sẽ áp dụng từ nửa cuối năm nay, nhưng chưa nêu ngày cụ thể.
+Thi thử mô phỏng | tính giờ như thi thật @thi_thu_mo_phong
+Con có thể luyện từng câu cho chắc, hoặc vào phòng thi thử tính giờ giống như khi đi thi thật.
 
-Có TOPIK sớm | = hồ sơ càng có lợi
-Vì vậy, có TOPIK càng sớm thì làm hồ sơ càng có lợi.
+1. Ôn học kì | đáp án + lời giải chi tiết @on_hoc_ki
+Một: kho đề ôn giữa kì và cuối kì bám đúng ma trận, có đáp án và lời giải chi tiết từng câu.
 
-Bạn có TOPIK cấp mấy? | Comment hoặc inbox nhé! @logo
-Bạn đang có TOPIK cấp mấy? Comment nhé, hoặc inbox Du Học Hải Dương để được tư vấn lộ trình.`;
+2. Ôn SGK | bám sát từng bài lớp 3–5 @on_sgk
+Hai: mục Ôn sách giáo khoa giúp con học đến đâu, luyện chắc bài tập đến đó.
+
+3. Sổ tay câu sai | ôn đúng chỗ yếu
+Ba: câu nào làm sai sẽ được tự động lưu lại để con ôn đúng chỗ còn yếu, không phải học lan man.
+
+Cẩm nang 24 bài | + tra cứu nhanh @cam_nang_24_bai
+Ngoài ra còn có hai mươi bốn bài Cẩm nang ôn thi theo chương trình mới, cùng mục tra cứu công thức, thành ngữ và trọng âm.
+
+Sao Chăm Học | + bảng xếp hạng tuần @sao_cham_hoc
+Mỗi ngày luyện đều sẽ tích lũy Sao Chăm Học và lên bảng xếp hạng tuần, giúp con có thêm động lực tự học.
+
+Không cần đăng nhập | vẫn ôn miễn phí @khong_can_dang_nhap
+Con có thể vào ôn ngay miễn phí mà không bắt buộc đăng nhập. Tiến độ lưu trên thiết bị, chỉ đồng bộ khi phụ huynh đăng nhập Google.
+
+Mở ngay | thitong.io.vn
+Vào ngay thi tông chấm i ô chấm vê en để đồng hành cùng con mỗi ngày, hoàn toàn miễn phí!`,
+  buom: `TIÊU ĐỀ: Vòng đời kỳ diệu của loài bướm
+PHONG CÁCH: ${STYLES.mat_cat}
+NGUỒN: Kiến thức Khoa học tự nhiên
+
+Trứng bướm? | nhỏ xíu dưới lá @muse: tiny round pearlescent butterfly eggs clustered under a green leaf
+Bạn có biết mọi chú bướm rực rỡ đều bắt đầu từ những quả trứng nhỏ xíu dưới mặt lá xanh?
+
+1. Sâu bướm | ăn lá lớn nhanh @muse: cute green caterpillar eating a fresh leaf
+Một: trứng nở thành sâu bướm. Nó ăn lá liên tục mỗi ngày để tích năng lượng lớn thật nhanh.
+
+2. Kén nhộng | phép màu tĩnh lặng @muse: emerald green chrysalis hanging from a slender twig
+Hai: đủ lớn, sâu bướm bám chắc vào cành cây và tự tạo chiếc kén nhộng bảo vệ cơ thể bên trong.
+
+3. Bướm thoát kén | bước ra ánh sáng @muse: colorful butterfly emerging from a split chrysalis
+Ba: sau một đến hai tuần, lớp vỏ tách ra và một chú bướm với đôi cánh ẩm ướt bước ra ngoài.
+
+4. Cất cánh bay | thụ phấn cho hoa @muse: vibrant monarch butterfly spreading wings near wildflowers
+Bốn: đôi cánh khô dần dưới nắng, sẵn sàng bay đi hút mật và giúp muôn loài hoa thụ phấn.
+
+4 giai đoạn | phép màu thiên nhiên @cacbuoc
+- Trứng nằm dưới mặt lá
+- Sâu bướm ăn lá lớn nhanh
+- Kén nhộng biến hóa bên trong
+- Bướm trưởng thành cất cánh bay
+Chỉ trong vài tuần, một sinh vật nhỏ bé đã biến hóa ngoạn mục như thế!`
+};
 
 const $ = id => document.getElementById(id);
-let LEN = 60, KHO = null, PA = {}, PA_RX = null;
+let LEN = 60, KHO = null, PA = {}, PA_RX = null, DONE_TITLES = [];
+
+function currentTopicLabel() {
+  const k = $('vtTopic').value;
+  return (TOPICS[k] || TOPICS.tu_do).name;
+}
+function currentStylePrompt() {
+  const k = $('vtStyle').value;
+  if (k === 'tu_nhap') return $('vtStyleCustom').value.trim() || STYLES.but_long;
+  return STYLES[k] || STYLES.but_long;
+}
+function currentToneText() {
+  return TONES[$('vtTone').value] || TONES.cuon_hut;
+}
+function onTopicCfg() {
+  const k = $('vtTopic').value;
+  localStorage.setItem('hdvt_topic', k);
+  $('topic').placeholder = (TOPICS[k] || TOPICS.tu_do).ph;
+}
+function onStyleCfg() {
+  const k = $('vtStyle').value;
+  localStorage.setItem('hdvt_style', k);
+  $('vtStyleCustom').classList.toggle('hide', k !== 'tu_nhap');
+}
+function buildStyleDraw() {
+  return `Draw clean standalone explainer illustrations on a pure solid white background (#FFFFFF) for a whiteboard video. Keep EVERY image in exactly this style:
+- ${currentStylePrompt()}
+- Centered subject with generous empty white margins on all sides. No floor shadow, no frame, no border.
+- NO text, NO letters, NO numbers, NO logos, NO watermark anywhere (signs, books, and screens stay blank).
+- Understand the Vietnamese idea below and draw ONE clear iconic scene or object showing it.`;
+}
+function avoidLine() {
+  return DONE_TITLES.length ? `\nĐÃ LÀM RỒI (đừng lặp lại): ${[...new Set(DONE_TITLES)].slice(0, 20).join('; ')}.` : '';
+}
 
 async function api(path, opt = {}) {
   const r = await fetch(path, { ...opt, headers: { 'content-type': 'application/json', ...(opt.headers || {}) } });
@@ -381,299 +480,157 @@ document.querySelectorAll('#lens .chip').forEach(b => b.onclick = () => {
   $('lenCustom').classList.toggle('hide', LEN !== 0);
   preview();
 });
-let KIND = 'kienthuc';
-document.querySelectorAll('#kinds .chip').forEach(b => b.onclick = () => {
-  KIND = b.dataset.kind; document.querySelectorAll('#kinds .chip').forEach(x => x.classList.toggle('on', x === b));
-  $('schoolBox').classList.toggle('hide', KIND !== 'truong'); $('suaTruong').classList.toggle('hide', KIND !== 'truong');
-  if (KIND === 'truong') fillSchools();
-});
-function schoolId() { return $('school').value === '_new' ? khongDau($('schoolNew').value.trim()).replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') : $('school').value; }
-function fillSchools() {
-  const ids = Object.keys((KHO && KHO.truong) || {}).filter(x => x !== 'anh_cua_toi').sort();
-  const cur = $('school').value;
-  $('school').innerHTML = ids.map(i => `<option value="${i}">${TEN_TRUONG[i] || i.replace(/^(tw|kr)_/, '').replace(/_/g, ' ')}</option>`).join('') + '<option value="_new">+ Trường mới...</option>';
-  if (cur) $('school').value = cur;
-  ids.filter(i => !TEN_TRUONG[i]).forEach(i => api('/api/truong/' + i).then(d => { if (!d.ten_vi) return; TEN_TRUONG[i] = d.ten_vi; const o = $('school').querySelector(`option[value="${i}"]`); if (o) o.textContent = d.ten_vi; }).catch(() => {}));
-  pickSchool();
-}
-async function pickSchool() {
-  const isNew = $('school').value === '_new';
-  if (FACTS_TU && $('facts').value === FACTS_TU) $('facts').value = ''; FACTS_TU = '';
-  $('schoolNew').classList.toggle('hide', !isNew);
-  const id = schoolId();
-  const photos = (KHO.truong || {})[id] || [];
-  $('schoolPhotos').innerHTML = photos.map(f => `<img src="/img/a/truong/${id}/${f}" title="${f}" style="width:70px;height:52px;object-fit:cover;border-radius:6px">`).join('') || '<span class="muted">Chưa có ảnh thật, máy sẽ dùng hình vẽ trong kho.</span>';
-  tenChuDe();
-  if (!id || isNew) { $('schoolInfo').textContent = 'Trường mới: gõ tên trường, chọn hệ. Dán link trang chính thức vào ô thông tin bên dưới thì AI tìm chắc hơn, không có cũng được.'; return; }
-  let d = {}; try { d = await api('/api/truong/' + id); } catch (e) { /* bỏ qua */ }
-  if (d && d.muc) {
-    const lines = Object.entries(d.muc).filter(([k, v]) => v && v.gia_tri).map(([k, v]) => `- ${k}: ${v.gia_tri}${v.nam_hoc ? ' (' + v.nam_hoc + ')' : ''}${v.nguon ? ' [nguồn: ' + v.nguon + ']' : ''}`);
-    $('facts').value = `${d.ten_vi || ''} (${d.ten_en || ''}${d.ten_bd ? ', ' + d.ten_bd : ''})\nDữ liệu nghiên cứu ngày ${d.ngay || '?'}:\n` + lines.join('\n').replace(/<\/?cite[^>]*>/g, ''); FACTS_TU = $('facts').value;
-    TEN_TRUONG[id] = d.ten_vi || id; tenChuDe();
-    $('schoolInfo').textContent = `Đã nạp ${lines.length} mục dữ liệu đã kiểm chứng (ngày ${d.ngay || '?'}) vào ô thông tin bên dưới. Nếu dữ liệu đã cũ, nhờ AI kiểm tra lại trên trang trường.`;
-  } else {
-    $('schoolInfo').textContent = 'Chưa có dữ liệu nghiên cứu cho trường này. Dán thông tin từ trang chính thức vào ô bên dưới.';
-  }
-}
-async function upPhoto() {
-  const f = $('photoFile').files[0], id = schoolId();
-  if (!f || !id) return alert('Chọn trường (hoặc nhập mã trường mới) và chọn ảnh.');
-  $('photoMsg').textContent = 'Đang thu nhỏ và lưu...';
-  const img = await createImageBitmap(f);
-  const k = Math.min(1, 1400 / Math.max(img.width, img.height));
-  const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
-  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-  const b64 = c.toDataURL('image/jpeg', 0.86).split(',')[1];
-  const used = (KHO.truong[id] || []).map(x => x.replace(/\.[^.]+$/, ''));
-  let name = $('photoKind').value, n = 2;
-  while (used.includes(name) && name !== 'anh_logo_truong') name = $('photoKind').value + '_' + n++;
-  try {
-    await api('/api/truong-anh', { method: 'POST', body: JSON.stringify({ school: id, name, b64 }) });
-    (KHO.truong[id] = KHO.truong[id] || []).push(name + '.jpg');
-    $('photoMsg').textContent = 'Đã lưu ' + name + '.jpg';
-    if ($('school').value === '_new') { fillSchools(); $('school').value = id; }
-    pickSchool();
-  } catch (e) { $('photoMsg').textContent = e.message; }
-}
 function lenSeconds() { return LEN || Math.max(20, Math.round((+$('lenMin').value || 5) * 60)); }
 
-// ---------------- câu lệnh cho AI ----------------
-const RULES = `QUY TẮC NỘI DUNG (bắt buộc):
-1. BẬT TÌM KIẾM WEB. Mở và đọc trực tiếp trang nguồn chính thức (website trường, Bộ Giáo dục, Bộ Tư pháp, Văn phòng Kinh tế Văn hoá Đài Bắc, Đại sứ quán, Cục Xuất nhập cảnh...). Không dùng trí nhớ cho con số.
-2. Mỗi con số, ngày tháng, số tiền, điều kiện trong kịch bản phải có trong trang bạn đã mở. Không có thì bỏ hẳn, không đoán, không làm tròn khác đi.
-3. Ưu tiên thông tin mới nhất; nếu trang không ghi năm áp dụng thì nói rõ trong phần KIỂM TRA.
-4. Văn nói tự nhiên, câu ngắn, thân thiện với học sinh và phụ huynh. Không hứa hẹn kiểu "chắc chắn đỗ", "100% miễn phí".
-5. Ô đầu là câu hỏi hoặc điều bất ngờ gây tò mò ngay 3 giây đầu. Ô cuối là lời kêu gọi comment hoặc inbox Du Học Hải Dương.
+// ---------------- câu lệnh cho AI (đa chủ đề, đa phong cách) ----------------
+function buildRules() {
+  return `QUY TẮC NỘI DUNG (bắt buộc):
+1. Viết hoàn toàn bằng tiếng Việt tự nhiên, ${currentToneText()}.
+2. Không bịa số liệu: nếu có số liệu/quy định cụ thể thì phải chính xác theo nguồn tin cậy (nếu chưa chắc thì diễn đạt thận trọng hoặc bỏ qua).
+3. Ô đầu là câu hỏi hoặc sự thật bất ngờ gây tò mò ngay 3 giây đầu. Ô cuối là câu chốt ngắn gọn + lời kêu gọi nhẹ nhàng.
 
 ĐỊNH DẠNG (giữ đúng tuyệt đối; chữ thường; không markdown, không dấu * #, không emoji, không đánh số "Ô 1"):
 TIÊU ĐỀ: (một dòng)
-NGUỒN: (một dòng duy nhất: tên cơ quan + link; nhiều nguồn thì ngăn bằng dấu ;)
+PHONG CÁCH: ${currentStylePrompt()}
+NGUỒN: (một dòng: tên nguồn/trang tham khảo, hoặc ghi Kiến thức tổng hợp)
 (một dòng trống)
-CHỮ TO | chữ nhỏ
+CHỮ TO | chữ nhỏ @muse: <mô tả 1 khung hình bằng tiếng Anh, đồng nhất nét vẽ, KHÔNG có chữ/số/logo>
 Lời đọc của Ô, 1–2 câu.
 (một dòng trống)
 ... các Ô tiếp theo ...
-Ô cuối: dòng đầu viết "chữ to | chữ nhỏ @logo" (có chữ trước @logo).
-Không tự thêm @tên hình nào khác (phần mềm tự chọn hình), trừ @logo và 3 kiểu ô đặc biệt dưới đây. Lời đọc luôn nằm ở dòng riêng bên dưới dòng CHỮ TO | chữ nhỏ.
 
-3 KIỂU Ô ĐẶC BIỆT (dùng khi hợp nội dung, mỗi video 1–2 ô, mỗi dòng nội dung tối đa 30 ký tự):
-- So sánh 2 thứ (2 hệ, 2 nước, 2 visa): dòng đầu "CHỮ TO | chữ nhỏ @sosanh", tiếp theo dòng "- Cột trái | Cột phải" (tên 2 thứ), rồi 2–4 dòng "- Tiêu chí: giá trị trái | giá trị phải", cuối cùng là lời đọc.
-- Các bước theo thứ tự (thủ tục, quy trình): dòng đầu "CHỮ TO | chữ nhỏ @cacbuoc", tiếp theo 3–5 dòng "- Bước ...", rồi lời đọc.
-- Danh sách cần có (giấy tờ, điều kiện, đồ cần mang): dòng đầu "CHỮ TO | chữ nhỏ @danhsach", tiếp theo 3–5 dòng "- ...", rồi lời đọc.
+3 KIỂU Ô ĐẶC BIỆT (dùng khi hợp nội dung, mỗi video 1–2 ô, không gắn @muse: ở ô đặc biệt):
+- So sánh 2 thứ: dòng đầu "CHỮ TO | chữ nhỏ @sosanh", dòng "- Cột trái | Cột phải", rồi 2–4 dòng "- Tiêu chí: giá trị trái | giá trị phải", cuối cùng là lời đọc.
+- Các bước theo thứ tự: dòng đầu "CHỮ TO | chữ nhỏ @cacbuoc", rồi 3–5 dòng "- Bước ...", rồi lời đọc.
+- Danh sách cần nhớ: dòng đầu "CHỮ TO | chữ nhỏ @danhsach", rồi 3–5 dòng "- ...", rồi lời đọc.
 
-Quy tắc chữ trên bảng: chữ to tối đa 18 ký tự, đặt con số hoặc từ khoá quan trọng nhất vào đây (ví dụ "40.000 Đài tệ"); chữ nhỏ tối đa 28 ký tự. Ý liệt kê thì bắt đầu dòng bằng "1. ", "2. ", "3. ". Không lặp ý giữa các Ô.
-Quy tắc lời đọc: viết số bằng chữ khi đọc (bốn mươi nghìn Đài tệ, ngày bảy tháng mười); tên trường nước ngoài viết kèm tên tiếng Việt nếu có.
-
-Sau kịch bản, viết dòng "KIỂM TRA", rồi với MỖI con số/ngày tháng: ghi con số, link trang nguồn, và trích nguyên văn câu trong trang chứa con số đó (giữ nguyên tiếng Anh/Trung).
-TRẢ VỀ toàn bộ (kịch bản và phần KIỂM TRA) trong MỘT khối mã, để dấu "- " đầu dòng không bị đổi. Sau dòng @sosanh, @cacbuoc, @danhsach viết các dòng "- " ngay, không để dòng trống.
-Trước khi trả lời, tự soát: đúng định dạng chưa, số Ô và độ dài đúng yêu cầu chưa, mọi con số đã có câu trích chưa.`;
-
-// ---- câu lệnh riêng cho video giới thiệu trường, theo từng hệ
-const HE = {
-  ngonngu: { ten: 'Hệ ngôn ngữ (học tiếng)', chu: 'hệ ngôn ngữ', nguoi: 'người muốn học tiếng trước, chưa đủ điều kiện vào đại học, hoặc muốn thử sống ở nước ngoài', hoi: ['Lớp tiếng học ở cơ sở nào, có khác địa chỉ chính của trường không, đi lại bằng gì', 'Một năm mấy kỳ, mỗi kỳ mấy tuần, mỗi tuần mấy giờ, chia mấy trình độ', 'Học phí một kỳ của đúng lớp dành cho người xin visa du học tiếng, đã gồm những gì', 'Các khoản khác: bảo hiểm, giáo trình, phí đăng ký, đặt cọc', 'Ký túc xá: nằm ở đâu so với chỗ học, phòng mấy người, giá bao nhiêu, có chắc còn chỗ không', 'Ngày khai giảng và HẠN NỘP HỒ SƠ dành cho người cần xin visa', 'Điều kiện đầu vào và giấy tờ', 'Học bổng: tiền, số suất, và ĐIỀU KIỆN KÈM THEO (học mấy kỳ mới được xét, có được nhận hai loại cùng lúc không)', 'Quy định dễ bị đuổi hoặc mất học phí: vắng bao nhiêu giờ, làm thêm khi chưa có giấy phép', 'Học xong có thể đi tiếp hướng nào'] },
-  daihoc: { ten: 'Hệ đại học chính quy', chu: 'hệ đại học', nguoi: 'học sinh lớp 12 hoặc đã tốt nghiệp cấp 3', hoi: ['Ngành nào NHẬN sinh viên quốc tế ở đợt đang tuyển, dạy bằng tiếng gì', 'Yêu cầu tiếng (cấp độ TOCFL, TOPIK, IELTS), học bạ, tài chính', 'Học phí MỘT KỲ của ngành đó và các khoản phí khác, áp dụng năm học nào', 'Học bổng tân sinh viên: tiền, mấy kỳ, điều kiện GIỮ học bổng', 'Hạn nộp hồ sơ từng đợt và kỳ nhập học', 'Ký túc xá: vị trí, giá, có ưu tiên năm nhất không', 'Môn học hoặc thực hành khác biệt, thực tập ở đâu', 'Điều kiện ra trường (chứng chỉ, tín chỉ)', 'Tỷ lệ hoặc số sinh viên quốc tế nếu trường công bố'] },
-  hopTac: { ten: 'Hệ vừa học vừa làm / lớp chuyên ban', chu: 'hệ vừa học vừa làm', nguoi: 'học sinh muốn có chỗ thực hành, giảm gánh nặng tiền cho gia đình', hoi: ['TÊN CHÍNH THỨC của lớp, năm tuyển, và có trong danh sách được Bộ Giáo dục nước đó duyệt không', 'Lịch học và lịch thực tập từng năm, thực tập ở doanh nghiệp nào nếu trường công bố', 'Thực tập có hưởng lương không, trường viết nguyên văn thế nào', 'Học phí và hỗ trợ từng năm (năm nào miễn, giảm, năm nào đóng đủ)', 'Yêu cầu tiếng lúc nhập học và ở từng năm sau, không đạt thì sao', 'Ràng buộc: phải làm bao lâu, đổi ngành hoặc bỏ học thì sao', 'Ký túc xá, bảo hiểm, các khoản phí khác', 'Hạn nộp, vòng phỏng vấn, giấy tờ', 'Bằng nhận được khi tốt nghiệp'] },
-  thacsi: { ten: 'Hệ thạc sĩ', chu: 'hệ thạc sĩ', nguoi: 'người đã có bằng đại học, muốn học lên hoặc chuyển hướng nghề', hoi: ['Ngành nhận sinh viên quốc tế, dạy bằng tiếng gì, mấy năm', 'Yêu cầu bằng cấp, điểm, chứng chỉ, kế hoạch nghiên cứu', 'Học phí một kỳ, phí tín chỉ', 'Học bổng, trợ giảng: tiền, thời hạn, điều kiện giữ', 'Hạn nộp hồ sơ', 'Điều kiện tốt nghiệp', 'Phòng nghiên cứu, thế mạnh thật của khoa', 'Ký túc xá'] },
-  tongquan: { ten: 'Tổng quan cả trường', chu: '', nguoi: 'học sinh và phụ huynh lần đầu nghe tên trường', hoi: ['Trường công hay tư, mạnh về ngành gì, bằng chứng là gì', 'Vị trí, đi lại', 'Có những hệ nào cho sinh viên Việt Nam', 'Học phí một kỳ của vài ngành tiêu biểu, năm học nào', 'Học bổng và điều kiện giữ', 'Yêu cầu tiếng', 'Hạn nộp gần nhất', 'Ký túc xá'] },
-};
-const TEN_TRUONG = {}; let CHU_DE_TU = '', FACTS_TU = '';
-$('he').innerHTML = Object.entries(HE).map(([k, h]) => `<option value="${k}">${h.ten}</option>`).join('');
-const tenTruong = () => $('school').value === '_new' ? $('schoolNew').value.trim() : (TEN_TRUONG[$('school').value] || $('school').value);
-function tenChuDe() {   // tự điền chủ đề, không đè lên chủ đề người dùng tự gõ
-  if ($('topic').value.trim() && $('topic').value !== CHU_DE_TU) return;
-  const t = tenTruong(); CHU_DE_TU = t ? `Giới thiệu ${HE[$('he').value].chu ? HE[$('he').value].chu + ' ' : ''}${/^(trường|đại học|học viện|cao đẳng)/i.test(t) ? t : 'trường ' + t}` : ''; $('topic').value = CHU_DE_TU;
+Quy tắc chữ trên bảng: chữ to tối đa 18 ký tự; chữ nhỏ tối đa 28 ký tự. Ý liệt kê bắt đầu bằng "1. ", "2. ", "3. ". Không lặp ý giữa các Ô.
+Quy tắc lời đọc: viết con số bằng chữ khi đọc (tám mươi hai xăng ti mét, một trăm phần trăm).
+Trả về TOÀN BỘ kịch bản trong MỘT khối mã để dấu "- " không bị đổi.`;
 }
-// hình trong kho hợp với bài giới thiệu trường (chỉ đưa tên nào đang có thật trong kho)
-const HINH_TRUONG = 'cong_truong_dai_hoc truong_dai_hoc truong_nao_phu_hop hoc_sinh_xem_gioi_thieu_truong hoc_sinh_ngac_nhien hoc_sinh_suy_nghi_chon_nganh hoc_sinh_tim_thong_tin_dien_thoai la_ban_dinh_huong nga_re_hai_con_duong thap_101 tau_cao_toc_dai_loan di_xe_buyt mua_the_giao_thong lac_duong giang_duong giao_su_giang_bai lop_hoc_tieng hoc_tieng_trung hoc_tieng_han nhom_hoc_tieng luyen_noi_cung_ban sach_giao_trinh_tieng the_tu_vung thi_tocfl_may_tinh chung_chi_tocfl chung_chi_topik hoc_nhu_the_nao hoc_thong_qua_du_an hoc_nghe_trong_xuong phong_thi_nghiem thuc_tap_cong_ty lam_viec_gi chuyen_nganh_hoc hoc_nganh_gi nganh_co_khi_ky_thuat nganh_cong_nghe_thong_tin nganh_dien_tu_ban_dan nganh_quan_tri_khach_san nganh_kinh_doanh_quoc_te nganh_lam_dep nganh_dau_bep nganh_logistics nganh_dieu_duong cau_lac_bo_am_nhac giao_luu_van_hoa_quoc_te quan_ly_thoi_gian ke_hoach_hoc_tap dong_hoc_phi phi_cho_truong bam_may_tinh_chi_phi chi_phi_du_hoc bo_me_lo_hoc_phi so_chi_tieu_hang_ngay the_bao_hiem_y_te hoc_bong nhan_tien_hoc_bong nhan_giay_khen diem_chuyen_can bang_diem ky_tuc_xa_dai_loan ky_tuc_xa_han_quoc phong_ky_tuc_xa_hai_nguoi phong_tro don_dang_ky_nhap_hoc ho_so_du_hoc nop_ho_so danh_sach_kiem_tra_ho_so lich_khoanh_han_chot tiec_nuoi_vi_tre_han phong_van_visa nhan_visa_vui_mung giay_phep_lam_them gioi_han_gio_lam_them lam_chui thu_canh_bao_nha_truong tu_van_vien_gio_ngon_tro_canh_bao giay_xac_nhan_so_du tuoi_18_den_22 gia_dinh_hop_ban_ke_hoach phu_huynh_lo_lang tu_van_phu_huynh bang_tot_nghiep le_tot_nghiep leo_bac_thang_muc_tieu may_bay_cat_canh chuan_bi_vali tro_ly_khoa hoc_sinh_co_don giao_vien_ban_ngu bi_om_nam_giuong'.split(' ');
-const DONG_TRUONG = `CẤM viết những câu sau, vì dán vào trường nào cũng đúng:
-- "Bạn muốn đi du học mà chưa biết chọn trường nào?", "Hôm nay Du Học Hải Dương sẽ giới thiệu...", "Đến đây chắc hẳn nhiều bạn...", "Thử tưởng tượng...", "Vậy trường có gì thú vị?"
-- "vô cùng thuận tiện", "môi trường năng động", "cơ sở vật chất hiện đại", "lợi thế đáng cân nhắc", "theo thông tin của trung tâm" lặp đi lặp lại.
-- Ô chỉ để chuyển ý hoặc chỉ khuyên "hãy hỏi kỹ". Muốn khuyên thì nói rõ hỏi câu gì và vì sao.
 
-MỖI Ô PHẢI ĐỦ HAI VẾ: một sự thật cụ thể, và điều đó nghĩa là gì với người học.
-DỞ: "Mỗi kỳ học kéo dài mười một tuần, với tổng thời lượng là một trăm sáu mươi lăm giờ học."
-HAY: "Mỗi tuần mười lăm giờ, tính ra ba giờ một ngày. Vừa đủ giờ để xin visa học tiếng."
-DỞ: "Học bổng chuyên cần trị giá một nghìn Đài tệ dành cho học viên đáp ứng điều kiện."
-HAY: "Có học bổng ba nghìn Đài tệ, nhưng phải học hết một kỳ và đăng ký học tiếp mới được xét. Đừng tính vào tiền kỳ đầu."
-DỞ: "Hãy hỏi kỹ địa điểm và chi phí ký túc xá."
-HAY: "Ký túc xá mười nghìn Đài tệ một học kỳ, phòng sáu người. Nhưng lớp ở Đài Bắc, trường chính lại ở Cơ Long, nên hỏi rõ ký túc nằm bên nào kẻo mỗi ngày đi tàu đi về."
-(Ví dụ trên của một trường khác, chỉ học cách viết, không lấy số liệu.)`;
-function lenhTruong() {
-  const sec = lenSeconds(), cells = Math.max(5, Math.round((sec - 4) / 5.6)), words = Math.round((sec - 4 - cells * 0.35) * 4.2 / 10) * 10;
-  const h = HE[$('he').value], id = schoolId(), photos = ((KHO && KHO.truong) || {})[id] || [], facts = $('facts').value.trim(), ph = x => Math.max(1, Math.round((cells - 3) * x));
-  const hinh = HINH_TRUONG.filter(n => KHO && KHO.names.includes(n)), nay = new Date().toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });
-  const luat = RULES.replace(/5\. Ô đầu là[^\n]*\n/, '').replace(/Không tự thêm @tên hình nào khác[^\n]*\n/, 'Lời đọc luôn nằm ở dòng riêng bên dưới dòng CHỮ TO | chữ nhỏ.\n');
-  return `Bạn là người tư vấn du học lâu năm của Du Học Hải Dương, nói thẳng, tính tiền kỹ cho phụ huynh, không quảng cáo hộ trường. Hãy viết kịch bản video vẽ tay dọc (TikTok/Reels) về: ${$('topic').value.trim() || 'giới thiệu ' + tenTruong()}.
-Hệ cần giới thiệu: ${h.ten}. Người xem chính: ${h.nguoi}, và bố mẹ của họ.
-Hôm nay là ${nay}.
-Độ dài: ${cells} Ô kể cả Ô kết, tổng lời đọc khoảng ${words} tiếng.
-
-BƯỚC 1. TÌM THÔNG TIN TRƯỚC, chưa viết vội
-Mở trang chính thức của trường, và mở cả các TRANG CON: chương trình học, học phí, quy chế, học bổng, ký túc xá, đời sống sinh viên, hỏi đáp, thông báo mới. Phần quan trọng nhất thường nằm ở quy chế và trang ký túc xá chứ không ở trang giới thiệu. Tìm cho đủ:
-${h.hoi.map((x, i) => `${i + 1}. ${x}`).join('\n')}
-- Đọc hết cả điều khoản, không chỉ lấy con số. Con số nào có điều kiện kèm theo thì phải nói điều kiện.
-- Không lẫn thông tin của hệ khác, cơ sở khác, năm khác. Trang tiếng Trung hoặc tiếng Hàn thường đủ hơn trang tiếng Anh.
-- Mục nào không tìm thấy thì không nói trong lời đọc, ghi vào phần CÒN THIẾU ở cuối.
-
-BƯỚC 2. CHỌN MỘT GÓC KỂ
-Tìm điều khác biệt nhất hoặc trái với suy nghĩ thường gặp về trường này: địa chỉ dễ nhầm, cách học lạ, khoản tiền ít ai nói, quy định dễ dính. Dùng nó làm Ô mở đầu, và nhắc lại ở gần cuối.
-
-BƯỚC 3. VIẾT, theo thứ tự câu hỏi trong đầu người xem
-- 1 Ô mở đầu: nói ngay điều khác biệt đó, có tên trường hoặc con số thật. Nghe 3 giây là biết video này về cái gì.
-- 1 Ô tên trường (tên Việt, chữ nhỏ ghi tên gốc) kèm hệ học và hợp với ai.
-- Khoảng ${ph(.18)} Ô: học ở đâu, ở chỗ nào, đi lại ra sao.
-- Khoảng ${ph(.22)} Ô: học cái gì, học thế nào, khác trường khác ở đâu.
-- Khoảng ${ph(.27)} Ô: tốn bao nhiêu. Cộng các khoản trường có công bố thành một con số dễ hình dung cho kỳ đầu, nói rõ gồm những khoản nào và chưa gồm khoản nào. Rồi tới học bổng kèm điều kiện.
-- Khoảng ${ph(.18)} Ô: điều kiện, hạn nộp, ngày khai giảng.
-- Khoảng ${ph(.15)} Ô: điều cần cân nhắc, nói thật, lấy từ quy định hoặc hoàn cảnh thực tế. Ai KHÔNG nên chọn trường này.
-- 1 Ô kết @logo: mời bình luận đúng MỘT từ khóa ngắn, nói rõ họ sẽ nhận được gì.
-Thiếu thông tin cho phần nào thì bỏ phần đó và rút ngắn bài, không kéo dài cho đủ Ô.
-
-${DONG_TRUONG}
-
-SỐ LIỆU CŨ VÀ NGÀY THÁNG
-- Số của năm trước: chữ nhỏ ghi "mức năm ...", lời đọc nói năm đúng một lần. Không gọi là học phí hiện tại.
-- Hạn hoặc ngày khai giảng đã qua so với hôm nay thì bỏ. Còn dưới 2 tháng mà cần xin visa thì phải nhắc là gấp, hỏi trường ngay còn kịp không.
-- Tự cộng, tự nhân thì ghi phép tính trong phần KIỂM TRA. Không tự đổi ra tiền Việt nếu không tra được tỷ giá hôm nay kèm link.
-
-${luat}
-${id ? `Dòng thứ 3 của kịch bản, ngay sau NGUỒN, ghi: TRƯỜNG: ${id}\n` : ''}
-HÌNH VẼ: cuối dòng "CHỮ TO | chữ nhỏ" của mỗi Ô thường, ghi một @tên_hình trong danh sách dưới, đúng với việc Ô đó nói, mỗi hình dùng một lần. Không có hình hợp thì để trống, đừng ghi hình sai ý và đừng tự nghĩ ra tên. Hình có chữ han, topik chỉ dùng cho trường Hàn Quốc; hình có chữ dai_loan, tocfl, tieng_trung, thap_101 chỉ dùng cho trường Đài Loan. Ô đã có @sosanh, @cacbuoc, @danhsach, @logo thì không thêm hình.
-${photos.length ? `Ảnh thật của trường, ưu tiên dùng: ${photos.map(f => '@' + f.replace(/\.[^.]+$/, '')).join(' ')}\n` : ''}${hinh.map(n => '@' + n).join(' ')}
-
-THÔNG TIN TÔI CÓ SẴN (vẫn phải mở trang gốc kiểm lại):
-${facts || '(chưa có, hãy tự tìm trang chính thức của trường)'}
-
-SAU PHẦN KIỂM TRA, vẫn trong khối mã, viết thêm:
-CÒN THIẾU: những mục ở Bước 1 không tìm thấy, viết thành câu hỏi để tôi gửi cho trường, kèm email hoặc điện thoại của phòng phụ trách nếu có.
-BÀI ĐĂNG FACEBOOK: 5 đến 7 dòng, mở bằng góc kể ở Bước 2, có tiền, có hạn, có điều cần lưu ý, cuối bài một từ khóa để bình luận.
-BÀI ĐĂNG TIKTOK: 1 câu kèm 5 hashtag.`;
-}
-async function copySuaTruong() {
-  const bai = $('script').value.trim(), h = HE[$('he').value], cells = Math.max(5, Math.round((lenSeconds() - 4) / 5.6));
-  if (bai.length < 200) return alert('Dán kịch bản vào bước 2 trước, rồi bấm lại nút này.');
-  const t = `Đóng vai một phụ huynh kỹ tính sắp bỏ tiền cho con đi học, tay đang lướt TikTok. Đọc kịch bản giới thiệu trường ở cuối tin nhắn này rồi làm ba bước. Hôm nay là ${new Date().toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })}.
-
-BƯỚC 1. TÌM CHỖ HỎNG, trích đúng câu:
-- Ô nào dán vào trường khác vẫn đúng, Ô nào chỉ để chuyển ý.
-- Con số nào thiếu điều kiện kèm theo làm người nghe hiểu lầm. Mở lại trang nguồn, đọc cả điều khoản quanh con số đó.
-- Hạn nào đã qua, số nào của năm cũ mà nói như hiện tại.
-- Mở các trang con của trường và cho biết bài còn bỏ sót gì trong các mục sau (${h.ten}):
-${h.hoi.map(x => '  + ' + x).join('\n')}
-
-BƯỚC 2. Chọn điều khác biệt nhất về trường này làm câu mở đầu mới.
-
-BƯỚC 3. VIẾT LẠI TOÀN BỘ còn khoảng ${cells} Ô. Bỏ Ô thừa, gộp Ô trùng ý, thêm điều bỏ sót tìm được trên trang chính thức. Phần tiền nói sớm hơn, có một con số cộng gộp cho kỳ đầu và nói rõ chưa gồm gì. Có một đến hai Ô nói thật điều cần cân nhắc.
-
-${DONG_TRUONG}
-
-${RULES.replace(/5\. Ô đầu là[^\n]*\n/, '').replace('Không tự thêm @tên hình nào khác (phần mềm tự chọn hình)', 'Giữ @tên_hình đang có nếu vẫn đúng ý, không tự nghĩ ra tên hình mới')}
-
-Ghi ngắn các chỗ hỏng ở ngoài khối mã, tối đa 8 gạch đầu dòng. Kịch bản mới, KIỂM TRA và BÀI ĐĂNG đặt trong một khối mã.
-
-KỊCH BẢN HIỆN TẠI:
-${bai}`;
-  try { await navigator.clipboard.writeText(t); $('copyMsg').textContent = 'Đã chép lệnh sửa bài. Dán vào ChatGPT, rồi chép kịch bản mới về bước 2.'; }
-  catch (e) { prompt('Chép câu lệnh này:', t); }
-}
-function schoolPart() {
-  if (KIND !== 'truong') return '';
-  const id = schoolId();
-  const photos = ((KHO && KHO.truong) || {})[id] || [];
-  return `
-
-ĐÂY LÀ VIDEO GIỚI THIỆU TRƯỜNG (series "Mỗi ngày một trường"). Dòng thứ 3 của kịch bản (ngay sau NGUỒN) ghi: TRƯỜNG: ${id}
-Thứ tự gợi ý: câu mở gây tò mò về trường → tên trường (tiếng Việt + tiếng Anh) → vị trí, đi lại → thế mạnh/ngành → hệ dành cho sinh viên Việt Nam → điều kiện tiếng/đầu vào → học phí (ghi rõ áp dụng cho hệ/năm nào) → học bổng → ưu điểm và lưu ý → trường hợp với ai → kêu gọi comment trường muốn xem tập sau.
-Chỉ dùng thông tin từ website chính thức của trường hoặc dữ liệu tôi cung cấp; mục nào không có thì bỏ, không đoán (đặc biệt ký túc xá, chi phí sinh hoạt).` +
-    (photos.length ? `
-Ảnh thật của trường có sẵn (gắn vào Ô phù hợp bằng cách ghi @tên ở cuối dòng chữ to | chữ nhỏ, mỗi ảnh một lần): ${photos.map(f => '@' + f.replace(/\.[^.]+$/, '')).join(', ')}` : '');
-}
 function promptText() {
-  if (KIND === 'truong') return lenhTruong();
   const sec = lenSeconds();
   const cells = Math.max(3, Math.round((sec - 4) / 5.6));
   const words = Math.round((sec - 4 - cells * 0.35) * 4.2 / 10) * 10;
   const nice = sec < 60 ? sec + ' giây' : (sec % 60 ? Math.floor(sec / 60) + ' phút ' + (sec % 60) + ' giây' : sec / 60 + ' phút');
-  const plan = `khoảng ${nice}: ${cells} Ô (${cells - 1} Ô nội dung + 1 Ô kết), tổng lời đọc khoảng ${words} tiếng` +
-    (sec > 240 ? '. Video dài: chia nội dung thành các phần rõ ràng, mỗi phần khoảng 8 Ô (máy sẽ vẽ mỗi phần trên một bảng riêng)' : '');
   const facts = $('facts').value.trim();
-  return `Bạn là biên tập viên nội dung của trung tâm Du Học Hải Dương (du học Đài Loan và Hàn Quốc). Hãy viết kịch bản cho một video vẽ tay dọc (TikTok/Reels) về chủ đề: ${$('topic').value.trim() || '(chủ đề)'}.
-Độ dài: ${plan}.
+  const topic = $('topic').value.trim() || '(tự chọn 1 ý hay thuộc mảng ' + currentTopicLabel() + ')';
+  return `Bạn là biên kịch video bảng trắng vẽ tay (dọc 9:16, TikTok/Reels/Shorts).
+Mảng chủ đề: ${currentTopicLabel()}.
+Chủ đề cụ thể: ${topic}.
+Độ dài: khoảng ${nice} = ${cells} Ô (gồm Ô mở và Ô kết), tổng lời đọc khoảng ${words} tiếng.${avoidLine()}
 
-${RULES}
+${buildRules()}
 
-THÔNG TIN:
-${facts || '(chưa có — hãy dùng nguồn chính thức và ghi link)'}${schoolPart()}`;
+THÔNG TIN / Ý CHÍNH TÔI CÓ:
+${facts || '(không có — hãy dùng kiến thức chuẩn và ghi nguồn rõ ràng)'}`;
 }
+
+async function copyPrompt() {
+  const t = promptText();
+  try { await navigator.clipboard.writeText(t); $('copyMsg').textContent = 'Đã chép câu lệnh viết kịch bản! Mở ChatGPT/Gemini dán vào rồi chép kết quả về Bước 2.'; }
+  catch (e) { prompt('Chép câu lệnh này:', t); }
+}
+
+async function copySuggest10() {
+  const sec = lenSeconds();
+  const t = `Gợi ý 10 chủ đề video bảng trắng vẽ tay ngắn (khoảng ${sec} giây) thuộc mảng: ${currentTopicLabel()}.
+Phong cách hình: ${currentStylePrompt()}.
+Giọng điệu: ${currentToneText()}.${$('topic').value.trim() ? `\nÝ tưởng gợi mở: ${$('topic').value.trim()}` : ''}${avoidLine()}
+
+Với mỗi chủ đề ghi gọn 3 dòng:
+1) Tên video
+2) Câu mở đầu gây tò mò (1 câu ngắn)
+3) Ý hình ảnh dễ vẽ bảng trắng nhất
+
+CHƯA viết kịch bản. Tôi sẽ nhắn số tôi chọn rồi gửi câu lệnh viết kịch bản.`;
+  try { await navigator.clipboard.writeText(t); $('copyMsg').textContent = 'Đã chép lệnh gợi ý 10 chủ đề!'; }
+  catch (e) { prompt('Chép câu lệnh này:', t); }
+}
+
+async function copyPolish() {
+  const bai = $('script').value.trim();
+  if (bai.length < 40) return alert('Dán kịch bản vào Bước 2 trước rồi bấm nút này.');
+  const cells = Math.max(3, Math.round((lenSeconds() - 4) / 5.6));
+  const t = `Hãy rà soát và sửa lại kịch bản video bảng trắng dưới đây cho cuốn hút hơn hẳn (khoảng ${cells} Ô):
+1) Câu mở đầu Ô 1 phải gây tò mò ngay trong 15 chữ đầu.
+2) Chữ to trên bảng <= 18 ký tự, chữ nhỏ <= 28 ký tự; mỗi Ô đọc gọn 1–2 câu.
+3) Viết mọi con số trong lời đọc bằng chữ.
+4) Mỗi Ô thường gắn mô tả @muse: bằng tiếng Anh đồng nhất phong cách (${currentStylePrompt()}), không có chữ/số trong ảnh.
+5) Giữ đúng định dạng dưới đây:
+
+${buildRules()}
+
+KỊCH BẢN HIỆN TẠI:
+${bai}`;
+  try { await navigator.clipboard.writeText(t); $('copyMsg').textContent = 'Đã chép lệnh sửa kịch bản!'; }
+  catch (e) { prompt('Chép câu lệnh này:', t); }
+}
+
 async function aiWrite() {
   if (!$('topic').value.trim()) return alert('Gõ chủ đề video trước.');
   if (KHO && !KHO.ai) {
-    alert('Nút này cần khoá Claude API (tốn phí theo lượt) nên chưa dùng được.\n\nTạm thời: nhắn chủ đề + độ dài cho Claude trong khung chat, hoặc bấm "Chép câu lệnh" để dùng ChatGPT/Gemini.');
+    alert('Nút này cần khoá Claude API nên chưa dùng được.\n\nHãy bấm "Chép câu lệnh viết kịch bản" để dán vào ChatGPT/Gemini.');
     return;
   }
   const sec = lenSeconds();
   const cells = Math.max(3, Math.round((sec - 4) / 5.6));
   const words = Math.round((sec - 4 - cells * 0.35) * 4.2 / 10) * 10;
-  const system = `Bạn là biên tập viên kịch bản video vẽ tay (dọc 9:16, TikTok/Reels) của trung tâm Du Học Hải Dương (du học Đài Loan và Hàn Quốc).\n\n${RULES}`;
-  const user = `Chủ đề: ${$('topic').value.trim()}\nĐộ dài: khoảng ${sec} giây = ${cells} Ô (gồm Ô kết), tổng lời đọc khoảng ${words} tiếng.\nThông tin/nguồn tôi có:\n${$('facts').value.trim() || '(không có — hãy tự tìm nguồn chính thức)'}${schoolPart()}`;
+  const system = `Bạn là biên kịch video bảng trắng vẽ tay (dọc 9:16, TikTok/Reels/Shorts).\n\n${buildRules()}`;
+  const user = `Mảng chủ đề: ${currentTopicLabel()}\nChủ đề: ${$('topic').value.trim()}\nĐộ dài: khoảng ${sec} giây = ${cells} Ô, tổng lời đọc khoảng ${words} tiếng.\nThông tin/nguồn:\n${$('facts').value.trim() || '(tự chọn nguồn tin cậy)'}`;
   $('aiBtn').disabled = true;
-  $('copyMsg').innerHTML = '<span class="spin"></span>Claude đang tìm nguồn chính thức và viết (khoảng 1–2 phút)...';
+  $('copyMsg').innerHTML = '<span class="spin"></span>Claude đang viết kịch bản...';
   try {
     const j = await api('/api/viet', { method: 'POST', body: JSON.stringify({ system, user }) });
     $('script').value = j.script; preview();
-    $('copyMsg').innerHTML = '<div class="ok">Đã viết xong và dán vào bước 2. Hãy liếc phần KIỂM TRA ở cuối kịch bản trước khi tạo video.</div>';
+    $('copyMsg').innerHTML = '<div class="ok">Đã viết xong và dán vào Bước 2.</div>';
     $('script').scrollIntoView({ behavior: 'smooth' });
   } catch (e) { $('copyMsg').innerHTML = `<div class="warn">${escH(e.message)}</div>`; }
   $('aiBtn').disabled = false;
 }
+
 async function copyGpt() {
-  const t = `Bạn là biên tập viên kịch bản video vẽ tay (dọc 9:16, TikTok/Reels) của trung tâm Du Học Hải Dương (du học Đài Loan và Hàn Quốc). Người dùng sẽ gửi chủ đề, độ dài, và có thể kèm thông tin/link. Nhiệm vụ: trả về DUY NHẤT kịch bản đúng định dạng dưới đây để dán thẳng vào phần mềm, không chào hỏi, không giải thích thêm.
+  const t = `Bạn là biên kịch video bảng trắng vẽ tay (dọc 9:16, TikTok/Reels/Shorts) đa chủ đề. Người dùng sẽ gửi mảng chủ đề, phong cách vẽ, độ dài và có thể kèm thông tin/link. Chỉ trả về DUY NHẤT kịch bản đúng định dạng dưới đây trong 1 khối mã.
 
-ĐỘ DÀI: giọng đọc khoảng 4 tiếng mỗi giây. 30 giây ≈ 5 Ô, 1 phút ≈ 10 Ô, 2 phút ≈ 20 Ô, 3 phút ≈ 31 Ô (đã gồm Ô kết). Mỗi Ô có lời đọc khoảng 18–24 tiếng.
+ĐỘ DÀI: giọng đọc khoảng 4 tiếng mỗi giây. 30 giây ≈ 5 Ô, 1 phút ≈ 10 Ô, 2 phút ≈ 20 Ô, 3 phút ≈ 31 Ô.
 
-${RULES}`;
-  try { await navigator.clipboard.writeText(t); alert('Đã chép hướng dẫn. Dán vào ô "Hướng dẫn" khi tạo GPT (ChatGPT) hoặc Gem (Gemini).'); }
+${buildRules()}`;
+  try { await navigator.clipboard.writeText(t); alert('Đã chép hướng dẫn trợ lý. Dán vào GPT (ChatGPT) hoặc Gem (Gemini).'); }
   catch (e) { prompt('Chép hướng dẫn này:', t); }
 }
+
 async function copyFix(now, target) {
   const cells = Math.max(3, Math.round((target - 4) / 5.6));
   const t = `Kịch bản video dưới đây đang dài khoảng ${now} giây, tôi cần khoảng ${target} giây (khoảng ${cells} Ô, mỗi Ô 1–2 câu lời đọc).
-Hãy ${now < target ? 'viết thêm Ô hoặc thêm ý vào lời đọc' : 'rút gọn lời đọc và gộp/bớt Ô'} cho đúng độ dài đó.
-Giữ nguyên ĐỊNH DẠNG (TIÊU ĐỀ, NGUỒN, mỗi Ô: dòng "CHỮ TO | chữ nhỏ" rồi lời đọc, các Ô cách nhau 1 dòng trống, Ô cuối có @logo).
-Không bịa thông tin mới: chỉ dùng thông tin đã có hoặc nguồn chính thức có link. Nếu không đủ thông tin chính xác để viết dài hơn thì giữ nguyên và nói rõ cho tôi biết.
-Cuối cùng giữ phần KIỂM TRA (liệt kê con số, ngày tháng kèm link).
+Hãy ${now < target ? 'viết thêm Ô hoặc ý chi tiết' : 'rút gọn lời đọc và gộp/bớt Ô'} cho đúng độ dài đó.
+Giữ nguyên ĐỊNH DẠNG (TIÊU ĐỀ, PHONG CÁCH, NGUỒN, mỗi Ô "CHỮ TO | chữ nhỏ @muse: ...", các Ô cách nhau 1 dòng trống).
 
 KỊCH BẢN HIỆN TẠI:
 ${$('script').value}`;
-  try { await navigator.clipboard.writeText(t); alert('Đã chép câu lệnh. Dán vào ChatGPT/Gemini (cùng cuộc trò chuyện), rồi dán kịch bản mới vào đây.'); }
-  catch (e) { prompt('Chép câu lệnh này:', t); }
-}
-async function copyPrompt() {
-  if (KIND === 'truong' && !tenTruong()) return alert('Gõ tên trường trước.');
-  const t = promptText();
-  try { await navigator.clipboard.writeText(t); $('copyMsg').textContent = 'Đã chép câu lệnh. Mở ChatGPT/Gemini, dán vào, rồi chép kịch bản trả về dán vào bước 2.'; }
+  try { await navigator.clipboard.writeText(t); alert('Đã chép câu lệnh chỉnh độ dài.'); }
   catch (e) { prompt('Chép câu lệnh này:', t); }
 }
 
 // ---------------- đọc kịch bản (giống engine/kichban.py) ----------------
-const META = { 'tieu de': 'title', 'nguon': 'source', 'giong': 'voice', 'truong': 'school' };
-const khongDau = s => s.toLowerCase().normalize('NFD').replace(/đ/g, 'd').replace(/[\u0300-\u036f]/g, '');
-// ChatGPT hay đổi "- " thành "* ", chèn dòng trống sau dòng @sosanh, bọc ``` và **đậm**: đưa về dạng chuẩn (giống don_dep trong engine/kichban.py)
+const META = { 'tieu de': 'title', 'nguon': 'source', 'giong': 'voice', 'phong cach': 'style', 'chu de': 'style' };
+const khongDau = s => String(s || '').toLowerCase().normalize('NFD').replace(/đ/g, 'd').replace(/[\u0300-\u036f]/g, '');
 const donDep = t => t.replace(/\r/g, '').replace(/^[ \t]*```.*$/gm, '').replace(/\*\*/g, '').replace(/^[ \t]*[*●▪◦·][ \t]+/gm, '- ')
   .replace(/^([^\n]*\|[^\n]*@(?:sosanh|so_sanh|cacbuoc|cac_buoc|timeline|danhsach|danh_sach|checklist)[ \t]*)\n(?:[ \t]*\n)+(?=[ \t]*[-•✓✔+–][ \t])/gim, '$1\n')
   .replace(/^([ \t]*[-•✓✔+–][ \t][^\n]*)\n(?:[ \t]*\n)+(?=[ \t]*[-•✓✔+–][ \t])/gm, '$1\n');
 const ITEM_RX = /^\s*(?:[-•✓✔+*●▪◦·]|\u2013)\s+/;
 const KINDS = { sosanh: 'sosanh', so_sanh: 'sosanh', cacbuoc: 'cacbuoc', cac_buoc: 'cacbuoc', timeline: 'cacbuoc', danhsach: 'danhsach', danh_sach: 'danhsach', checklist: 'danhsach' };
 const KIND_TEN = { sosanh: 'Ô so sánh 2 cột', cacbuoc: 'Ô các bước', danhsach: 'Ô danh sách tick' };
+
 function parse(text) {
-  const out = { title: '', source: '', school: '', blocks: [], warnings: [] };
+  const out = { title: '', source: '', style: '', blocks: [], warnings: [] };
   const groups = []; let cur = []; let lastMeta = null;
   text = donDep(text).replace(/[\u2060\ufffc\u200b\ufeff]/g, '')
-    .replace(/^((?:TIÊU ĐỀ|TIEU DE|NGUỒN|NGUON|GIỌNG|GIONG|TRƯỜNG|TRUONG)\s*:[^\n|]*?)\s+((?:NGUỒN|NGUON|GIỌNG|GIONG|TRƯỜNG|TRUONG)\s*:)/gim, '$1\n$2');
+    .replace(/^((?:TIÊU ĐỀ|TIEU DE|NGUỒN|NGUON|GIỌNG|GIONG|PHONG CÁCH|PHONG CACH|CHỦ ĐỀ|CHU DE)\s*:[^\n|]*?)\s+((?:NGUỒN|NGUON|GIỌNG|GIONG|PHONG CÁCH|PHONG CACH|CHỦ ĐỀ|CHU DE)\s*:)/gim, '$1\n$2');
   for (const raw of text.split('\n')) {
     const line = raw.trim();
     if (!line.includes('|') && /^(KIỂM TRA|KIEM TRA)\b/.test(line)) break;
-    const m = line.match(/^([^:|@]{2,12}):\s*(.*)$/);
+    const m = line.match(/^([^:|@]{2,14}):\s*(.*)$/);
     if (m && META[khongDau(m[1]).trim()]) { lastMeta = META[khongDau(m[1]).trim()]; out[lastMeta] = m[2].trim(); continue; }
     if (line && lastMeta && !cur.length && !line.includes('|')) { out[lastMeta] = (out[lastMeta] + ' ; ' + line).replace(/^ ; /, ''); continue; }
     lastMeta = null;
@@ -684,8 +641,13 @@ function parse(text) {
   if (cur.length) groups.push(cur);
   groups.forEach((g, gi) => {
     let head = g[0];
-    const mi = head.match(/^(.*?@[A-Za-z0-9_./-]+)\s+([^@].*)$/);
-    if (mi && !mi[2].includes('|')) { head = mi[1]; g = [head, mi[2], ...g.slice(1)]; }
+    let musePrompt = null;
+    const mm = head.match(/@muse:\s*(.+)$/i);
+    if (mm) { musePrompt = mm[1].trim(); head = head.slice(0, mm.index).trim(); }
+    else {
+      const mi = head.match(/^(.*?@[A-Za-z0-9_./-]+)\s+([^@].*)$/);
+      if (mi && !mi[2].includes('|')) { head = mi[1]; g = [head, mi[2], ...g.slice(1)]; }
+    }
     const imgs = [...head.matchAll(/@([A-Za-z0-9_./-]+)/g)].map(x => x[1]);
     head = head.replace(/\s*@[A-Za-z0-9_./-]+/g, '').trim();
     let num = null; const m = head.match(/^(\d{1,2})[.)]\s+(.*)$/);
@@ -693,28 +655,27 @@ function parse(text) {
     const parts = head.split('|').map(x => x.trim());
     let big = parts[0] || '', small = parts.slice(1).filter(Boolean).join(' ');
     if (!big) { big = small; small = ''; }
-    if (!big && imgs[0] && imgs[0].toLowerCase() === 'logo') big = 'Inbox ngay nhé!';
     const items = g.slice(1).filter(l => ITEM_RX.test(l)).map(l => l.replace(ITEM_RX, '').trim());
     const kind = KINDS[(imgs[0] || '').toLowerCase()] || null;
     const say = g.slice(1).filter(l => !ITEM_RX.test(l)).join(' ').trim() || parts.filter(Boolean).join(' ');
     if (big.length > 26) out.warnings.push(`Ô ${gi + 1}: chữ to dài ${big.length} ký tự, nên dưới 20.`);
     if (small.length > 34) out.warnings.push(`Ô ${gi + 1}: chữ nhỏ dài, nên dưới 30 ký tự.`);
     if (g.length < 2) out.warnings.push(`Ô ${gi + 1}: chưa có lời đọc.`);
-    const blk = { big, small, say, num, img: kind ? null : (imgs[0] || null), cta: !!(imgs[0] && imgs[0].toLowerCase() === 'logo') };
+    const blk = { big, small, say, num, img: kind ? null : (imgs[0] || null), muse: musePrompt, cta: !!(imgs[0] && imgs[0].toLowerCase() === 'logo') };
     if (kind) {
       if (items.length >= (kind === 'sosanh' ? 3 : 2)) { blk.kind = kind; blk.items = items.slice(0, 6); }
       else out.warnings.push(`Ô ${gi + 1}: @${imgs[0]} cần các dòng bắt đầu bằng "- " (so sánh: dòng đầu là 2 cột, sau đó ít nhất 2 dòng).`);
     }
     out.blocks.push(blk);
   });
-  if (text.trim() && !out.source) out.warnings.push('Chưa có dòng NGUỒN: nên ghi nguồn chính thức để nội dung đáng tin.');
   return out;
 }
-const CHUNG = new Set(['du học', 'hàn quốc', 'đài loan', 'học sinh', 'sinh viên', 'du học sinh', 'nhật bản', 'trung quốc']);
+
+const CHUNG = new Set(['học sinh', 'kiến thức', 'video', 'hướng dẫn', 'bài học', 'tự học']);
 let KIDX = null;
 function buildIdx() {
   const df = {}; KIDX = {};
-  for (const name of KHO.names) {
+  for (const name of (KHO && KHO.names) || []) {
     const m = KHO.meta[name] || {};
     const kws = (m.tu_khoa || []).map(k => k.toLowerCase().trim()).filter(k => k.length >= 2);
     kws.forEach(k => df[k] = (df[k] || 0) + 1);
@@ -724,20 +685,9 @@ function buildIdx() {
 }
 const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 function hasWord(text, kw) { return new RegExp('(^|[^\\p{L}\\p{N}])' + esc(kw) + '($|[^\\p{L}\\p{N}])', 'u').test(text); }
-function pick(b, used, school) {
-  const photos = ((KHO && KHO.truong) || {})[school] || [];
+function pick(b, used) {
   pick.score = 99;
-  if (b.img && b.img.includes('/')) return b.img.startsWith('truong/') ? b.img : 'truong/' + b.img;
-  if (b.img) { const f = photos.find(x => x.replace(/\.[^.]+$/, '') === b.img); if (f) return `truong/${school}/${f}`; }
   if (b.img && KIDX[b.img]) return b.img;
-  if (photos.length) {
-    const text = khongDau(b.big + ' ' + b.small + ' ' + b.say);
-    for (const f of photos) {
-      const words = f.replace(/\.[^.]+$/, '').split('_').filter(w => w.length > 2 && w !== 'anh' && w !== 'logo' && w !== 'truong');
-      const p = `truong/${school}/${f}`;
-      if (!/logo/.test(f) && !used.includes(p) && words.some(w => text.includes(w))) return p;
-    }
-  }
   const big = (b.big + ' ' + b.small).toLowerCase(), say = b.say.toLowerCase();
   const words = (khongDau(big + ' ' + say).match(/\w+/g) || []).filter(w => w.length > 2);
   let best = null, score = 0;
@@ -752,12 +702,12 @@ function pick(b, used, school) {
     if (sc > score) { best = name; score = sc; }
   }
   pick.score = score;
-  return best || 'tu_van_giai_thich';
+  return best || null;
 }
-pick.score = 99;
-const VN_OK = new Set(['Hai', 'Ba', 'Nam', 'Theo', 'Con', 'Cho', 'Khi', 'Thi', 'Tim', 'Vi', 'Do', 'Ai', 'Anh', 'Em', 'Mai', 'Nay', 'Sau', 'Hoa', 'Lan', 'Tin', 'In', 'Bao', 'Hay', 'Ban', 'Toi', 'Chi', 'Co', 'Sang', 'Tu', 'Ca', 'Ra', 'Vao', 'Da', 'Ta', 'Nhu', 'Quang', 'Han', 'Long', 'Minh', 'Linh', 'Phuong', 'Thu', 'Thanh', 'Trung', 'Bac', 'Dong', 'Tay', 'Ninh', 'Giang', 'Yen', 'Ha', 'Hai Duong']);
+pick.score = 0;
+
+const VN_OK = new Set(['Hai', 'Ba', 'Nam', 'Theo', 'Con', 'Cho', 'Khi', 'Thi', 'Tim', 'Vi', 'Do', 'Ai', 'Anh', 'Em', 'Mai', 'Nay', 'Sau', 'Hoa', 'Lan', 'Tin', 'In', 'Bao', 'Hay', 'Ban', 'Toi', 'Chi', 'Co', 'Sang', 'Tu', 'Ca', 'Ra', 'Vao', 'Da', 'Ta', 'Nhu', 'Quang', 'Han', 'Long', 'Minh', 'Linh', 'Phuong', 'Thu', 'Thanh', 'Trung', 'Bac', 'Dong', 'Tay', 'Ninh', 'Giang', 'Yen', 'Ha']);
 function missingWords(text) {
-  // vùng đã có trong từ điển
   const cov = new Uint8Array(text.length);
   if (PA_ALL) for (const m of text.matchAll(PA_ALL)) cov.fill(1, m.index + m[1].length, m.index + m[0].length);
   const out = []; let cur = null, lastEnd = -9;
@@ -768,7 +718,7 @@ function missingWords(text) {
     const vn = /[\u00C0-\u1EF9\u0110\u0111]/;
     if (vn.test(next) || vn.test(before) || (!/[A-Z].*[A-Z]/.test(w) && (vn.test(prevW) && /^[A-ZĐ\u00C0-\u1EF9]/.test(prevW) || vn.test(nextW) && /^[A-ZĐ\u00C0-\u1EF9]/.test(nextW)))) { if (cur) { out.push(cur); cur = null; } continue; }
     const latin = /[A-Z].*[A-Z]/.test(w) || /[fjwz]/i.test(w) || (/^[A-Z]/.test(w) && !VN_OK.has(w));
-    const amViet = !cur && !/[A-Z].*[A-Z]/.test(w) && /^(?:ngh?|nh|ch|gh|gi|kh|ph|qu|th|tr|[bcdghklmnpqrstvx])?[aeiouy]{1,3}(?:ch|nh|ng|[cmnpt])?$/i.test(w);   // "Khoa", "Trong"... là tiếng Việt không dấu
+    const amViet = !cur && !/[A-Z].*[A-Z]/.test(w) && /^(?:ngh?|nh|ch|gh|gi|kh|ph|qu|th|tr|[bcdghklmnpqrstvx])?[aeiouy]{1,3}(?:ch|nh|ng|[cmnpt])?$/i.test(w);
     if (!latin || amViet || cov[i]) { if (cur) { out.push(cur); cur = null; } continue; }
     if (cur && i - lastEnd <= 1) cur += ' ' + w; else { if (cur) out.push(cur); cur = w; }
     lastEnd = i + w.length;
@@ -783,7 +733,6 @@ function buildPaRx() {
   PA_ALL = keys.length ? new RegExp('(^|[^\\p{L}\\p{N}])(?:' + keys.join('|') + ')(?=$|[^\\p{L}\\p{N}])', 'giu') : null;
 }
 
-let USED = [];
 function preview() {
   const txt = $('script').value;
   localStorage.setItem('hdvt_script', txt);
@@ -792,50 +741,59 @@ function preview() {
   const words = blocks.reduce((n, b) => n + b.say.split(/\s+/).filter(Boolean).length, 0);
   const sec = Math.round(words / 4.2 + blocks.length * 0.35 + 4);
   $('stat').innerHTML = blocks.length ? `<b>${blocks.length} Ô</b> · khoảng <b>${sec < 60 ? sec + ' giây' : Math.floor(sec / 60) + ' phút ' + (sec % 60) + ' giây'}</b>` +
-    (d.title ? ` · ${d.title}` : '') + (d.school ? ` · trường <b>${escH(d.school)}</b>` : '') + (blocks.some(b => b.cta) ? '' : ' · <span class="muted">chưa có Ô kết @logo, máy sẽ tự thêm</span>') : '';
+    (d.title ? ` · ${escH(d.title)}` : '') + (d.style ? ` · <span class="muted">đã đặt phong cách</span>` : '') : '';
   const target = lenSeconds();
   let lenWarn = '';
   if (blocks.length >= 2 && Math.abs(sec - target) > Math.max(10, target * 0.2)) {
     const fmt = x => x < 60 ? x + ' giây' : Math.floor(x / 60) + ' phút ' + (x % 60 ? (x % 60) + ' giây' : '');
-    lenWarn = `<div class="warn">Kịch bản này khoảng <b>${fmt(sec)}</b>, còn mục tiêu ở bước 1 là <b>${fmt(target)}</b>. Video sẽ dài đúng theo kịch bản (vẫn khớp lời và hình). Nếu muốn đúng mục tiêu:
+    lenWarn = `<div class="warn">Kịch bản dài khoảng <b>${fmt(sec)}</b> (mục tiêu Bước 1: <b>${fmt(target)}</b>).
       <p class="row" style="margin:6px 0 0"><button class="chip" onclick="copyFix(${sec}, ${target})">Chép câu lệnh ${sec < target ? 'viết thêm' : 'rút gọn'}</button></p></div>`;
   }
   let copyWarn = '';
   const hot = ($('hotText') && $('hotText').value.trim()) || '';
   if (hot.length > 50 && blocks.length) {
     const sc = copyScore(hot, blocks.map(b => b.say).join(' '));
-    if (sc.pct >= 15 || sc.longest >= 10) copyWarn = `<div class="warn">Kịch bản còn <b>giống video gốc ${sc.pct}%</b> (đoạn giống dài nhất ${sc.longest} chữ). Nên viết lại cho khác hẳn để không bị TikTok coi là nội dung sao chép.</div>`;
+    if (sc.pct >= 15 || sc.longest >= 10) copyWarn = `<div class="warn">Kịch bản còn <b>giống video gốc ${sc.pct}%</b> (đoạn giống dài nhất ${sc.longest} chữ).</div>`;
     else copyWarn = `<div class="ok">Đã so với video gốc: giống ${sc.pct}%, đủ khác để đăng.</div>`;
   }
-  $('warns').innerHTML = copyWarn + lenWarn + d.warnings.map(w => `<div class="warn">${w}</div>`).join('');
+  $('warns').innerHTML = copyWarn + lenWarn + d.warnings.map(w => `<div class="warn">${escH(w)}</div>`).join('');
   const miss = missingWords(blocks.map(b => b.say).join(' '));
-  $('missing').innerHTML = miss.length ? `<div class="warn">Từ nước ngoài chưa có cách đọc (bấm để thêm vào từ điển): <br>${miss.map(w => `<a href="#" class="missing" onclick="quickAdd('${w.replace(/'/g, '')}');return false">+ ${w}</a>`).join('')}</div>` : (blocks.length ? '<div class="ok">Từ nước ngoài trong lời đọc đều đã có cách đọc.</div>' : '');
+  $('missing').innerHTML = miss.length ? `<div class="warn">Từ nước ngoài chưa có cách đọc (bấm để thêm vào từ điển): <br>${miss.map(w => `<a href="#" class="missing" onclick="quickAdd('${w.replace(/'/g, '')}');return false">+ ${escH(w)}</a>`).join('')}</div>` : (blocks.length ? '<div class="ok">Từ nước ngoài trong lời đọc đều đã có cách đọc.</div>' : '');
   if (!KIDX) return;
   const used = [], dsThieu = [];
   $('cells').innerHTML = blocks.map((b, i) => {
     if (b.kind) {
       return `<div class="cell"><div style="width:92px;height:70px;flex:none;border-radius:8px;background:#e8eeff;color:var(--blue);font-size:12px;display:flex;align-items:center;justify-content:center;text-align:center;padding:4px">${KIND_TEN[b.kind]}</div>
       <div style="flex:1;min-width:0"><div class="n">Ô ${i + 1} · ${KIND_TEN[b.kind]}</div><div class="big">${escH(b.big)}</div><div class="small">${escH(b.small)}</div>
-      <div class="say" style="color:var(--ink)">${b.items.map((t, j) => (b.kind === 'sosanh' && j === 0 ? '<b>' + escH(t) + '</b>' : (b.kind === 'cacbuoc' ? (b.kind === 'sosanh' ? j : j + 1) + '. ' : b.kind === 'danhsach' ? '☑ ' : '• ') + escH(t))).join('<br>')}</div>
+      <div class="say" style="color:var(--ink)">${b.items.map((t, j) => (b.kind === 'sosanh' && j === 0 ? '<b>' + escH(t) + '</b>' : (b.kind === 'cacbuoc' ? (j + 1) + '. ' : '☑ ') + escH(t))).join('<br>')}</div>
       <div class="say">🔊 ${escH(b.say)}</div><button class="btn ghost" style="margin:8px 0 2px" onclick="moCanh(${i})">Sửa Ô này</button></div></div>`;
     }
-    const img = b.cta ? null : pick(b, used, d.school); used.push(img);
-    const thieu = img && !img.startsWith('truong/') && (b.img ? img !== b.img : pick.score < MISS_MIN);
-    if (thieu) dsThieu.push({ i, big: b.big, small: b.small, say: b.say });
-    const src = img && img.startsWith('truong/') ? `/img/a/${img}` : HINH_MOI[img] || `/img/kho/${img}.png`;
-    return `<div class="cell">${img ? `<img src="${src}" loading="lazy">` : '<img src="data:," alt="logo" style="background:#e8eeff">'}
-      <div style="flex:1;min-width:0"><div class="n">Ô ${i + 1}${b.num ? ' · ý ' + b.num : ''}${b.cta ? ' · Ô kết (logo)' : ''}${img ? ' · hình: ' + img : ''}</div>
+    if (b.muse) {
+      return `<div class="cell"><div class="musebox">Muse<br>vẽ mới</div>
+      <div style="flex:1;min-width:0"><div class="n">Ô ${i + 1}${b.num ? ' · ý ' + b.num : ''} · @muse</div>
+      <div class="big">${escH(b.big)}</div><div class="small">${escH(b.small)}</div>
+      <div class="say">🎨 ${escH(b.muse)}</div><div class="say">🔊 ${escH(b.say)}</div>
+      <button class="btn ghost" style="margin:8px 0 2px" onclick="moCanh(${i})">Sửa Ô này</button></div></div>`;
+    }
+    const img = b.cta ? null : pick(b, used);
+    if (img) used.push(img);
+    const thieu = !b.cta && (!img || (b.img ? img !== b.img : pick.score < MISS_MIN));
+    if (thieu && MUSE_MODE === 'off') dsThieu.push({ i, big: b.big, small: b.small, say: b.say });
+    const src = img ? (HINH_MOI[img] || `/img/kho/${img}.png`) : '';
+    return `<div class="cell">${img ? `<img src="${src}" loading="lazy">` : '<div class="musebox">Không<br>có hình</div>'}
+      <div style="flex:1;min-width:0"><div class="n">Ô ${i + 1}${b.num ? ' · ý ' + b.num : ''}${img ? ' · hình: ' + img : ''}</div>
       <div class="big">${escH(b.big)}</div><div class="small">${escH(b.small)}</div><div class="say">🔊 ${escH(b.say)}</div>
       <button class="btn ghost" style="margin:8px 0 2px" onclick="moCanh(${i})">Sửa Ô này</button>
-      ${thieu ? `<div class="thieu">Chưa có hình hợp · <a href="#" onclick="missFromCell(${i});return false">chép câu lệnh vẽ hình này</a></div>` : ''}
-      ${img ? `<select onchange="setImg(${i}, this.value)"><option value="">Đổi hình...</option>${KHO.names.map(n => `<option>${n}</option>`).join('')}</select>` : ''}</div></div>`;
+      ${thieu ? `<div class="thieu">${MUSE_MODE !== 'off' ? 'Muse sẽ tự vẽ hình này' : `Chưa có hình hợp · <a href="#" onclick="missFromCell(${i});return false">chép câu lệnh vẽ</a>`}</div>` : ''}
+      ${KHO.names.length ? `<select onchange="setImg(${i}, this.value)"><option value="">Đổi hình...</option>${KHO.names.map(n => `<option>${n}</option>`).join('')}</select>` : ''}</div></div>`;
   }).join('');
-  O_THIEU = dsThieu; O_DUNG = used.filter(Boolean); goiMayO();
+  O_THIEU = dsThieu; O_DUNG = used.filter(Boolean);
+  if (O_THIEU.length) goiMayO();
   window.capCanh && capCanh();
 }
-// ---- ô chưa có hình hợp: máy tự tìm trong kho hoặc tự ghép hình mới (anime/o_thieu.js)
+
 let O_THIEU = [], O_DUNG = [], MAY_O = null, MAY_O_TAI = null; const HINH_MOI = {};
-const veMoi = () => { try { return JSON.parse(localStorage.getItem('hdvt_ve_moi') || '{}'); } catch (e) { return {}; } };   // máy chủ nhớ danh sách kho 5 phút, hình vừa vẽ có thể chưa có trong đó
+const veMoi = () => { try { return JSON.parse(localStorage.getItem('hdvt_ve_moi') || '{}'); } catch (e) { return {}; } };
 function goiMayO() {
   if (MAY_O) return MAY_O.hien();
   if (!O_THIEU.length || MAY_O_TAI) return;
@@ -844,32 +802,44 @@ function goiMayO() {
     document.fonts.add(await new FontFace('T', "url('/kc/chu.ttf')", { weight: '100 900' }).load());
     for (const u of ['/am/hinh_chung.js', '/am/net_but.js', '/am/o_thieu.js']) await tai(u);
     MAY_O = OThieu({ hop: $('mayO'), o: () => O_THIEU, kho: () => KHO, dung: () => O_DUNG,
-      them: (n, meta, u) => { HINH_MOI[n] = u; if (!KHO.names.includes(n)) KHO.names.push(n); KHO.meta[n] = meta; buildIdx(); const m = veMoi(); m[n] = meta; try { localStorage.setItem('hdvt_ve_moi', JSON.stringify(Object.fromEntries(Object.entries(m).slice(-60)))); } catch (e) { /* đầy bộ nhớ thì thôi */ } },
+      them: (n, meta, u) => { HINH_MOI[n] = u; if (!KHO.names.includes(n)) KHO.names.push(n); KHO.meta[n] = meta; buildIdx(); const m = veMoi(); m[n] = meta; try { localStorage.setItem('hdvt_ve_moi', JSON.stringify(Object.fromEntries(Object.entries(m).slice(-60)))); } catch (e) {} },
       dat: (x, n) => { const i = parse($('script').value).blocks.filter(b => b.say || b.big).findIndex(b => b.big === x.big && b.say === x.say); if (i < 0) return false; setImg(i, n); return true; },
       api: (p, d) => api(p, { method: 'POST', body: JSON.stringify(d) }) });
     MAY_O.hien();
   })().catch(() => { MAY_O_TAI = null; });
 }
-const escH = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-// ---- sửa từng Ô: cắt kịch bản đúng như parse() ở trên
+const escH = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
 function tachO(s) {
   const dau = [], canh = [], L = donDep(s).split('\n'); let cur = [], meta = false, i = 0;
   const xong = () => { if (cur.length) canh.push(cur.join('\n')); cur = []; };
-  for (; i < L.length; i++) { const l = L[i].trim(); if (!l.includes('|') && /^(KIỂM TRA|KIEM TRA)\b/.test(l)) break; const m = l.match(/^([^:|@]{2,12}):\s*(.*)$/);
-    if (m && META[khongDau(m[1]).trim()]) { meta = true; dau.push(l); continue; } if (l && meta && !cur.length && !l.includes('|')) { dau.push(l); continue; } meta = false;
-    if (!l || /^-{3,}$/.test(l)) { xong(); continue; } if (l.includes('|') && cur.length && !ITEM_RX.test(l)) xong(); cur.push(l); }
+  for (; i < L.length; i++) {
+    const l = L[i].trim();
+    if (!l.includes('|') && /^(KIỂM TRA|KIEM TRA)\b/.test(l)) break;
+    const m = l.match(/^([^:|@]{2,14}):\s*(.*)$/);
+    if (m && META[khongDau(m[1]).trim()]) { meta = true; dau.push(l); continue; }
+    if (l && meta && !cur.length && !l.includes('|')) { dau.push(l); continue; }
+    meta = false;
+    if (!l || /^-{3,}$/.test(l)) { xong(); continue; }
+    if (l.includes('|') && cur.length && !ITEM_RX.test(l)) xong();
+    cur.push(l);
+  }
   xong(); return { dau: dau.join('\n'), canh, duoi: L.slice(i).join('\n').trim() };
 }
-const ANH_RIENG = 'anh_cua_toi', LOAI_O = /@(?:sosanh|so_sanh|cacbuoc|cac_buoc|timeline|danhsach|danh_sach|checklist|logo)\b/i;
-window.CANH = { o: 'script', don: 'Ô', tach: tachO, doi: () => preview(), ten: c => c.split('\n')[0].replace(/\s*@\S+/g, ''), trich: c => c.split('\n').slice(1).join(' '), choDoi: c => !LOAI_O.test(c.split('\n')[0]),
+const LOAI_O = /@(?:sosanh|so_sanh|cacbuoc|cac_buoc|timeline|danhsach|danh_sach|checklist|logo)\b/i;
+window.CANH = {
+  o: 'script', don: 'Ô', tach: tachO, doi: () => preview(),
+  ten: c => c.split('\n')[0].replace(/\s*@muse:.*$/i, '').replace(/\s*@\S+/g, ''),
+  trich: c => c.split('\n').slice(1).join(' '),
+  choDoi: c => !LOAI_O.test(c.split('\n')[0]),
   anh: (c, i) => { const h = document.querySelectorAll('#cells .cell')[i], m = h && h.querySelector('img'); return m && !m.src.startsWith('data:') ? m.src : ''; },
-  kho: () => [...((KHO.truong || {})[ANH_RIENG] || []).map(f => ({ ten: f.replace(/\.[^.]+$/, '').replace(/_/g, ' '), v: `truong/${ANH_RIENG}/${f}`, src: `/img/a/truong/${ANH_RIENG}/${f}` })), ...KHO.names.map(n => ({ ten: (KHO.meta[n] && KHO.meta[n].ten) || n.replace(/_/g, ' '), k: ((KHO.meta[n] || {}).tu_khoa || []).join(' '), v: n, src: `/img/kho/${n}.png` }))],
-  datHinh: (c, v) => { const L = c.split('\n'), m = L[0].match(/^(.*?)\s*@[A-Za-z0-9_.\/-]+\s+([^@|].*)$/); if (m) L.splice(0, 1, m[1], m[2]); L[0] = L[0].replace(/\s*@[A-Za-z0-9_.\/-]+/g, '') + ' @' + v; return L.join('\n'); },
-  tai: async (d, ten) => { const nm = khongDau(ten).replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 40); await api('/api/truong-anh', { method: 'POST', body: JSON.stringify({ school: ANH_RIENG, name: nm, b64: d.split(',')[1] }) }); const A = (KHO.truong = KHO.truong || {})[ANH_RIENG] = (KHO.truong[ANH_RIENG] || []); if (!A.includes(nm + '.jpg')) A.push(nm + '.jpg'); return `truong/${ANH_RIENG}/${nm}.jpg`; },
-  ghiHinh: () => 'Hình tải lên hiện như ảnh chụp dán lên bảng.', moi: () => 'Chữ to mới | chữ nhỏ\nViết lời đọc mới ở đây.', viDu: 'Muốn sửa gì? Ví dụ: câu hỏi mở đầu gây tò mò hơn', goiY: ['Dễ hiểu hơn', 'Ngắn gọn hơn', 'Gây tò mò hơn', 'Thân thiện hơn'],
-  luat: () => `- Dạng của một Ô: dòng đầu "CHỮ TO | chữ nhỏ" (chữ to dưới 20 ký tự, chữ nhỏ dưới 30 ký tự), các dòng sau là lời đọc 1 đến 2 câu.
-- Giữ nguyên phần @tên_hình ở cuối dòng đầu nếu có. Không để dòng trống bên trong Ô.
-- Không bịa số liệu, ngày tháng, điều kiện. Chỉ dùng thông tin đã có trong bài hoặc nguồn chính thức, và nói rõ nếu bạn thêm số mới.` };
+  kho: () => KHO.names.map(n => ({ ten: (KHO.meta[n] && KHO.meta[n].ten) || n.replace(/_/g, ' '), k: ((KHO.meta[n] || {}).tu_khoa || []).join(' '), v: n, src: `/img/kho/${n}.png` })),
+  datHinh: (c, v) => { const L = c.split('\n'); L[0] = L[0].replace(/\s*@muse:.*$/i, '').replace(/\s*@[A-Za-z0-9_.\/-]+/g, '') + ' @' + v; return L.join('\n'); },
+  moi: () => 'Chữ to mới | chữ nhỏ\nViết lời đọc mới ở đây.',
+  viDu: 'Muốn sửa gì? Ví dụ: câu hỏi mở đầu gây tò mò hơn',
+  goiY: ['Dễ hiểu hơn', 'Ngắn gọn hơn', 'Gây tò mò hơn', 'Thân thiện hơn'],
+  luat: () => `- Dạng của một Ô: dòng đầu "CHỮ TO | chữ nhỏ" (chữ to dưới 20 ký tự, chữ nhỏ dưới 30 ký tự), các dòng sau là lời đọc 1 đến 2 câu.\n- Giữ nguyên phần @tên_hình hoặc @muse: ở cuối dòng đầu nếu có. Không để dòng trống bên trong Ô.`
+};
 function setImg(i, name) {
   if (!name) return;
   const lines = donDep($('script').value).split('\n');
@@ -877,23 +847,20 @@ function setImg(i, name) {
   for (let k = 0; k < lines.length; k++) {
     const l = lines[k].trim();
     if (/^(KIỂM TRA|KIEM TRA)\b/i.test(l)) break;
-    const m = l.match(/^([^:|@]{2,12}):\s*(.*)$/);
+    const m = l.match(/^([^:|@]{2,14}):\s*(.*)$/);
     if (m && META[khongDau(m[1]).trim()]) { metaCont = true; continue; }
     if (l && metaCont && !inBlock && !l.includes('|')) continue;
     metaCont = false;
     if (!l || /^-{3,}$/.test(l)) { inBlock = false; continue; }
     if (inBlock && l.includes('|') && !ITEM_RX.test(l)) inBlock = false;
-    if (!inBlock) { inBlock = true; gi++; if (gi === i) { const mm = lines[k].match(/^(.*?)\s*(@[A-Za-z0-9_./-]+)\s+([^@|].*)$/); lines[k] = mm ? mm[1].replace(/\s*@[A-Za-z0-9_./-]+/g, '') + ' @' + name + '\n' + mm[3] : lines[k].replace(/\s*@[A-Za-z0-9_./-]+/g, '') + ' @' + name; break; } }
+    if (!inBlock) {
+      inBlock = true; gi++;
+      if (gi === i) { lines[k] = lines[k].replace(/\s*@muse:.*$/i, '').replace(/\s*@[A-Za-z0-9_./-]+/g, '') + ' @' + name; break; }
+    }
   }
   $('script').value = lines.join('\n'); preview();
 }
-function useSample() { $('script').value = SAMPLE; preview(); }
-async function useSampleSchool() {
-  try { const r = await fetch('/api/mau-truong'); $('script').value = await r.text(); preview(); } catch (e) { alert(e.message); }
-}
-async function useSampleSchool() {
-  try { const r = await fetch('/api/mau-truong'); $('script').value = await r.text(); preview(); } catch (e) { alert(e.message); }
-}
+function useSample(k) { $('script').value = SAMPLES[k] || SAMPLES.buom; preview(); }
 
 // ---------------- tạo video ----------------
 let POLL = null;
@@ -901,12 +868,12 @@ async function make() {
   const script = $('script').value;
   if (parse(script).blocks.length < 2) { alert('Kịch bản cần ít nhất 2 Ô.'); return; }
   $('go').disabled = true;
-  missRecord(script);
+  if (MUSE_MODE === 'off') missRecord(script);
   try {
     const j = await api('/api/tao', { method: 'POST', body: JSON.stringify({ script, voice: $('voice').value, phone: $('phone').value.trim(), cta: $('cta').checked, nhac: $('nhac').value, nhac_vol: +$('nhacVol').value, mau: MAU, muse_mode: MUSE_MODE }) });
     localStorage.setItem('hdvt_job', j.id);
     watch(j.id);
-  } catch (e) { $('job').innerHTML = `<div class="warn">${e.message}</div>`; $('go').disabled = false; }
+  } catch (e) { $('job').innerHTML = `<div class="warn">${escH(e.message)}</div>`; $('go').disabled = false; }
 }
 function watch(id) {
   clearInterval(POLL);
@@ -922,21 +889,19 @@ function watch(id) {
       $('job').innerHTML = `<div class="ok">Xong: <b>${escH(s.info.title || '')}</b> · ${Math.round(s.info.seconds)} giây</div>${ktHtml}
         <video controls playsinline src="/v/${id}"></video>
         <p class="row"><button class="btn" onclick="saveVideo('${id}', this)">Lưu video vào máy / Ảnh</button> <button class="btn or" onclick="saveVideo('${id}', this, 1)">Lưu ảnh bìa</button> <a class="btn ghost" href="/v/${id}/tai">Tải file</a></p>
-        <p class="muted">Ảnh bìa làm riêng cho lưới kênh TikTok: chữ to nằm giữa, đáy tối để số lượt xem hiện rõ. Khi đăng TikTok: Chỉnh sửa ảnh bìa → Tải lên (từ Ảnh) → chọn ảnh bìa này.</p>
         ${postsBox(s.info.script || $('script').value, id)}`;
+      loadList();
     } else if (s.state === 'loi') {
       clearInterval(POLL); $('go').disabled = false; localStorage.removeItem('hdvt_job');
       $('job').innerHTML = `<div class="warn">${escH(s.error || 'Lỗi')}${s.url ? ` – <a href="${s.url}" target="_blank">xem chi tiết</a>` : ''}</div>`;
     } else {
-      $('job').innerHTML = `<p><span class="spin"></span>${s.state === 'cho' ? 'Đang chờ máy dựng...' : 'Đang dựng video (đọc giọng, vẽ, ghép)...'} <span class="muted">${sec}s · video 1 phút mất khoảng 3–8 phút, video dài lâu hơn; có thể đóng trang và quay lại sau</span></p>`;
+      $('job').innerHTML = `<p><span class="spin"></span>${s.state === 'cho' ? 'Đang chờ máy dựng...' : 'Đang dựng video (vẽ Muse, đọc giọng, ghép)...'} <span class="muted">${sec}s · có thể đóng trang và quay lại sau</span></p>`;
     }
   };
   tick(); POLL = setInterval(tick, 8000);
 }
 
-// ---------------- lưu video vào máy (Ảnh trên iPhone, Thư viện trên Android) ----------------
 async function saveVideo(id, btn, bia) {
-  // điện thoại: tải xong mới cho chạm nút lưu, vì iPhone không cho mở bảng lưu khi đã chờ tải quá lâu (video dài)
   if (window.luuVeMay && (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) return window.luuVeMay('/v/' + id + (bia ? '/bia' : '/tai'));
   const label = btn.textContent; btn.textContent = 'Đang tải...'; btn.disabled = true;
   try {
@@ -946,7 +911,7 @@ async function saveVideo(id, btn, bia) {
     const file = bia ? new File([blob], 'bia-' + id + '.jpg', { type: 'image/jpeg' }) : new File([blob], 'video-' + id + '.mp4', { type: 'video/mp4' });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
       btn.textContent = label; btn.disabled = false;
-      await navigator.share({ files: [file] });           // iPhone: chọn "Lưu video"; Android: chọn Thư viện / Drive / Zalo...
+      await navigator.share({ files: [file] });
       return;
     }
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name;
@@ -955,24 +920,23 @@ async function saveVideo(id, btn, bia) {
   btn.textContent = label; btn.disabled = false;
 }
 
-// ---------------- bài đăng TikTok / Facebook / YouTube ----------------
+// ---------------- bài đăng TikTok / Facebook / YouTube (đa chủ đề) ----------------
 function hashtags(text) {
   const t = khongDau(text);
-  const tags = ['#duhochaiduong'];
-  if (/dai loan|taiwan/.test(t)) tags.push('#duhocdailoan', '#taiwan');
-  if (/han quoc|korea|topik|tieng han/.test(t)) tags.push('#duhochanquoc', '#korea');
-  if (/hoc bong/.test(t)) tags.push('#hocbong');
-  if (/visa/.test(t)) tags.push('#visa');
-  if (/topik/.test(t)) tags.push('#topik');
-  if (/lam them|vua hoc vua lam/.test(t)) tags.push('#vuahocvualam');
-  tags.push('#duhoc');
+  const tags = ['#vetay', '#kienthuc'];
+  if (/tieu hoc|sgk|lop [1-5]|on thi/.test(t)) tags.push('#tieuhoc', '#hoctap');
+  if (/khoa hoc|thien nhien|buom|dong vat|vu tru/.test(t)) tags.push('#khoahoc', '#thiennhien');
+  if (/tai chinh|tiet kiem|tien|dau tu/.test(t)) tags.push('#taichinh', '#kynang');
+  if (/suc khoe|ngu|dinh duong|co the/.test(t)) tags.push('#suckhoe');
+  if (/lich su|van hoa|dia danh/.test(t)) tags.push('#lichsu');
+  if (/thitong/.test(t)) tags.push('#thitong');
   return [...new Set(tags)];
 }
 function makePosts(scriptText) {
   const d = parse(scriptText || '');
   const bl = d.blocks.filter(b => !b.cta);
   const cta = d.blocks.find(b => b.cta);
-  const title = d.title || (bl[0] ? bl[0].big : 'Video du học');
+  const title = d.title || (bl[0] ? bl[0].big : 'Video vẽ tay');
   const contact = (localStorage.getItem('hdvt_contact') || '').trim();
   const tags = hashtags(scriptText);
   const hook = bl[0] ? bl[0].say : title;
@@ -992,8 +956,8 @@ function postsBox(scriptText, id) {
     <div class="tabs3"><button class="chip on" onclick="showPost('${id}','tiktok',this)">TikTok</button><button class="chip" onclick="showPost('${id}','facebook',this)">Facebook</button><button class="chip" onclick="showPost('${id}','youtube',this)">YouTube</button></div>
     <textarea id="pt-${id}">${escH(POSTS[id].tiktok)}</textarea>
     <p class="row"><button class="btn or" onclick="copyPost('${id}', this)">Chép bài</button></p>
-    <label>SĐT / Zalo thêm vào mọi bài (lưu lại cho lần sau)</label>
-    <input type="text" value="${escH(localStorage.getItem('hdvt_contact') || '')}" placeholder="VD: Hotline/Zalo 09xx xxx xxx" onchange="localStorage.setItem('hdvt_contact', this.value)">
+    <label>Liên hệ thêm vào mọi bài (tùy chọn)</label>
+    <input type="text" value="${escH(localStorage.getItem('hdvt_contact') || '')}" placeholder="VD: Website hoặc Zalo" onchange="localStorage.setItem('hdvt_contact', this.value)">
   </div>`;
 }
 function showPost(id, k, btn) {
@@ -1013,12 +977,13 @@ async function loadList() {
   $('list').innerHTML = '<p class="muted"><span class="spin"></span>Đang tải...</p>';
   try {
     const { items, an } = await api(window.dsUrl('/api/ds'));
+    DONE_TITLES = (items || []).map(it => it.title).filter(Boolean);
     $('list').innerHTML = items.length ? items.map(it => `<div class="item"><img src="/v/${it.id}/bia" loading="lazy">
       <div class="t"><b>${escH(it.title || it.id)}</b><br><span class="muted">${new Date(it.at).toLocaleString('vi-VN')} · ${Math.round(it.seconds || 0)} giây</span><br>
       <a href="/v/${it.id}" target="_blank">Xem</a> · <a href="#" onclick="saveVideo('${it.id}', this);return false">Lưu video</a> · <a href="#" onclick="saveVideo('${it.id}', this, 1);return false">Lưu bìa</a> · <a href="#" onclick="togglePosts('${it.id}');return false">Bài đăng</a> · <button class="linkish" onclick="del('${it.id}')" style="border:0;background:none;color:#ce282c">Xoá</button>
       <div id="pp-${it.id}" class="hide">${postsBox(it.script || '', it.id)}</div></div></div>`).join('') : '<p class="muted">Chưa có video nào trong 2 ngày gần đây.</p>';
     window.nutCu($('list'), an, loadList);
-  } catch (e) { $('list').innerHTML = `<div class="warn">${e.message}</div>`; }
+  } catch (e) { $('list').innerHTML = `<div class="warn">${escH(e.message)}</div>`; }
 }
 async function del(id) { if (!confirm('Xoá video này?')) return; await api('/api/xoa', { method: 'POST', body: JSON.stringify({ id }) }); loadList(); }
 
@@ -1039,14 +1004,21 @@ async function paAdd() {
 }
 async function paDel(k) { if (confirm('Xoá "' + k + '"?')) await paSave({ remove: [k] }); }
 async function quickAdd(w) {
-  const v = prompt(`Máy nên đọc "${w}" thế nào? (viết theo kiểu tiếng Việt, VD: Yonsei → Yôn Sê)`);
+  const v = prompt(`Máy nên đọc "${w}" thế nào? (VD: IOE → I O E)`);
   if (v && v.trim()) await paSave({ add: { [w]: v.trim() } });
 }
 
-// ---------------- nhạc nền ----------------
+// ---------------- nhạc nền & chế độ màu / Muse ----------------
 let NHAC = [], MAU = localStorage.getItem('hdvt_mau') || 'it';
-let MUSE_MODE = localStorage.getItem('hdvt_muse_mode') || (localStorage.getItem('hdvt_muse_auto') === '1' ? 'auto' : 'off');
-function museSet(m) { MUSE_MODE = ['off', 'auto', 'all'].includes(m) ? m : 'off'; localStorage.setItem('hdvt_muse_mode', MUSE_MODE); $('museOff').classList.toggle('on', MUSE_MODE === 'off'); $('museAuto').classList.toggle('on', MUSE_MODE === 'auto'); $('museAll').classList.toggle('on', MUSE_MODE === 'all'); }
+let MUSE_MODE = localStorage.getItem('hdvt_muse_mode') || (localStorage.getItem('hdvt_muse_auto') === '1' ? 'auto' : 'all');
+function museSet(m) {
+  MUSE_MODE = ['off', 'auto', 'all'].includes(m) ? m : 'all';
+  localStorage.setItem('hdvt_muse_mode', MUSE_MODE);
+  $('museOff').classList.toggle('on', MUSE_MODE === 'off');
+  $('museAuto').classList.toggle('on', MUSE_MODE === 'auto');
+  $('museAll').classList.toggle('on', MUSE_MODE === 'all');
+  preview();
+}
 function mauSet(v) { MAU = v; localStorage.setItem('hdvt_mau', v); $('mauIt').classList.toggle('on', v === 'it'); $('mauHet').classList.toggle('on', v === 'het'); }
 async function loadNhac() {
   try { NHAC = (await api('/api/nhac')).list || []; } catch (e) { NHAC = []; }
@@ -1076,7 +1048,7 @@ function nhacNghe() {
 async function nhacUpload() {
   const f = $('nhacFile').files[0], ten = $('nhacTen').value.trim();
   if (!f) return alert('Chọn file nhạc trước.'); if (!ten) return alert('Đặt tên cho bài nhạc.');
-  if (f.size > 14e6) return alert('File quá lớn (tối đa khoảng 14 MB). Hãy cắt ngắn bài nhạc.');
+  if (f.size > 14e6) return alert('File quá lớn (tối đa khoảng 14 MB).');
   const ext = (f.name.split('.').pop() || '').toLowerCase();
   $('nhacUp').disabled = true; $('nhacMsg').textContent = 'Đang tải lên...';
   try {
@@ -1088,23 +1060,11 @@ async function nhacUpload() {
   $('nhacUp').disabled = false;
 }
 
-// ---------------- kho ảnh: hình còn thiếu, câu lệnh vẽ, tải ảnh lên ----------------
-const MISS_MIN = 1.5;                         // điểm khớp dưới mức này = kịch bản chưa có hình hợp
-const STYLE_DRAW = `You will draw illustrations for whiteboard hand-drawn explainer videos of a Vietnamese study-abroad center (Du Học Hải Dương). Keep EVERY image in exactly this same style:
-- Hand-drawn marker doodle, thick clean black outlines, simple flat colors only: royal blue #2046AA, red #D62632, orange #EE8014, light grey, natural skin tone. No shading, no gradients.
-- Plain pure white background. No floor shadow, no frame, no border.
-- NO text, NO letters, NO numbers, NO logos, NO watermark anywhere (signs and papers stay blank).
-- Subject centered, generous white space around.
-- Recurring characters (draw them the same every time):
-  * "Consultant man": young Vietnamese man, short neat black hair, royal blue polo shirt, dark trousers, red name badge on a red lanyard.
-  * "Consultant woman": young Vietnamese woman, long black ponytail with small orange bow, royal blue blouse, dark pencil skirt, red name badge.
-  * "Student Nam": Vietnamese teenage boy, short black hair, royal blue polo shirt, jeans, orange backpack.
-  * "Student Lan": Vietnamese teenage girl, black hair with orange bow, royal blue polo shirt, dark skirt.
-  * "Parents": Vietnamese mother (bun hair, purple blouse) and father (short hair, grey shirt), around 45 years old.
-- The ideas below are written in Vietnamese: understand the meaning and draw ONE clear scene or object that shows it (no words in the picture).`;
+// ---------------- kho ảnh ----------------
+const MISS_MIN = 1.5;
 const missGet = () => { try { return JSON.parse(localStorage.getItem('hdvt_miss') || '[]'); } catch (e) { return []; } };
 const missSet = a => localStorage.setItem('hdvt_miss', JSON.stringify(a.slice(0, 80)));
-function missKeyOk(t) {                         // đã có hình mang tên / từ khoá này thì thôi
+function missKeyOk(t) {
   const x = t.toLowerCase().trim();
   return !KHO.names.some(n => { const m = KHO.meta[n] || {}; return (m.ten || '').toLowerCase() === x || (m.tu_khoa || []).some(k => k.toLowerCase() === x); });
 }
@@ -1116,25 +1076,26 @@ function missAdd(t, y) {
 }
 function missRecord(script) {
   const d = parse(script), used = [];
-  d.blocks.filter(b => (b.say || b.big) && !b.kind).forEach(b => {
-    const img = b.cta ? null : pick(b, used, d.school); used.push(img);
-    if (img && !img.startsWith('truong/') && (b.img ? img !== b.img : pick.score < MISS_MIN)) missAdd(b.big, (b.small ? b.small + '. ' : '') + b.say.slice(0, 140));
+  d.blocks.filter(b => (b.say || b.big) && !b.kind && !b.muse).forEach(b => {
+    const img = b.cta ? null : pick(b, used);
+    if (img) used.push(img);
+    if (!b.cta && (!img || (b.img ? img !== b.img : pick.score < MISS_MIN))) missAdd(b.big, (b.small ? b.small + '. ' : '') + b.say.slice(0, 140));
   });
 }
 function missRender() {
   const a = missGet().filter(m => missKeyOk(m.t)); missSet(a);
   $('missList').innerHTML = a.length ? a.map((m, i) => `<span>${escH(m.t)}${m.n > 1 ? `<b>×${m.n}</b>` : ''} <a href="#" onclick="khoUseName(${i});return false">＋ảnh</a><i onclick="missDel(${i})">✕</i></span>`).join('')
-    : '<span style="background:#eaf6ea;color:#20602a">Chưa có hình nào thiếu. Làm video xong, ô nào chưa có hình hợp sẽ hiện ở đây.</span>';
+    : '<span style="background:#eaf6ea;color:#20602a">Chưa có hình nào thiếu.</span>';
 }
 function missDel(i) { const a = missGet(); a.splice(i, 1); missSet(a); missRender(); }
 function missAddManual() { const v = $('missNew').value.trim(); if (!v) return; missAdd(v, ''); $('missNew').value = ''; missRender(); }
 function missFromCell(i) {
   const d = parse($('script').value), b = d.blocks.filter(x => x.say || x.big)[i];
   missAdd(b.big, (b.small ? b.small + '. ' : '') + b.say.slice(0, 140));
-  copyTxt(drawOne(b.big, (b.small ? b.small + '. ' : '') + b.say.slice(0, 140)), 'Đã chép câu lệnh vẽ hình này. Dán vào ChatGPT/Gemini. Vẽ xong vào tab Kho ảnh để thêm ảnh (tên: ' + b.big + ').');
+  copyTxt(drawOne(b.big, (b.small ? b.small + '. ' : '') + b.say.slice(0, 140)), 'Đã chép câu lệnh vẽ hình này.');
 }
 function drawOne(t, y) {
-  return STYLE_DRAW + `\n\nDraw ONE horizontal 4:3 illustration for this idea:\n"${t}"${y ? ` (ngữ cảnh: ${y})` : ''}\n\nTên ảnh để lưu vào phần mềm: ${t}`;
+  return buildStyleDraw() + `\n\nDraw ONE horizontal 4:3 illustration for this idea:\n"${t}"${y ? ` (ngữ cảnh: ${y})` : ''}\n\nTên ảnh để lưu vào phần mềm: ${t}`;
 }
 function lots() {
   const a = missGet().slice(0, 40), out = [];
@@ -1147,15 +1108,15 @@ function copyDraw(grid) {
   let t;
   if (grid) {
     const L = lots(), pos = ['top-left', 'top-right', 'bottom-left', 'bottom-right'];
-    t = STYLE_DRAW + '\n\nEach time I send "LÔ n", draw that lot as a 2x2 grid of 4 SEPARATE illustrations on ONE white canvas (landscape 3:2). Leave very wide empty white gaps between the 4 pictures, no borders, no dividing lines, no text, no numbers. Each picture stays fully inside its own quarter.\n\n'
+    t = buildStyleDraw() + '\n\nEach time I send "LÔ n", draw that lot as a 2x2 grid of 4 SEPARATE illustrations on ONE white canvas (landscape 3:2). Leave very wide empty white gaps between the 4 pictures, no borders, no dividing lines, no text, no numbers. Each picture stays fully inside its own quarter.\n\n'
       + L.map((g, k) => `LÔ ${k + 1}\n` + g.map((m, j) => `- ${pos[j]}: "${m.t}"${m.y ? ` (ngữ cảnh: ${m.y})` : ''}`).join('\n') + (g.length < 4 ? `\n- the remaining quarter(s): leave empty white` : '')).join('\n\n')
       + '\n\nStart with LÔ 1 now. Then wait for me to say "LÔ 2".';
     localStorage.setItem('hdvt_lots', JSON.stringify(L.map(g => g.map(m => m.t))));
-    copyTxt(t, `Đã chép câu lệnh ${L.length} lô (mỗi lô 4 hình). Dán vào ChatGPT, vẽ xong lô nào thì tải ảnh về, chọn "Ảnh lưới 4 hình" và chọn lô đó ở dưới.`);
+    copyTxt(t, `Đã chép câu lệnh ${L.length} lô (mỗi lô 4 hình).`);
   } else {
-    t = STYLE_DRAW + '\n\nDraw each idea below as a SEPARATE horizontal 4:3 image, one image per reply, in this order. Start with number 1, then wait for me to say "tiếp".\n\n'
+    t = buildStyleDraw() + '\n\nDraw each idea below as a SEPARATE horizontal 4:3 image, one image per reply, in this order. Start with number 1, then wait for me to say "tiếp".\n\n'
       + a.slice(0, 20).map((m, i) => `${i + 1}. "${m.t}"${m.y ? ` (ngữ cảnh: ${m.y})` : ''}`).join('\n');
-    copyTxt(t, 'Đã chép câu lệnh vẽ từng hình. Mỗi ảnh vẽ xong: tải về rồi thêm vào kho với đúng tên.');
+    copyTxt(t, 'Đã chép câu lệnh vẽ từng hình.');
   }
   khoLotFill();
 }
@@ -1168,8 +1129,8 @@ function khoMode(g) {
   $('khoLotBox').classList.toggle('hide', !g);
   const old = [...document.querySelectorAll('#khoNames input.kn')].map(x => x.value);
   const lab = g ? ['Hình trên-trái', 'Hình trên-phải', 'Hình dưới-trái', 'Hình dưới-phải'] : ['Tên hình (có dấu)'];
-  $('khoNames').innerHTML = lab.map((l, i) => `<label>${l}</label><input type="text" class="kn" value="${escH(old[i] || '')}" placeholder="${g ? 'Tên, hoặc gõ - để bỏ hình này' : 'VD: phỏng vấn visa'}">`).join('')
-    + `<label>Từ khoá thêm (không bắt buộc, cách nhau dấu phẩy)</label><input type="text" id="khoKw" placeholder="VD: visa, đại sứ quán">`;
+  $('khoNames').innerHTML = lab.map((l, i) => `<label>${l}</label><input type="text" class="kn" value="${escH(old[i] || '')}" placeholder="${g ? 'Tên, hoặc gõ - để bỏ hình này' : 'VD: sâu bướm ăn lá'}">`).join('')
+    + `<label>Từ khoá thêm (không bắt buộc, cách nhau dấu phẩy)</label><input type="text" id="khoKw" placeholder="VD: côn trùng, lá xanh">`;
   khoLotFill();
 }
 function khoLotFill() {
@@ -1217,10 +1178,10 @@ async function museDrawMissing() {
   if (!a.length) return alert('Chưa có hình nào thiếu.');
   const btn = $('khoMuseBtn'); btn.disabled = true; btn.textContent = 'Đang gửi lệnh Muse...';
   try {
-    const r = await api('/api/kho-muse', { method: 'POST', body: JSON.stringify({ items: a.map(m => ({ t: m.t, y: m.y || '' })) }) });
+    const r = await api('/api/kho-muse', { method: 'POST', body: JSON.stringify({ items: a.map(m => ({ t: m.t, y: m.y || '' })), style: currentStylePrompt() }) });
     const done = new Set(a.map(m => m.t.toLowerCase()));
     missSet(missGet().filter(m => !done.has(m.t.toLowerCase())));
-    $('khoMsg').innerHTML = `<div class="ok">Đã gửi Muse vẽ <b>${r.n}</b> hình. Kho sẽ tự cập nhật sau vài phút.</div>`;
+    $('khoMsg').innerHTML = `<div class="ok">Đã gửi Muse vẽ <b>${r.n}</b> hình theo phong cách đang chọn. Kho sẽ tự cập nhật sau vài phút.</div>`;
     missRender(); khoPending();
   } catch (e) { $('khoMsg').innerHTML = `<div class="warn">${escH(e.message)}</div>`; }
   btn.disabled = false; btn.textContent = 'Vẽ tự động bằng Muse';
@@ -1244,26 +1205,25 @@ function khoRender() {
   const list = KHO.names.filter(n => !q || khongDau(n.replace(/_/g, ' ') + ' ' + ((KHO.meta[n] || {}).ten || '')).includes(q))
     .sort((a, b) => (!!(KHO.meta[b] || {}).moi - !!(KHO.meta[a] || {}).moi) || a.localeCompare(b));
   $('khoN').textContent = `(${KHO.names.length} hình)`;
-  $('khoGrid').innerHTML = list.slice(0, 60).map(n => `<div><img src="/img/kho/${n}.png?v=${(KHO.meta[n] || {}).moi ? 2 : 1}" loading="lazy"><button onclick="khoDel('${n}')">✕</button>${escH((KHO.meta[n] || {}).ten || n.replace(/_/g, ' '))}</div>`).join('')
-    + (list.length > 60 ? `<p class="muted">Còn ${list.length - 60} hình, gõ để tìm.</p>` : '');
+  $('khoGrid').innerHTML = list.length ? (list.slice(0, 60).map(n => `<div><img src="/img/kho/${n}.png?v=${(KHO.meta[n] || {}).moi ? 2 : 1}" loading="lazy"><button onclick="khoDel('${n}')">✕</button>${escH((KHO.meta[n] || {}).ten || n.replace(/_/g, ' '))}</div>`).join('')
+    + (list.length > 60 ? `<p class="muted">Còn ${list.length - 60} hình, gõ để tìm.</p>` : ''))
+    : '<p class="muted">Kho đang trống hoặc không có hình khớp từ khoá.</p>';
 }
 async function khoDel(n) {
   if (!confirm('Xoá hình "' + ((KHO.meta[n] || {}).ten || n) + '" khỏi kho?')) return;
   try { await api('/api/kho-xoa', { method: 'POST', body: JSON.stringify({ name: n }) }); KHO.names = KHO.names.filter(x => x !== n); const vm = veMoi(); delete vm[n]; localStorage.setItem('hdvt_ve_moi', JSON.stringify(vm)); buildIdx(); khoRender(); }
   catch (e) { alert(e.message); }
 }
-function khoTab() {
-  missRender(); if (!$('khoNames').innerHTML) khoMode(false); khoRender(); khoPending();
-}
+function khoTab() { missRender(); if (!$('khoNames').innerHTML) khoMode(false); khoRender(); khoPending(); }
 
 // ---------------- học từ video hot ----------------
 async function hotFetch() {
   const url = $('hotUrl').value.trim();
   if (!/^https?:\/\//.test(url)) return alert('Dán link video trước.');
-  if (KHO && !KHO.link) { $('hotMsg').innerHTML = '<div class="warn">Chưa gắn khoá lấy lời video (Supadata, có gói miễn phí). Tạm thời: tự dán lời vào ô, hoặc gửi file video cho Claude trong chat để chép lời.</div>'; return; }
+  if (KHO && !KHO.link) { $('hotMsg').innerHTML = '<div class="warn">Chưa gắn khoá lấy lời video (Supadata). Bạn có thể tự dán lời vào ô bên dưới.</div>'; return; }
   const b = $('hotGet'); b.disabled = true; b.textContent = 'Đang lấy...';
   try {
-    $('hotMsg').textContent = 'Đang lấy lời. Video dài có thể mất vài phút, hãy giữ trang này mở.';
+    $('hotMsg').textContent = 'Đang lấy lời...';
     const loi = await window.layLoiVideo(url, s => { b.textContent = `Đang chép ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; });
     $('hotText').value = loi; localStorage.setItem('hdvt_hot', loi);
     $('hotMsg').textContent = `Đã lấy ${loi.split(/\s+/).length} chữ. Bấm "Chép câu lệnh viết lại".`;
@@ -1274,17 +1234,16 @@ async function copyRemix() {
   const src = $('hotText').value.trim();
   if (src.length < 20) return alert('Chưa có lời video gốc.');
   const sec = lenSeconds(), cells = Math.max(3, Math.round((sec - 4) / 5.6));
-  const t = `Bạn là biên tập viên kịch bản video vẽ tay của Du Học Hải Dương. Dưới đây là LỜI CỦA MỘT VIDEO CỦA KÊNH KHÁC. Chỉ HỌC Ý TƯỞNG / CHỦ ĐỀ rồi VIẾT MỚI HOÀN TOÀN kịch bản của Du Học Hải Dương, khoảng ${sec} giây (${cells} Ô).
-- CẤM SAO CHÉP: không chép lại câu nào, không có cụm 6 chữ liên tiếp giống bài gốc. Câu mở khác hẳn, đổi thứ tự trình bày, đổi ví dụ, đổi cách kết.
-- Bỏ hết tên kênh, tên trung tâm, số điện thoại, link, lời quảng cáo của bên kia. Không nhắc tới video gốc.
-- Bài gốc có thông tin sai, phóng đại hoặc hứa hẹn kiểu môi giới (bao đậu visa, chắc chắn có việc...) thì KHÔNG lặp lại.
-- Mọi con số, quy định lấy từ bài gốc PHẢI kiểm tra trên trang chính thức (bật tìm kiếm web). Đúng thì dùng theo số chính thức, không thấy thì bỏ.
+  const t = `Bạn là biên kịch video bảng trắng vẽ tay đa chủ đề. Dưới đây là LỜI CỦA MỘT VIDEO KÊNH KHÁC. Chỉ HỌC Ý TƯỞNG rồi VIẾT MỚI HOÀN TOÀN kịch bản khoảng ${sec} giây (${cells} Ô):
+- CẤM SAO CHÉP: không có cụm 6 chữ liên tiếp giống bài gốc. Đổi mở đầu, thứ tự trình bày và ví dụ.
+- Bỏ hết tên kênh, số điện thoại, link và quảng cáo của bên kia.
+- Mọi con số đưa vào phải chính xác, không phóng đại.
 
-${RULES}
+${buildRules()}
 
 LỜI VIDEO GỐC:
 ${src}`;
-  try { await navigator.clipboard.writeText(t); $('hotMsg').textContent = 'Đã chép câu lệnh. Dán vào ChatGPT/Gemini, rồi dán kịch bản trả về vào bước 2. Trang sẽ báo nếu kịch bản còn giống bài gốc.'; }
+  try { await navigator.clipboard.writeText(t); $('hotMsg').textContent = 'Đã chép câu lệnh viết lại.'; }
   catch (e) { prompt('Chép câu lệnh này:', t); }
 }
 function wordsOf(t) { return String(t || '').toLowerCase().normalize('NFC').split(/[^\p{L}\p{N}]+/u).filter(Boolean); }
@@ -1305,7 +1264,7 @@ async function loadVoices() {
   let g; try { g = await api('/api/giong'); } catch (e) { return; }
   const sel = $('voice'), keep = localStorage.getItem('hdvt_voice') || sel.value;
   let html = '<optgroup label="Tự chọn"><option value="auto:nam">Nam (tự chọn giọng Bắc)</option><option value="auto:nu">Nữ (tự chọn giọng Bắc)</option></optgroup>';
-  if (g.clones.length) html += '<optgroup label="Giọng của anh (nhân bản)">' + g.clones.map(c => `<option value="clone:${escH(c)}">${escH(c.replace(/\.[^.]+$/, '').replace(/_/g, ' '))}</option>`).join('') + '</optgroup>';
+  if (g.clones.length) html += '<optgroup label="Giọng nhân bản">' + g.clones.map(c => `<option value="clone:${escH(c)}">${escH(c.replace(/\.[^.]+$/, '').replace(/_/g, ' '))}</option>`).join('') + '</optgroup>';
   if (g.voices.length) html += '<optgroup label="Giọng VieNeu">' + g.voices.map(v => `<option value="${escH(v)}">${escH(v)}</option>`).join('') + '</optgroup>';
   sel.innerHTML = html;
   if ([...sel.options].some(o => o.value === keep)) sel.value = keep;
@@ -1315,15 +1274,15 @@ let NT_POLL = null;
 async function loadNt() {
   let j; try { j = await api('/api/nghethu'); } catch (e) { $('ntList').textContent = e.message; return; }
   const btn = `<p class="row"><button class="btn ghost" onclick="makeNt(this)">${j.items.length ? 'Tạo lại bản nghe thử' : 'Tạo bản nghe thử'}</button></p>
-    <p class="muted">Máy đọc cùng một câu bằng từng giọng (mất khoảng 10–20 phút, chỉ cần làm 1 lần; thêm giọng nhân bản mới thì tạo lại).</p>`;
+    <p class="muted">Máy đọc cùng một câu bằng từng giọng (mất khoảng 10–20 phút, chỉ cần làm 1 lần).</p>`;
   if (j.running) {
-    $('ntList').innerHTML = '<p><span class="spin"></span>Đang tạo bản nghe thử các giọng... có thể đóng trang, lát mở lại.</p>';
+    $('ntList').innerHTML = '<p><span class="spin"></span>Đang tạo bản nghe thử các giọng...</p>';
     clearTimeout(NT_POLL); NT_POLL = setTimeout(loadNt, 20000); return;
   }
   if (!j.items.length) { $('ntList').innerHTML = '<p>Chưa có bản nghe thử.</p>' + btn; return; }
   $('ntList').innerHTML = j.items.map(it => {
-    const val = it.label.startsWith('clone:') ? it.label : it.label;
-    const name = it.label.startsWith('clone:') ? 'Giọng của anh: ' + it.label.slice(6).replace(/\.[^.]+$/, '').replace(/_/g, ' ') : it.label;
+    const val = it.label;
+    const name = it.label.startsWith('clone:') ? 'Giọng nhân bản: ' + it.label.slice(6).replace(/\.[^.]+$/, '').replace(/_/g, ' ') : it.label;
     return `<div class="pa" style="flex-wrap:wrap"><span class="k" style="flex:1 1 100%">${escH(name)}</span>
       <audio controls preload="none" src="/a/giong/${it.id}" style="flex:1;min-width:200px;height:36px"></audio>
       <button class="chip" onclick="chooseVoice('${escH(val).replace(/'/g, "\\'")}')">Chọn</button></div>`;
@@ -1333,7 +1292,7 @@ function chooseVoice(v) {
   const sel = $('voice');
   if (![...sel.options].some(o => o.value === v)) sel.insertAdjacentHTML('beforeend', `<option value="${escH(v)}">${escH(v)}</option>`);
   sel.value = v; localStorage.setItem('hdvt_voice', v);
-  $('voiceNote').textContent = 'Đã chọn: ' + v.replace(/^clone:/, 'giọng của anh: ');
+  $('voiceNote').textContent = 'Đã chọn: ' + v.replace(/^clone:/, 'giọng nhân bản: ');
 }
 async function makeNt(btn) {
   btn.disabled = true;
@@ -1343,7 +1302,7 @@ async function makeNt(btn) {
 async function upVoice() {
   const f = $('gFile').files[0], name = $('gName').value.trim();
   if (!f || !name) return alert('Nhập tên giọng và chọn file ghi âm.');
-  if (!confirm('File ghi âm này sẽ nằm trong kho GitHub công khai: ai cũng có thể tải về và dùng để giả giọng. Vẫn lưu giọng?')) return;
+  if (!confirm('File ghi âm này sẽ nằm trong kho GitHub công khai. Vẫn lưu giọng?')) return;
   if (f.size > 4_000_000) return alert('File quá lớn, hãy ghi âm 10–15 giây thôi.');
   $('gMsg').textContent = 'Đang lưu...';
   const buf = new Uint8Array(await f.arrayBuffer()); let bin = '';
@@ -1352,33 +1311,37 @@ async function upVoice() {
   try {
     const j = await api('/api/giong', { method: 'POST', body: JSON.stringify({ name, b64: btoa(bin), ext }) });
     localStorage.setItem('hdvt_voice', 'clone:' + j.file);
-    $('gMsg').textContent = 'Đã lưu giọng. Đã chọn giọng này cho video.'; loadVoices();
+    $('gMsg').textContent = 'Đã lưu giọng.'; loadVoices();
   } catch (e) { $('gMsg').textContent = e.message; }
 }
 
 // ---------------- khởi động ----------------
 async function start() {
-  try {
-    [KHO, PA] = await Promise.all([api('/api/kho'), api('/api/phatam')]);
-  } catch (e) { return; }
-  for (const [n, m] of Object.entries(veMoi())) if (!KHO.names.includes(n)) { KHO.names.push(n); KHO.meta[n] = m; }
+  try { [KHO, PA] = await Promise.all([api('/api/kho'), api('/api/phatam')]); } catch (e) { return; }
+  for (const [n, m] of Object.entries(veMoi())) if (KHO.names.includes(n) && !KHO.meta[n]) KHO.meta[n] = m;
   show('app'); buildIdx(); buildPaRx(); loadVoices(); loadNhac(); mauSet(MAU);
-  $('script').value = localStorage.getItem('hdvt_script') || '';
+  $('vtTopic').value = localStorage.getItem('hdvt_topic') || 'tu_do';
+  $('vtStyle').value = localStorage.getItem('hdvt_style') || 'but_long';
+  $('vtStyleCustom').value = localStorage.getItem('hdvt_style_custom') || '';
+  $('vtTone').value = localStorage.getItem('hdvt_tone') || 'cuon_hut';
+  $('topic').value = localStorage.getItem('hdvt_topic_text') || '';
+  onTopicCfg(); onStyleCfg();
+  $('script').value = localStorage.getItem('hdvt_script') || SAMPLES.buom;
   $('hotText').value = localStorage.getItem('hdvt_hot') || '';
   $('phone').value = localStorage.getItem('hdvt_contact') || '';
   $('cta').checked = localStorage.getItem('hdvt_cta') !== '0';
   museSet(MUSE_MODE);
-  preview();
+  api(window.dsUrl('/api/ds')).then(r => { DONE_TITLES = (r.items || []).map(it => it.title).filter(Boolean); }).catch(() => {});
   const j = localStorage.getItem('hdvt_job'); if (j) watch(j);
 }
 fetch('/api/kho').then(r => r.status === 401 ? show('login') : start()).catch(() => show('login'));
 
-// ---------- iPhone: lưu và xem video ngay trong trang (mở file trực tiếp sẽ kẹt app ở màn hình trắng, không có nút quay lại) ----------
+// ---------- iPhone: lưu và xem video ngay trong trang ----------
 const APPLE = /iPhone|iPad|iPod/.test(navigator.userAgent) || navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1, TEP_DA_LAY = new Map();
 async function layTep(url, bao) { if (TEP_DA_LAY.has(url)) return TEP_DA_LAY.get(url); const r = await fetch(url); if (!r.ok) throw new Error('không tải được'); const tong = +r.headers.get('content-length') || 0, ten = ((r.headers.get('content-disposition') || '').match(/filename="([^"]+)"/) || [])[1] || 'video.mp4', P = []; let co = 0;
   if (r.body && r.body.getReader) { const d = r.body.getReader(); for (;;) { const { done, value } = await d.read(); if (done) break; P.push(value); co += value.length; if (tong) bao(Math.min(99, Math.round(co / tong * 100))); } } else P.push(await r.blob());
   const f = new File(P, ten, { type: 'video/mp4' }); if (TEP_DA_LAY.size > 2) TEP_DA_LAY.delete(TEP_DA_LAY.keys().next().value); TEP_DA_LAY.set(url, f); return f; }
-async function chiaTep(f, nut, chu) { // iPhone chỉ cho mở bảng lưu ngay sau một lần chạm; tải lâu quá thì nhờ chạm thêm lần nữa
+async function chiaTep(f, nut, chu) {
   if (!(navigator.canShare && navigator.canShare({ files: [f] }))) { nut.textContent = 'Máy này chưa hỗ trợ, hãy mở trang bằng Safari'; return; }
   try { await navigator.share({ files: [f] }); nut.textContent = chu; } catch (e) { nut.textContent = e.name === 'AbortError' ? chu : 'Tải xong, bấm để lưu'; } }
 async function luuVideo(a) { if (a.dataset.ban) return; const chu = a.dataset.chu || (a.dataset.chu = a.textContent); a.dataset.ban = 1; try { const f = await layTep(a.getAttribute('href'), p => a.textContent = `Đang tải ${p}%`); await chiaTep(f, a, chu); } catch (e) { a.textContent = 'Lỗi mạng, bấm lại'; } delete a.dataset.ban; }

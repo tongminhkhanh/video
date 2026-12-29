@@ -182,6 +182,7 @@ def main():
         if not isinstance(items, list):
             raise RuntimeError('Dữ liệu lô ảnh phải là mảng JSON.')
         items = items[:10]
+        style = os.environ.get('MUSE_STYLE', '').strip()
         ok = 0
         for i, it in enumerate(items, 1):
             t = str((it or {}).get('t', '')).strip()[:60]
@@ -189,7 +190,7 @@ def main():
             if not t:
                 continue
             try:
-                key = generate_to_kho(y or t, name=t, context=y)
+                key = generate_to_kho(y or t, name=t, context=y, style=style)
                 print(f'[{i}/{len(items)}] OK -> {key} ({t})')
                 ok += 1
             except Exception as e:

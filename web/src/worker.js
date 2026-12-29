@@ -1,4 +1,4 @@
-// HD Vẽ Tay – Du Học Hải Dương.
+// Xưởng Video – Cloudflare Worker.
 // Trang web chỉ nhận kịch bản và chuyển lệnh; video được dựng trên GitHub Actions và lưu ở mục Releases.
 import PAGE from './page.html';
 import KC_PAGE from './ke_chuyen.html';
@@ -330,7 +330,7 @@ export default {
     }
     if (p === '/manifest.webmanifest') {
       return new Response(JSON.stringify({
-        name: 'HD Vẽ Tay – Du Học Hải Dương', short_name: 'Vẽ Tay', start_url: '/', scope: '/', display: 'standalone',
+        name: 'Vẽ Tay Studio', short_name: 'Vẽ Tay', start_url: '/', scope: '/', display: 'standalone',
         background_color: '#f7f3e9', theme_color: '#2046aa', lang: 'vi',
         icons: [{ src: '/icon-180.png', sizes: '180x180', type: 'image/png' }, { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' }],
       }), { headers: { 'content-type': 'application/manifest+json', 'cache-control': 'public, max-age=3600' } });
@@ -748,8 +748,9 @@ export default {
           y: String((it && it.y) || '').trim().slice(0, 200),
         })).filter(it => it.t).slice(0, 10);
         if (!clean.length) return err('Chưa có hình nào cần vẽ.');
+        const style = String(b.style || '').trim().slice(0, 240);
         const r = await gh(env, `/actions/workflows/${MUSE_WF}/dispatches`, {
-          method: 'POST', body: JSON.stringify({ ref: 'main', inputs: { items: JSON.stringify(clean) } }),
+          method: 'POST', body: JSON.stringify({ ref: 'main', inputs: { items: JSON.stringify(clean), style } }),
         });
         if (!r.ok) return err('GitHub không nhận lệnh vẽ Muse (' + r.status + '): ' + (await r.text()).slice(0, 200), 502);
         KHO_MEMO = null;
