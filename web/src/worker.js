@@ -5,11 +5,13 @@ import KC_PAGE from './ke_chuyen.html';
 import PH_PAGE from './phim_hay.html';
 import KT_PAGE from './kich_tinh.html';
 import AM_PAGE from './anime.html';
+import KP_PAGE from './kham_pha.html';
 import SUA_CANH from './sua_canh.html';     // bảng sửa từng cảnh
 import CHUNG from './chung.html';           // thanh chuyển phần mềm, lưu vào Ảnh, xem phim trong trang: dùng chung cho mọi trang
 
 const WF = 'render.yml';
 const MUSE_WF = 'muse-kho.yml';
+const KP_WF = 'kham-pha.yml';         // phim tài liệu / thiên nhiên đa chủ đề bằng Muse + Ken Burns
 const KC_WF = 'ke-chuyen.yml';        // phim người que (kênh Chuyện du học)
 const PH_WF = 'phim-hay.yml';         // phim hoạt hình 2D, máy dựng ở kho kenhgt247/Phim-hay
 const AM_WF = 'anime.yml';            // phim anime vẽ bằng code, máy dựng ở anime/
@@ -318,6 +320,9 @@ export default {
     if (p === '/ke-chuyen' || p === '/ke-chuyen/') {
       return trang(KC_PAGE);
     }
+    if (p === '/kham-pha' || p === '/kham-pha/') {
+      return trang(KP_PAGE);
+    }
     // ---------- biểu tượng ứng dụng (thêm vào màn hình chính) ----------
     if (p === '/apple-touch-icon.png' || p === '/apple-touch-icon-precomposed.png' || p === '/icon-180.png' || p === '/icon-512.png' || p === '/favicon.ico') {
       const r = await rawFile(env, `engine/assets/app_icon_${p === '/icon-512.png' ? 512 : 180}.png`);
@@ -593,6 +598,41 @@ export default {
         if (rel) {
           await gh(env, `/releases/${rel.id}`, { method: 'DELETE' });
           await gh(env, `/git/refs/tags/kc-${id}`, { method: 'DELETE' });
+        }
+        return json({ ok: true });
+      }
+      // ---------- KHÁM PHÁ (video thiên nhiên / tài liệu đa chủ đề bằng Muse + Ken Burns) ----------
+      if (p === '/api/kp/tao' && req.method === 'POST') {
+        const { script, khung, voice, nhac, nhac_vol, subs } = await req.json();
+        if (!script || script.trim().length < 20) return err('Kịch bản quá ngắn.');
+        if (script.length > 45000) return err('Kịch bản quá dài.');
+        const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+        const job = JSON.stringify({
+          id,
+          script,
+          khung: ['doc', 'ngang', 'ca_hai'].includes(khung) ? khung : 'doc',
+          voice: String(voice || 'auto:nam').slice(0, 60),
+          nhac: String(nhac ?? 'nhe_nhang').replace(/[^a-z0-9_]/g, '').slice(0, 50) || 'tat',
+          nhac_vol: Math.max(0, Math.min(100, Number(nhac_vol ?? 45) || 0)),
+          subs: subs !== false,
+        });
+        const r = await gh(env, `/actions/workflows/${KP_WF}/dispatches`, {
+          method: 'POST', body: JSON.stringify({ ref: 'main', inputs: { job_id: id, job } }),
+        });
+        if (!r.ok) return err('GitHub không nhận lệnh dựng (' + r.status + '): ' + (await r.text()).slice(0, 200), 502);
+        return json({ ok: true, id });
+      }
+      k = p.match(/^\/api\/kp\/trangthai\/([a-z0-9]+)$/);
+      if (k) return json(await status(env, k[1], 'kp', KP_WF));
+      k = p.match(/^\/kp\/v\/([a-z0-9]+)(?:\/(tai|bia|bia_ngang|ngang|ngang_tai))?$/);
+      if (k) return videoProxy(req, env, k[1], k[2] === 'tai' ? '1' : k[2] || '', 'kp');
+      if (p === '/api/kp/ds') return json(await dsPhim(env, new URL(req.url), 'kp-', i => ({ ngang: !!i.file_ngang, khung: i.khung || (i.file_ngang ? 'ca_hai' : 'doc'), scenes: i.scenes || 0 })));
+      if (p === '/api/kp/xoa' && req.method === 'POST') {
+        const id = String((await req.json()).id || '').replace(/[^a-z0-9]/g, '');
+        const rel = id && await ghJson(env, `/releases/tags/kp-${id}`);
+        if (rel) {
+          await gh(env, `/releases/${rel.id}`, { method: 'DELETE' });
+          await gh(env, `/git/refs/tags/kp-${id}`, { method: 'DELETE' });
         }
         return json({ ok: true });
       }
