@@ -3601,5 +3601,12 @@
    "gội đầu"
   ],
   "may_ve": 1
+ },
+ "ve_may_tinh": {
+  "ten": "máy tính",
+  "tu_khoa": [
+   "máy tính"
+  ],
+  "may_ve": 1
  }
 }
