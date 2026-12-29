@@ -9,6 +9,7 @@ import SUA_CANH from './sua_canh.html';     // bảng sửa từng cảnh
 import CHUNG from './chung.html';           // thanh chuyển phần mềm, lưu vào Ảnh, xem phim trong trang: dùng chung cho mọi trang
 
 const WF = 'render.yml';
+const MUSE_WF = 'muse-kho.yml';
 const KC_WF = 'ke-chuyen.yml';        // phim người que (kênh Chuyện du học)
 const PH_WF = 'phim-hay.yml';         // phim hoạt hình 2D, máy dựng ở kho kenhgt247/Phim-hay
 const AM_WF = 'anime.yml';            // phim anime vẽ bằng code, máy dựng ở anime/
@@ -697,9 +698,29 @@ export default {
         KHO_MEMO = null;
         return json({ ok: true, name: nm });
       }
+      if (p === '/api/kho-muse' && req.method === 'POST') {
+        const b = await req.json();
+        const raw = Array.isArray(b.items) ? b.items : [];
+        const clean = raw.map(it => ({
+          t: String((it && it.t) || '').trim().slice(0, 60),
+          y: String((it && it.y) || '').trim().slice(0, 200),
+        })).filter(it => it.t).slice(0, 10);
+        if (!clean.length) return err('Chưa có hình nào cần vẽ.');
+        const r = await gh(env, `/actions/workflows/${MUSE_WF}/dispatches`, {
+          method: 'POST', body: JSON.stringify({ ref: 'main', inputs: { items: JSON.stringify(clean) } }),
+        });
+        if (!r.ok) return err('GitHub không nhận lệnh vẽ Muse (' + r.status + '): ' + (await r.text()).slice(0, 200), 502);
+        KHO_MEMO = null;
+        return json({ ok: true, n: clean.length });
+      }
       if (p === '/api/kho-cho') {
-        const list = await ghJson(env, '/contents/engine/assets/kho_moi') || [];
-        return json({ n: list.filter(f => /\.(png|jpe?g|webp)$/i.test(f.name)).length });
+        const [list, runs] = await Promise.all([
+          ghJson(env, '/contents/engine/assets/kho_moi'),
+          ghJson(env, `/actions/workflows/${MUSE_WF}/runs?per_page=5`),
+        ]);
+        const n = (list || []).filter(f => /\.(png|jpe?g|webp)$/i.test(f.name)).length;
+        const muse = ((runs && runs.workflow_runs) || []).filter(r => r.status === 'queued' || r.status === 'in_progress').length;
+        return json({ n, muse });
       }
       if (p === '/api/kho-xoa' && req.method === 'POST') {
         const { name } = await req.json();
@@ -825,13 +846,13 @@ export default {
         return json({ ok: true, map });
       }
       if (p === '/api/tao' && req.method === 'POST') {
-        const { script, voice, phone, cta, nhac, nhac_vol, mau } = await req.json();
+        const { script, voice, phone, cta, nhac, nhac_vol, mau, muse_auto } = await req.json();
         if (!script || script.trim().length < 20) return err('Kịch bản quá ngắn.');
         if (script.length > 60000) return err('Kịch bản quá dài (tối đa khoảng 15 phút).');
         const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
         const job = JSON.stringify({ id, script, voice: voice || 'auto:nam', phone: String(phone || '').slice(0, 60), cta: cta !== false,
           nhac: String(nhac ?? 'nhe_nhang').replace(/[^a-z0-9_]/g, '').slice(0, 50) || 'tat', nhac_vol: Math.max(0, Math.min(100, Number(nhac_vol ?? 50) || 0)),
-          mau: mau === 'het' ? 'het' : 'it' });
+          mau: mau === 'het' ? 'het' : 'it', muse_auto: !!muse_auto });
         const r = await gh(env, `/actions/workflows/${WF}/dispatches`, {
           method: 'POST', body: JSON.stringify({ ref: 'main', inputs: { job_id: id, job } }),
         });
