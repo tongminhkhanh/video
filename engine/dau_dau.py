@@ -152,12 +152,12 @@ def detect_world_preset(backgrounds, title='', explicit_stage='auto', use_muse=T
     if exp in alias_map:
         return alias_map[exp]
 
-    blob = _norm_key(' '.join(backgrounds or []) + ' ' + (title or ''))
+    blob = _norm_key(' '.join(backgrounds or []))
     rules = [
         ('dau_truong', ('dau_truong', 'arena', 'quiz', 'san_khau', 'cuoc_thi', 'gameshow', 'thi_dau', 'bang_vang', 'stage')),
         ('cong_vien', ('cong_vien', 'park', 'bridge', 'cau_go', 'bo_song', 'river', 'lake', 'forest', 'rung', 'vuon', 'garden')),
         ('san_truong', ('san_truong', 'schoolyard', 'street', 'pho_phuong', 'duong_pho', 'via_he', 'ngoai_troi', 'city', 'courtyard', 'outdoor', 'cho', 'market')),
-        ('phong_nha', ('phong_ngu', 'phong_khach', 'goc_hoc', 'study_room', 'study_corner', 'bedroom', 'living_room', 'kitchen', 'bep', 'o_nha', 'at_home', 'bookshelf', 'home')),
+        ('phong_nha', ('phong_ngu', 'phong_khach', 'goc_hoc', 'study_room', 'study_corner', 'bedroom', 'living_room', 'kitchen', 'o_nha', 'at_home', 'bookshelf', 'home')),
         ('lop_hoc', ('lop_hoc', 'classroom', 'chalkboard', 'bang_den', 'bang_xanh', 'tieu_hoc', 'school', 'desk', 'giao_vien', 'teacher', 'student', 'hoc_sinh', 'bai_kiem_tra')),
     ]
     for world_id, kws in rules:
