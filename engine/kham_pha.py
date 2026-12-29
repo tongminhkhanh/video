@@ -711,14 +711,143 @@ def make_cover(pil_img, title, out_path, w, h):
     im.convert('RGB').save(out_path, quality=92)
 
 
-def render_variant(raw_imgs, scenes, timeline, total_sec, wav_path, title, want_subs, out_mp4, out_cover, w, h, sub_style='viral', word_timings=None):
+def fit_cover_array(arr, tw, th):
+    """Cắt giữa & phóng đúng (tw, th) cho mảng 2D float32 (bản đồ độ sâu) khớp hình học fit_cover."""
+    ih, iw = arr.shape[:2]
+    scale = max(tw / iw, th / ih)
+    nw, nh = max(tw, int(round(iw * scale))), max(th, int(round(ih * scale)))
+    resized = cv2.resize(arr.astype(np.float32), (nw, nh), interpolation=cv2.INTER_LINEAR)
+    x0 = (nw - tw) // 2
+    y0 = (nh - th) // 2
+    return resized[y0:y0 + th, x0:x0 + tw]
+
+
+def compute_depth_maps(raw_imgs):
+    """Ước lượng bản đồ độ sâu 2.5D trên CPU bằng Depth-Anything-V2-Small; lỗi thì tự rơi về Ken Burns 2D."""
+    try:
+        import torch
+        from transformers import AutoImageProcessor, AutoModelForDepthEstimation
+    except Exception as e:
+        log(f'Không có torch/transformers cho Depth 2.5D ({e}), dùng Ken Burns 2D.')
+        return None
+
+    candidates = [
+        os.environ.get('KP_DEPTH_MODEL', 'depth-anything/Depth-Anything-V2-Small-hf'),
+        'LiheYoung/depth-anything-small-hf',
+    ]
+    processor, model, used_name = None, None, ''
+    for name in candidates:
+        if not name:
+            continue
+        try:
+            processor = AutoImageProcessor.from_pretrained(name)
+            model = AutoModelForDepthEstimation.from_pretrained(name)
+            model.eval()
+            used_name = name
+            break
+        except Exception as e:
+            log(f'Không tải được model độ sâu {name}: {e}')
+
+    if model is None or processor is None:
+        log('Không khởi tạo được model độ sâu 2.5D, dùng Ken Burns 2D.')
+        return None
+
+    depths = []
+    try:
+        with torch.no_grad():
+            for idx, im in enumerate(raw_imgs):
+                rgb = im.convert('RGB')
+                inputs = processor(images=rgb, return_tensors='pt')
+                outputs = model(**inputs)
+                pred = outputs.predicted_depth
+                pred = torch.nn.functional.interpolate(
+                    pred.unsqueeze(1),
+                    size=(rgb.height, rgb.width),
+                    mode='bicubic',
+                    align_corners=False,
+                ).squeeze().cpu().numpy().astype(np.float32)
+                dmin, dmax = float(pred.min()), float(pred.max())
+                if dmax - dmin < 1e-6:
+                    norm = np.full((rgb.height, rgb.width), 0.5, dtype=np.float32)
+                else:
+                    norm = (pred - dmin) / (dmax - dmin)
+                depths.append(norm)
+        log(f'Đã tạo bản đồ độ sâu 2.5D ({used_name}) cho {len(depths)} ảnh.')
+        return depths
+    except Exception as e:
+        log(f'Lỗi suy luận độ sâu 2.5D ({e}), dùng Ken Burns 2D.')
+        return None
+
+
+def depth_parallax_frame(bgr_hi, depth_hi, base_x, base_y, w, h, progress, mode):
+    """Tạo hiệu ứng máy quay 2.5D Depth Parallax tách tiền cảnh khỏi hậu cảnh bằng cv2.remap."""
+    hi_h, hi_w = bgr_hi.shape[:2]
+    t = max(0.0, min(1.0, float(progress)))
+    e = t * t * (3.0 - 2.0 * t)
+    m = mode % 4
+    if m == 0:
+        # Tiến vào kèm cung ngang nhẹ
+        zoom = 1.04 + 0.08 * e
+        ox = -0.015 + 0.030 * e
+        oy = -0.008 * np.sin(np.pi * e)
+        dx = 0.026 * (e - 0.5)
+        dy = -0.008 * np.sin(np.pi * e)
+    elif m == 1:
+        # Lượn vòng cung quỹ đạo mượt
+        ang = np.pi * e
+        zoom = 1.08 + 0.03 * np.sin(ang)
+        ox = 0.020 * np.cos(ang)
+        oy = 0.010 * np.sin(ang)
+        dx = 0.028 * np.cos(ang)
+        dy = 0.010 * np.sin(ang)
+    elif m == 2:
+        # Lia trái -> phải có chiều sâu
+        zoom = 1.07
+        ox = -0.028 + 0.056 * e
+        oy = 0.0
+        dx = -0.024 + 0.048 * e
+        dy = 0.0
+    else:
+        # Lia phải -> trái kèm hạ nhẹ
+        zoom = 1.07 + 0.03 * (1.0 - e)
+        ox = 0.028 - 0.056 * e
+        oy = 0.006 * np.sin(np.pi * e)
+        dx = 0.024 - 0.048 * e
+        dy = 0.006 * np.sin(np.pi * e)
+
+    u = (base_x / zoom) + 0.5 + ox
+    v = (base_y / zoom) + 0.5 + oy
+    sx0 = np.clip(u * (hi_w - 1.0), 0.0, hi_w - 1.0).astype(np.float32)
+    sy0 = np.clip(v * (hi_h - 1.0), 0.0, hi_h - 1.0).astype(np.float32)
+    d_val = cv2.remap(depth_hi, sx0, sy0, interpolation=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+    d_rel = d_val - 0.5
+    map_x = np.clip((u + d_rel * dx) * (hi_w - 1.0), 0.0, hi_w - 1.0).astype(np.float32)
+    map_y = np.clip((v + d_rel * dy) * (hi_h - 1.0), 0.0, hi_h - 1.0).astype(np.float32)
+    return cv2.remap(bgr_hi, map_x, map_y, interpolation=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+
+
+def render_variant(raw_imgs, scenes, timeline, total_sec, wav_path, title, want_subs, out_mp4, out_cover, w, h, sub_style='viral', word_timings=None, depth_maps=None):
     """Dựng 1 bản video (dọc hoặc ngang) từ danh sách ảnh cảnh + timeline + audio."""
-    log(f'Dựng bản {w}x{h} ({total_sec:.1f}s, {len(scenes)} cảnh, phụ đề={sub_style})...')
+    use_25d = bool(depth_maps) and len(depth_maps) == len(raw_imgs)
+    log(f'Dựng bản {w}x{h} ({total_sec:.1f}s, {len(scenes)} cảnh, phụ đề={sub_style}, chuyển động={"2.5D" if use_25d else "KenBurns"})...')
     hi_w, hi_h = int(round(w * 1.14)), int(round(h * 1.14))
     bgr_imgs = []
     for im in raw_imgs:
         rgb = np.asarray(fit_cover(im, hi_w, hi_h))
         bgr_imgs.append(cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR))
+
+    depth_hi_list = None
+    base_x = base_y = None
+    if use_25d:
+        depth_hi_list = []
+        for dm in depth_maps:
+            dh = fit_cover_array(dm, hi_w, hi_h)
+            dh = cv2.GaussianBlur(dh, (0, 0), sigmaX=max(2.0, hi_w / 180.0))
+            depth_hi_list.append(dh)
+        base_x, base_y = np.meshgrid(
+            np.linspace(-0.5, 0.5, w, dtype=np.float32),
+            np.linspace(-0.5, 0.5, h, dtype=np.float32),
+        )
 
     make_cover(raw_imgs[0], title, out_cover, w, h)
 
@@ -758,14 +887,20 @@ def render_variant(raw_imgs, scenes, timeline, total_sec, wav_path, title, want_
             idx, v_start, v_end, say_st, say_en = spans[cur_i]
             dur_v = max(0.1, v_end - v_start)
             p = (t - v_start) / dur_v
-            frame = ken_burns_frame(bgr_imgs[idx], w, h, p, idx)
+            if use_25d:
+                frame = depth_parallax_frame(bgr_imgs[idx], depth_hi_list[idx], base_x, base_y, w, h, p, idx)
+            else:
+                frame = ken_burns_frame(bgr_imgs[idx], w, h, p, idx)
 
             if cur_i + 1 < n:
                 rem = v_end - t
                 if 0.0 < rem < XFADE:
                     n_idx, n_st, n_en, _, _ = spans[cur_i + 1]
                     np_prog = max(0.0, (t - (v_end - XFADE)) / max(0.1, (n_en - n_st)))
-                    nxt = ken_burns_frame(bgr_imgs[n_idx], w, h, np_prog, n_idx)
+                    if use_25d:
+                        nxt = depth_parallax_frame(bgr_imgs[n_idx], depth_hi_list[n_idx], base_x, base_y, w, h, np_prog, n_idx)
+                    else:
+                        nxt = ken_burns_frame(bgr_imgs[n_idx], w, h, np_prog, n_idx)
                     alpha = 1.0 - (rem / XFADE)
                     frame = cv2.addWeighted(frame, 1.0 - alpha, nxt, alpha, 0.0)
 
@@ -847,9 +982,10 @@ def run(job, out_dir):
     nhac_vol = job.get('nhac_vol', 45)
     want_subs = job.get('subs', True)
     want_foley = job.get('foley', True)
+    want_depth = job.get('depth_25d', True)
     sub_style = 'pill' if (job.get('sub_style') or d.get('sub_style') or 'viral').strip().lower() == 'pill' else 'viral'
 
-    log(f'Khám phá: "{title}" | {len(scenes)} cảnh | khung={khung} | giọng={voice} | phụ đề={sub_style} | foley={want_foley}')
+    log(f'Khám phá: "{title}" | {len(scenes)} cảnh | khung={khung} | giọng={voice} | phụ đề={sub_style} | foley={want_foley} | depth25d={want_depth}')
 
     with tempfile.TemporaryDirectory() as work:
         say_txt = [LV.clean_say(sc['say']) for sc in scenes]
@@ -884,6 +1020,9 @@ def run(job, out_dir):
         if can_muse and muse_ok == 0:
             raise RuntimeError('Không gọi được API Muse cho cảnh nào. Kiểm tra lại MUSE_URL / MUSE_KEY hoặc trạng thái server Muse.')
 
+        depth_maps = compute_depth_maps(raw_imgs) if (want_depth and muse_ok > 0) else None
+        motion_mode = 'depth_25d' if depth_maps else 'ken_burns'
+
         base = slug(title)
         file_doc, file_ngang = '', ''
         if khung in ('doc', 'ca_hai'):
@@ -891,14 +1030,14 @@ def run(job, out_dir):
             render_variant(
                 raw_imgs, scenes, timeline, total_sec, wav_path, title, want_subs,
                 os.path.join(out_dir, file_doc), os.path.join(out_dir, 'bia.jpg'),
-                1080, 1920, sub_style=sub_style, word_timings=word_timings,
+                1080, 1920, sub_style=sub_style, word_timings=word_timings, depth_maps=depth_maps,
             )
         if khung in ('ngang', 'ca_hai'):
             file_ngang = base + '_ngang_16x9.mp4'
             render_variant(
                 raw_imgs, scenes, timeline, total_sec, wav_path, title, want_subs,
                 os.path.join(out_dir, file_ngang), os.path.join(out_dir, 'bia_ngang.jpg'),
-                1920, 1080, sub_style=sub_style, word_timings=word_timings,
+                1920, 1080, sub_style=sub_style, word_timings=word_timings, depth_maps=depth_maps,
             )
 
         info = {
@@ -910,6 +1049,7 @@ def run(job, out_dir):
             'khung': khung,
             'sub_style': sub_style,
             'sub_sync': sub_sync,
+            'motion': motion_mode,
             'seconds': round(total_sec, 1),
             'scenes': len(scenes),
             'muse_ok': muse_ok,

@@ -1,0 +1,430 @@
+<!doctype html><html lang="vi"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Toán Manim – Hoạt hình Toán học 100% chính xác</title>
+<style>
+  :root { --bg:#f7f3e9; --card:#fff; --ink:#17130f; --muted:#6b6359; --ac:#4338ca; --or:#ee8014; --red:#c8202c; --line:#e4dccb; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; }
+  main { max-width:920px; margin:0 auto; padding:18px 16px 64px; }
+  h1 { margin:0 0 6px; font-size:24px; }
+  h2 { margin:0 0 10px; font-size:18px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:18px; margin-bottom:16px; }
+  .muted { color:var(--muted); font-size:14px; }
+  label { display:block; font-size:14px; font-weight:600; color:#4b433a; margin:12px 0 6px; }
+  input[type=text], input[type=password], select, textarea { width:100%; border:1.5px solid var(--line); border-radius:12px; padding:11px 12px; font:inherit; background:#fff; color:var(--ink); }
+  textarea { min-height:240px; resize:vertical; font-family:ui-monospace,Consolas,monospace; font-size:14px; line-height:1.55; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .promptbtns { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:12px; }
+  .promptbtns button { border:1.5px solid var(--line); border-radius:12px; padding:11px 10px; background:#fff; color:var(--ink); font:700 14px/1.25 inherit; cursor:pointer; text-align:left; }
+  .promptbtns button.main { background:var(--or); color:#fff; border-color:var(--or); }
+  .promptbtns small { display:block; font-weight:400; font-size:12.5px; margin-top:4px; opacity:.86; }
+  .btn { border:0; border-radius:12px; padding:11px 16px; font:700 15px/1.2 inherit; cursor:pointer; background:var(--ac); color:#fff; text-decoration:none; display:inline-flex; align-items:center; justify-content:center; gap:6px; }
+  .btn.or { background:var(--or); }
+  .btn.ghost { background:#f1e8d8; color:var(--ink); }
+  .btn.red { background:var(--red); }
+  .btn[disabled] { opacity:.5; cursor:not-allowed; }
+  .tabs3 { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+  .chip { border:1.5px solid var(--line); border-radius:12px; padding:10px 8px; font:600 14px inherit; background:#fff; color:var(--ink); cursor:pointer; text-align:center; }
+  .chip.on { border-color:var(--ac); background:#eef2ff; color:#312e81; }
+  .hide { display:none!important; }
+  .ok { background:#e7f6ec; color:#155d37; border-radius:12px; padding:12px 14px; margin:10px 0; }
+  .warn { background:#fdecec; color:#9a1d24; border-radius:12px; padding:12px 14px; margin:10px 0; }
+  .spin { display:inline-block; width:16px; height:16px; border:2.5px solid #d5ccb9; border-top-color:var(--ac); border-radius:50%; animation:sp .8s linear infinite; vertical-align:-3px; margin-right:8px; }
+  @keyframes sp { to { transform:rotate(360deg); } }
+  video { width:100%; max-height:520px; border-radius:14px; background:#000; margin-top:8px; }
+  .item { border-top:1px solid var(--line); padding:12px 0; }
+  .item:first-child { border-top:0; padding-top:0; }
+  .badge { display:inline-block; font-size:12px; font-weight:700; padding:3px 8px; border-radius:99px; background:#e0e7ff; color:#312e81; margin-right:6px; }
+  @media(max-width:680px){ .grid2, .promptbtns { grid-template-columns:1fr; } .btn:not(.ghost):not(.sm) { width:100%; } }
+</style>
+</head><body>
+<main>
+  <section id="login" class="card hide">
+    <h1>Toán Manim – Hoạt hình Toán học</h1>
+    <p class="muted">Nhập mật khẩu trang web để bắt đầu.</p>
+    <label>Mật khẩu</label>
+    <input type="password" id="pw" onkeydown="if(event.key==='Enter')login()">
+    <p><button class="btn" onclick="login()">Vào xưởng</button></p>
+    <div id="loginErr"></div>
+  </section>
+
+  <section id="app" class="hide">
+    <div class="card">
+      <h1>Toán Manim – Hình học &amp; Phân số kiểu 3Blue1Brown</h1>
+      <p class="muted">Vẽ bằng code toán học <b>Manim CE</b> chính xác tuyệt đối 100% (không bị AI vẽ sai hình tam giác, phân số, trục số). Chạy nền tối sang trọng, font tiếng Việt <b>DejaVu Sans</b> (không cần cài TeXLive), giọng <b>Edge-TTS</b> + phụ đề khớp từng từ.</p>
+    </div>
+
+    <div class="card">
+      <h2>Bước 1. Chọn dạng bài &amp; lấy câu lệnh AI</h2>
+      <div class="grid2">
+        <div>
+          <label>Dạng bài Toán</label>
+          <select id="kind" onchange="localStorage.setItem('mn_kind', this.value)">
+            <option value="phan_so">Phân số trực quan</option>
+            <option value="hinh_hoc">Hình học &amp; Công thức diện tích</option>
+            <option value="truc_so">Trục số &amp; Phép tính nhảy bước</option>
+            <option value="so_sanh">So sánh &amp; Quy đồng phân số</option>
+            <option value="code_manim">Code Manim tùy biến nâng cao (CODE_MANIM:)</option>
+          </select>
+        </div>
+        <div>
+          <label>Cấp lớp</label>
+          <select id="grade" onchange="localStorage.setItem('mn_grade', this.value)">
+            <option value="Lớp 3">Lớp 3</option>
+            <option value="Lớp 4" selected>Lớp 4</option>
+            <option value="Lớp 5">Lớp 5</option>
+            <option value="THCS (Lớp 6–9)">THCS (Lớp 6–9)</option>
+          </select>
+        </div>
+      </div>
+
+      <label>Chủ đề cụ thể</label>
+      <input type="text" id="idea" oninput="localStorage.setItem('mn_idea', this.value)" placeholder="VD: Giải thích vì sao 1/2 + 1/4 = 3/4 bằng thanh phân số">
+
+      <div class="promptbtns">
+        <button class="main" type="button" onclick="copyWrite(this)">Chép lệnh bài giảng khối chuẩn<small>An toàn 100%, không bao giờ lỗi cú pháp Python.</small></button>
+        <button type="button" onclick="copySuggest10(this)">Gợi ý 10 chủ đề Toán hay<small>Khớp chương trình &amp; kênh thitong.io.vn.</small></button>
+        <button type="button" onclick="copyRawManim(this)">Chép lệnh sinh CODE_MANIM<small>Dành cho hoạt hình biến hình nâng cao.</small></button>
+      </div>
+
+      <div class="row" style="margin-top:12px">
+        <span class="muted">Mẫu thử sẵn:</span>
+        <button class="btn ghost sm" type="button" onclick="loadSample('phan_so')">Cộng 2 phân số khác mẫu</button>
+        <button class="btn ghost sm" type="button" onclick="loadSample('tam_giac')">Diện tích hình tam giác</button>
+        <button class="btn ghost sm" type="button" onclick="loadSample('so_sanh')">So sánh phân số 2/3 &amp; 3/5</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Bước 2. Kịch bản Toán &amp; xuất video</h2>
+      <p class="muted">Hỗ trợ các khối: <code>PHÂN SỐ:</code>, <code>HÌNH:</code> (<code>tam_giac</code> / <code>hinh_chu_nhat</code> / <code>hinh_vuong</code> / <code>hinh_tron</code> / <code>hinh_thang</code>), <code>CÔNG THỨC:</code>, <code>TRỤC SỐ:</code>, <code>SO SÁNH:</code>, <code>VĂN BẢN:</code> kèm <code>KỂ:</code>. Chế độ nâng cao dùng <code>CODE_MANIM:</code>.</p>
+      <textarea id="script" oninput="onScript()"></textarea>
+      <p class="muted" id="stats" style="margin:6px 0 0"></p>
+
+      <label>Khung hình</label>
+      <div class="tabs3">
+        <button class="chip on" id="kDoc" type="button" onclick="setKhung('doc')">Dọc 9:16<br><small>TikTok · Shorts</small></button>
+        <button class="chip" id="kNgang" type="button" onclick="setKhung('ngang')">Ngang 16:9<br><small>YouTube</small></button>
+        <button class="chip" id="kCaHai" type="button" onclick="setKhung('ca_hai')">Cả hai<br><small>Dọc + Ngang</small></button>
+      </div>
+
+      <label>Kiểu phụ đề</label>
+      <div class="tabs3">
+        <button class="chip on" id="subViral" type="button" onclick="setSubMode('viral')">Chữ to viền đen<br><small>1–3 chữ rõ nét</small></button>
+        <button class="chip" id="subPill" type="button" onclick="setSubMode('pill')">Hộp nền karaoke<br><small>Sáng từng chữ</small></button>
+        <button class="chip" id="subOff" type="button" onclick="setSubMode('off')">Tắt phụ đề<br><small>Chỉ hình + giọng</small></button>
+      </div>
+
+      <label>Giọng đọc (môi trường Manim dùng Edge-TTS siêu nhanh)</label>
+      <select id="voice" onchange="localStorage.setItem('mn_voice', this.value)">
+        <option value="edge:vi-VN-HoaiMyNeural">Hoài My (Edge-TTS · Nữ miền Nam rõ nét)</option>
+        <option value="edge:vi-VN-NamMinhNeural">Nam Minh (Edge-TTS · Nam rõ nét)</option>
+      </select>
+
+      <label>Nhạc nền</label>
+      <div class="row">
+        <select id="nhac" style="flex:1" onchange="nhacSave()"></select>
+        <button class="btn ghost sm" type="button" id="nhacPlay" onclick="nhacNghe()">▶ Nghe</button>
+      </div>
+      <div id="nhacMoTa" class="muted" style="margin-top:4px"></div>
+      <audio id="nhacAudio" class="hide" controls loop style="width:100%;margin-top:6px"></audio>
+      <div id="nhacVolBox" class="row" style="margin-top:8px">
+        <span class="muted">Âm lượng: <b id="nvTxt">30%</b></span>
+        <input type="range" id="nhacVol" min="0" max="100" value="30" style="flex:1;max-width:260px" oninput="nhacSave()">
+      </div>
+      <details style="margin-top:8px">
+        <summary class="muted" style="cursor:pointer">Dùng nhạc của mình (tải lên mp3 / m4a / wav / aac / ogg)</summary>
+        <input type="file" id="nhacFile" accept="audio/*,.mp3,.m4a,.wav,.aac,.ogg" style="margin-top:6px">
+        <input type="text" id="nhacTen" placeholder="Tên bài nhạc" style="margin-top:6px">
+        <input type="text" id="nhacNguon" placeholder="Nguồn (tùy chọn)" style="margin-top:6px">
+        <p class="row" style="margin-top:8px"><button class="btn ghost sm" type="button" id="nhacUp" onclick="nhacUpload()">Tải nhạc lên</button> <span id="nhacMsg" class="muted"></span></p>
+      </details>
+
+      <p style="margin-top:16px"><button class="btn" id="go" onclick="make()">Tạo video Toán Manim</button></p>
+      <div id="job"></div>
+    </div>
+
+    <div class="card">
+      <div class="row" style="justify-content:space-between">
+        <h2 style="margin:0">Bước 3. Video đã dựng</h2>
+        <button class="btn ghost sm" type="button" onclick="loadList()">Làm mới</button>
+      </div>
+      <div id="list" style="margin-top:12px"><p class="muted">Đang tải...</p></div>
+    </div>
+  </section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const escH = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function api(p, opt = {}) {
+  const r = await fetch(p, { ...opt, headers: { 'content-type': 'application/json', ...(opt.headers || {}) } });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error || ('Lỗi ' + r.status));
+  return d;
+}
+function show(id) { $('login').classList.toggle('hide', id !== 'login'); $('app').classList.toggle('hide', id !== 'app'); }
+
+const SAMPLES = {
+  phan_so: `TÊN: Cộng hai phân số khác mẫu cực dễ hiểu
+
+PHÂN SỐ: 1/2 + 1/4 = ?
+KỂ: Muốn cộng một phần hai với một phần tư, ta tuyệt đối không cộng tử với tử và mẫu với mẫu đâu nhé!
+
+PHÂN SỐ: 2/4 + 1/4 = 3/4
+KỂ: Bí quyết là chia đều cả hai thanh thành bốn phần bằng nhau. Một phần hai biến thành hai phần tư.
+
+CÔNG THỨC: 1/2 = 2/4 | 2/4 + 1/4 = 3/4
+KỂ: Bây giờ cùng mẫu số rồi, ta cộng hai với một bằng ba, giữ nguyên mẫu bốn, ra ngay ba phần tư!
+
+VĂN BẢN: Ghi nhớ nhanh | Quy đồng mẫu số trước khi cộng | Luyện thêm tại thitong.io.vn
+KỂ: Chỉ cần nhớ quy đồng mẫu trước khi cộng là không bao giờ sai. Vào thi tông chấm i ô chấm vê en luyện thêm nhé!`,
+  tam_giac: `TÊN: Nhớ mãi công thức diện tích hình tam giác
+
+HÌNH: tam_giac | Đáy a · Chiều cao h
+KỂ: Vì sao diện tích hình tam giác luôn phải chia cho hai? Nhìn hình này là nhớ suốt đời!
+
+CÔNG THỨC: S chữ nhật = a × h | S tam giác = (a × h) / 2
+KỂ: Hai hình tam giác giống hệt nhau ghép lại sẽ vừa khít một hình chữ nhật có cùng đáy a và chiều cao h.
+
+VĂN BẢN: Ví dụ nhanh | Đáy a = 8 cm, cao h = 5 cm | S = (8 × 5) / 2 = 20 cm²
+KỂ: Áp dụng ngay: tám nhân năm bằng bốn mươi, chia hai ra hai mươi xăng ti mét vuông!`,
+  so_sanh: `TÊN: So sánh hai phân số 2/3 và 3/5 trong 30 giây
+
+SO SÁNH: 2/3 ? 3/5 | So sánh bằng quy đồng
+KỂ: Đố bạn phân số hai phần ba và ba phần năm, phân số nào lớn hơn mà không cần bấm máy tính?
+
+CÔNG THỨC: 2/3 = 10/15 | 3/5 = 9/15 | 10/15 > 9/15
+KỂ: Nhân chéo quy đồng mẫu chung mười lăm: hai phần ba là mười phần mười lăm, còn ba phần năm là chín phần mười lăm.
+
+VĂN BẢN: Kết luận | 2/3 > 3/5 | Bình luận câu bạn hay nhầm!
+KỂ: Mười lớn hơn chín nên hai phần ba lớn hơn ba phần năm. Quá đơn giản phải không nào!`
+};
+
+let KHUNG = localStorage.getItem('mn_khung') || 'doc';
+let SUB_MODE = localStorage.getItem('mn_sub_mode') || 'viral';
+let NHAC = [];
+let POLL = null;
+
+async function copyTxt(text, btn, okMsg) {
+  let ok = 1;
+  try { await navigator.clipboard.writeText(text); }
+  catch (e) { const a = document.createElement('textarea'); a.value = text; document.body.append(a); a.select(); ok = document.execCommand('copy'); a.remove(); }
+  const old = btn.dataset.o || (btn.dataset.o = btn.innerHTML);
+  btn.textContent = ok ? okMsg : 'Không chép được';
+  setTimeout(() => { btn.innerHTML = old; }, 2200);
+}
+
+function copyWrite(btn) {
+  const kind = $('kind').value, gr = $('grade').value, idea = $('idea').value.trim();
+  const prompt = `Bạn là giáo viên Toán viết kịch bản video hoạt hình Manim trực quan 30–60 giây cho học sinh ${gr}.
+Dạng bài: ${kind}. ${idea ? 'Chủ đề: ' + idea : 'Tự chọn 1 mẹo Toán học sinh cực hay nhầm.'}
+
+Chỉ dùng các khối chuẩn sau (KHÔNG dùng markdown, KHÔNG dùng LaTeX $...$):
+- TÊN: <Tiêu đề ngắn gọn>
+- PHÂN SỐ: <VD: 1/2 + 1/4 = 3/4>
+- HÌNH: <tam_giac | hinh_chu_nhat | hinh_vuong | hinh_tron | hinh_thang> | <Nhãn ngắn>
+- CÔNG THỨC: <bước 1> | <bước 2> | <kết quả>
+- TRỤC SỐ: <min..max> | <các điểm hoặc phép nhảy>
+- SO SÁNH: <a/b ? c/d> | <ghi chú ngắn>
+- VĂN BẢN: <tiêu đề> | <dòng 1> | <dòng 2>
+- KỂ: <1–2 câu lời giảng tiếng Việt tự nhiên, con số viết bằng chữ>
+
+Viết 3 đến 5 bước mạch lạc, kết thúc nhắc luyện thêm tại thi tông chấm i ô chấm vê en.`;
+  copyTxt(prompt, btn, 'Đã chép lệnh viết bài giảng!');
+}
+
+function copySuggest10(btn) {
+  const prompt = `Gợi ý 10 chủ đề video hoạt hình Toán Manim ngắn (40–60 giây) dành cho ${$('grade').value}, dễ minh họa bằng phân số, hình học hoặc trục số, phù hợp giới thiệu thitong.io.vn.
+Mỗi chủ đề ghi 2 dòng: Tên video + Điểm trực quan dễ gây "À ha!" nhất.`;
+  copyTxt(prompt, btn, 'Đã chép gợi ý 10 chủ đề!');
+}
+
+function copyRawManim(btn) {
+  const idea = $('idea').value.trim() || 'Vẽ hình tam giác và giải thích diện tích';
+  const prompt = `Viết kịch bản video Toán dùng Manim Community Edition theo đúng định dạng CODE_MANIM: dưới đây.
+Chủ đề: ${idea} (${$('grade').value}).
+
+YÊU CẦU KỸ THUẬT BẮT BUỘC:
+- KHÔNG dùng Tex/MathTex (máy dựng không cài TeXLive). Chỉ dùng Text(..., font="DejaVu Sans") và các hình Vector (Polygon, Circle, Rectangle, Line, DashedLine, NumberLine, SurroundingRectangle).
+- Phải định nghĩa đúng class VideoScene(Scene):.
+- Sau phần code ghi dòng KỂ: lời giảng tiếng Việt tự nhiên (số viết bằng chữ).
+
+TÊN: <Tiêu đề ngắn>
+CODE_MANIM:
+from manim import *
+config.background_color = "#0f172a"
+class VideoScene(Scene):
+    def construct(self):
+        ...
+KỂ: <Lời giảng đầy đủ khớp thời lượng hoạt hình>`;
+  copyTxt(prompt, btn, 'Đã chép lệnh CODE_MANIM!');
+}
+
+function setKhung(k) {
+  KHUNG = ['doc', 'ngang', 'ca_hai'].includes(k) ? k : 'doc';
+  localStorage.setItem('mn_khung', KHUNG);
+  $('kDoc').classList.toggle('on', KHUNG === 'doc');
+  $('kNgang').classList.toggle('on', KHUNG === 'ngang');
+  $('kCaHai').classList.toggle('on', KHUNG === 'ca_hai');
+}
+function setSubMode(m) {
+  SUB_MODE = ['viral', 'pill', 'off'].includes(m) ? m : 'viral';
+  localStorage.setItem('mn_sub_mode', SUB_MODE);
+  $('subViral').classList.toggle('on', SUB_MODE === 'viral');
+  $('subPill').classList.toggle('on', SUB_MODE === 'pill');
+  $('subOff').classList.toggle('on', SUB_MODE === 'off');
+}
+function loadSample(k) { $('script').value = SAMPLES[k] || SAMPLES.phan_so; onScript(); }
+
+function onScript() {
+  const t = $('script').value;
+  localStorage.setItem('mn_script', t);
+  if (/^CODE_MANIM\s*:/im.test(t)) {
+    $('stats').textContent = 'Chế độ: CODE_MANIM tùy biến nâng cao (VideoScene).';
+    return;
+  }
+  const n = (t.match(/^(?:PHÂN SỐ|PHAN SO|HÌNH|HINH|CÔNG THỨC|CONG THUC|TRỤC SỐ|TRUC SO|SO SÁNH|SO SANH|VĂN BẢN|VAN BAN)\s*:/gim) || []).length;
+  $('stats').textContent = n ? `Nhận diện: ${Math.min(12, n)} bước hình học/toán trực quan (tối đa 12)` : 'Chưa thấy khối Toán nào.';
+}
+
+function nhacKey(x) { return x && typeof x === 'object' ? (x.key || x.id || x.name || '') : String(x || ''); }
+async function loadNhac() {
+  const nh = await api('/api/nhac').catch(() => ({ list: [] }));
+  NHAC = Array.isArray(nh) ? nh : (nh.list || nh.nhac || []);
+  let h = '<option value="nhe_nhang">Nhẹ nhàng (mặc định)</option><option value="tat">Tắt nhạc nền</option>';
+  if (NHAC.length) h = NHAC.map(x => `<option value="${escH(nhacKey(x))}">${escH(x.ten || x.name || nhacKey(x))}</option>`).join('') + '<option value="tat">Tắt nhạc nền</option>';
+  $('nhac').innerHTML = h;
+  const saved = localStorage.getItem('mn_nhac') || 'nhe_nhang';
+  $('nhac').value = [...$('nhac').options].some(o => o.value === saved) ? saved : (NHAC[0] ? nhacKey(NHAC[0]) : 'tat');
+  $('nhacVol').value = localStorage.getItem('mn_nvol') || '30';
+  nhacShow();
+}
+function nhacShow() {
+  const k = $('nhac').value, n = NHAC.find(x => nhacKey(x) === k);
+  $('nhacMoTa').textContent = k === 'tat' ? 'Video không có nhạc nền.' : (n ? (n.mo_ta || '') : '');
+  $('nhacVolBox').style.display = k === 'tat' ? 'none' : 'flex';
+  $('nhacPlay').style.display = (k === 'tat' || !(n && n.file)) ? 'none' : '';
+  $('nvTxt').textContent = $('nhacVol').value + '%';
+  $('nhacAudio').volume = Math.min(1, 0.15 + $('nhacVol').value / 120);
+}
+function nhacSave() {
+  localStorage.setItem('mn_nhac', $('nhac').value); localStorage.setItem('mn_nvol', $('nhacVol').value);
+  const a = $('nhacAudio'); if (!a.classList.contains('hide') && a.dataset.k !== $('nhac').value) { a.pause(); a.classList.add('hide'); }
+  nhacShow();
+}
+function nhacNghe() {
+  const n = NHAC.find(x => nhacKey(x) === $('nhac').value); if (!n || !n.file) return;
+  const a = $('nhacAudio'); a.src = '/a/nhac/' + n.file; a.dataset.k = nhacKey(n); a.classList.remove('hide'); nhacShow(); a.play().catch(() => {});
+}
+async function nhacUpload() {
+  const f = $('nhacFile').files[0], ten = $('nhacTen').value.trim();
+  if (!f) return alert('Chọn file nhạc trước.'); if (!ten) return alert('Đặt tên cho bài nhạc.');
+  if (f.size > 14e6) return alert('File quá lớn (tối đa khoảng 14 MB).');
+  const ext = (f.name.split('.').pop() || '').toLowerCase();
+  if (!['mp3', 'm4a', 'aac', 'wav', 'ogg'].includes(ext)) return alert('Chỉ hỗ trợ mp3, m4a, aac, wav, ogg.');
+  $('nhacUp').disabled = true; $('nhacMsg').textContent = 'Đang tải lên...';
+  try {
+    const buf = new Uint8Array(await f.arrayBuffer()); let bin = '';
+    for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode(...buf.subarray(i, i + 0x8000));
+    const d = await api('/api/nhac', { method: 'POST', body: JSON.stringify({ b64: btoa(bin), ext, ten, nguon: $('nhacNguon').value.trim() }) });
+    localStorage.setItem('mn_nhac', d.key); await loadNhac();
+    $('nhacFile').value = ''; $('nhacTen').value = ''; $('nhacNguon').value = '';
+    $('nhacMsg').textContent = 'Đã tải lên!';
+  } catch (e) { $('nhacMsg').textContent = e.message; }
+  $('nhacUp').disabled = false;
+}
+
+function renderResult(id, info) {
+  const hasDoc = !!(info.file || info.khung === 'doc' || info.khung === 'ca_hai');
+  const hasNgang = !!(info.file_ngang || info.khung === 'ngang' || info.khung === 'ca_hai');
+  let html = `<div class="ok">Xong: <b>${escH(info.title || 'Toán Manim')}</b> · ${info.steps || 0} bước · ${Math.round(info.seconds || 0)}s</div>`;
+  if (hasDoc) html += `<p style="margin:8px 0 4px"><b>Bản dọc 9:16</b></p><video controls playsinline src="/mn/v/${id}"></video><p class="row"><a class="btn" href="/mn/v/${id}/tai">Lưu video dọc</a> <a class="btn or" href="/mn/v/${id}/bia">Ảnh bìa dọc</a></p>`;
+  if (hasNgang) html += `<p style="margin:12px 0 4px"><b>Bản ngang 16:9</b></p><video controls playsinline src="/mn/v/${id}/ngang"></video><p class="row"><a class="btn" href="/mn/v/${id}/ngang_tai">Lưu video ngang</a> <a class="btn or" href="/mn/v/${id}/bia_ngang">Ảnh bìa ngang</a></p>`;
+  return html;
+}
+
+async function make() {
+  const script = $('script').value.trim();
+  if (script.length < 20) return alert('Kịch bản quá ngắn.');
+  $('go').disabled = true;
+  $('job').innerHTML = '<p><span class="spin"></span>Đang gửi lệnh dựng Manim lên GitHub Actions...</p>';
+  try {
+    const j = await api('/api/mn/tao', {
+      method: 'POST',
+      body: JSON.stringify({
+        script,
+        khung: KHUNG,
+        voice: $('voice').value,
+        nhac: $('nhac').value,
+        nhac_vol: +$('nhacVol').value,
+        subs: SUB_MODE !== 'off',
+        sub_style: SUB_MODE === 'pill' ? 'pill' : 'viral',
+      }),
+    });
+    localStorage.setItem('mn_job', j.id);
+    watch(j.id);
+  } catch (e) {
+    $('job').innerHTML = `<div class="warn">${escH(e.message)}</div>`;
+    $('go').disabled = false;
+  }
+}
+
+function watch(id) {
+  clearInterval(POLL);
+  const t0 = Date.now();
+  const tick = async () => {
+    let s; try { s = await api('/api/mn/trangthai/' + id); } catch (e) { return; }
+    const sec = Math.round((Date.now() - t0) / 1000);
+    if (s.state === 'xong') {
+      clearInterval(POLL); $('go').disabled = false; localStorage.removeItem('mn_job');
+      $('job').innerHTML = renderResult(id, s.info || {}); loadList();
+    } else if (s.state === 'loi') {
+      clearInterval(POLL); $('go').disabled = false; localStorage.removeItem('mn_job');
+      $('job').innerHTML = `<div class="warn">${escH(s.error || 'Lỗi')}${s.url ? ` – <a href="${escH(s.url)}" target="_blank">xem chi tiết</a>` : ''}</div>`;
+    } else {
+      $('job').innerHTML = `<p><span class="spin"></span>${s.state === 'cho' ? 'Đang chờ máy dựng Manim...' : 'Đang render hoạt hình Manim & ghép giọng...'} <span class="muted">${sec}s</span></p>`;
+    }
+  };
+  tick(); POLL = setInterval(tick, 8000);
+}
+
+async function loadList() {
+  try {
+    const d = await api(window.dsUrl ? window.dsUrl('/api/mn/ds') : '/api/mn/ds');
+    const items = d.items || [];
+    $('list').innerHTML = items.length ? items.map(it => {
+      const k = it.khung || (it.ngang ? 'ca_hai' : 'doc');
+      const hasDoc = k === 'doc' || k === 'ca_hai', hasNgang = k === 'ngang' || k === 'ca_hai' || !!it.ngang;
+      return `<div class="item"><div><b>${escH(it.title || it.id)}</b></div>
+        <div class="muted" style="margin:4px 0 8px"><span class="badge">${it.steps || 0} bước</span>${Math.round(it.seconds || 0)}s · ${new Date(it.at).toLocaleString('vi-VN')}</div>
+        <div class="row">${hasDoc ? `<a class="btn sm" href="/mn/v/${it.id}">Xem dọc</a><a class="btn ghost sm" href="/mn/v/${it.id}/tai">Tải dọc</a><a class="btn ghost sm" href="/mn/v/${it.id}/bia">Bìa dọc</a>` : ''}
+        ${hasNgang ? `<a class="btn sm" href="/mn/v/${it.id}/ngang">Xem ngang</a><a class="btn ghost sm" href="/mn/v/${it.id}/ngang_tai">Tải ngang</a><a class="btn ghost sm" href="/mn/v/${it.id}/bia_ngang">Bìa ngang</a>` : ''}
+        <button class="btn red sm" type="button" onclick="delVid('${it.id}')">Xóa</button></div></div>`;
+    }).join('') : '<p class="muted">Chưa có video Toán Manim nào.</p>';
+    if (window.nutCu) window.nutCu($('list'), d.an || 0, loadList);
+  } catch (e) { $('list').innerHTML = `<div class="warn">${escH(e.message)}</div>`; }
+}
+
+async function delVid(id) { if (!confirm('Xóa video này?')) return; await api('/api/mn/xoa', { method: 'POST', body: JSON.stringify({ id }) }); loadList(); }
+async function login() {
+  $('loginErr').innerHTML = '';
+  try { await api('/api/login', { method: 'POST', body: JSON.stringify({ pw: $('pw').value }) }); start(); }
+  catch (e) { $('loginErr').innerHTML = `<div class="warn">${escH(e.message)}</div>`; }
+}
+
+async function start() {
+  try { await api('/api/mn/ds'); } catch (e) { return show('login'); }
+  show('app');
+  $('kind').value = localStorage.getItem('mn_kind') || 'phan_so';
+  $('grade').value = localStorage.getItem('mn_grade') || 'Lớp 4';
+  $('idea').value = localStorage.getItem('mn_idea') || '';
+  $('voice').value = localStorage.getItem('mn_voice') || 'edge:vi-VN-HoaiMyNeural';
+  setKhung(KHUNG); setSubMode(SUB_MODE);
+  $('script').value = localStorage.getItem('mn_script') || SAMPLES.phan_so;
+  onScript(); loadNhac(); loadList();
+  const j = localStorage.getItem('mn_job'); if (j) watch(j);
+}
+start();
+</script>
+</body></html>

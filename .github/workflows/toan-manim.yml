@@ -1,0 +1,81 @@
+name: Dung phim toan manim
+run-name: "mn ${{ inputs.job_id }}"
+
+on:
+  workflow_dispatch:
+    inputs:
+      job_id:
+        description: "Mã video"
+        required: true
+      job:
+        description: "Nội dung (JSON: script, khung, voice, nhac...)"
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: mn-${{ inputs.job_id }}
+
+env:
+  GIT_HTTP_LOW_SPEED_LIMIT: 1000
+  GIT_HTTP_LOW_SPEED_TIME: 20
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Lay ma nguon
+        uses: actions/checkout@v4
+
+      - name: Cai Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Cai Cairo, Pango, ffmpeg, font
+        run: |
+          for i in 1 2 3; do sudo timeout -k 5 90 apt-get update -qq && sudo timeout -k 5 240 apt-get install -y -qq libcairo2-dev libpango1.0-dev pkg-config ffmpeg fonts-dejavu-core && break; sleep 10; done
+
+      - name: Nho moi truong Manim
+        id: mnvenv
+        uses: actions/cache@v4
+        with:
+          path: ~/mn-venv
+          key: mn-venv-${{ runner.os }}-py312-v1
+
+      - name: Nho mo hinh Whisper
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: mn-hf-v1
+
+      - name: Cai Manim va thu vien
+        if: steps.mnvenv.outputs.cache-hit != 'true'
+        run: |
+          python -m venv ~/mn-venv
+          ~/mn-venv/bin/pip install --upgrade pip -q
+          ~/mn-venv/bin/pip install -q manim edge-tts faster-whisper pillow numpy opencv-python-headless imageio-ffmpeg
+
+      - name: Dung phim toan manim
+        env:
+          JOB: ${{ inputs.job }}
+        run: |
+          printf '%s' "$JOB" > job.json
+          ~/mn-venv/bin/python engine/toan_manim.py job.json out
+
+      - name: Dua video len
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          JOB_ID: ${{ inputs.job_id }}
+        run: |
+          [ -f out/info.json ] || echo '{"ok": false, "error": "Máy dựng bị dừng giữa chừng."}' > out/info.json
+          TAG="mn-$JOB_ID"
+          ASSETS="out/info.json"
+          for f in out/*.mp4 out/bia.jpg out/bia_ngang.jpg; do
+            [ -f "$f" ] && ASSETS="$ASSETS $f"
+          done
+          gh release delete "$TAG" --yes --cleanup-tag 2>/dev/null || true
+          gh release create "$TAG" $ASSETS --title "$TAG" --notes-file out/info.json --prerelease

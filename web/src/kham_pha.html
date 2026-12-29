@@ -156,6 +156,11 @@
       </details>
 
       <label style="display:flex;gap:10px;align-items:center;font-weight:500">
+        <input type="checkbox" id="depth25d" checked onchange="localStorage.setItem('kp_depth25d', this.checked?'1':'0')" style="width:auto">
+        Chuyển động 2.5D có chiều sâu (Depth Parallax — chủ thể nổi tách khỏi nền; tắt = Ken Burns 2D)
+      </label>
+
+      <label style="display:flex;gap:10px;align-items:center;font-weight:500">
         <input type="checkbox" id="foley" checked onchange="localStorage.setItem('kp_foley', this.checked?'1':'0')" style="width:auto">
         Hiệu ứng âm thanh Foley (tiếng pop khi hiện <code>SỐ:</code>, tiếng whoosh khi chuyển cảnh)
       </label>
@@ -511,6 +516,7 @@ async function make() {
         nhac_vol: +$('nhacVol').value,
         subs: SUB_MODE !== 'off',
         sub_style: SUB_MODE === 'pill' ? 'pill' : 'viral',
+        depth_25d: $('depth25d').checked,
         foley: $('foley').checked,
       }),
     });
@@ -595,6 +601,7 @@ async function start() {
   onTopic();
   setKhung(KHUNG);
   setSubMode(SUB_MODE);
+  $('depth25d').checked = localStorage.getItem('kp_depth25d') !== '0';
   $('foley').checked = localStorage.getItem('kp_foley') !== '0';
   $('script').value = localStorage.getItem('kp_script') || SAMPLES.caloc;
   onScript();

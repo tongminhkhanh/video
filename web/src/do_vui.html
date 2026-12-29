@@ -1,0 +1,538 @@
+<!doctype html><html lang="vi"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Đố vui – Video trắc nghiệm thitong.io.vn</title>
+<style>
+  :root { --bg:#f7f3e9; --card:#fff; --ink:#17130f; --muted:#6b6359; --ac:#1d4ed8; --or:#ee8014; --red:#c8202c; --line:#e4dccb; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; }
+  main { max-width:920px; margin:0 auto; padding:18px 16px 64px; }
+  h1 { margin:0 0 6px; font-size:24px; }
+  h2 { margin:0 0 10px; font-size:18px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:18px; margin-bottom:16px; }
+  .muted { color:var(--muted); font-size:14px; }
+  label { display:block; font-size:14px; font-weight:600; color:#4b433a; margin:12px 0 6px; }
+  input[type=text], input[type=password], select, textarea { width:100%; border:1.5px solid var(--line); border-radius:12px; padding:11px 12px; font:inherit; background:#fff; color:var(--ink); }
+  textarea { min-height:260px; resize:vertical; font-family:ui-monospace,Consolas,monospace; font-size:14px; line-height:1.55; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .grid3 { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+  .promptbtns { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:12px; }
+  .promptbtns button { border:1.5px solid var(--line); border-radius:12px; padding:11px 10px; background:#fff; color:var(--ink); font:700 14px/1.25 inherit; cursor:pointer; text-align:left; }
+  .promptbtns button.main { background:var(--or); color:#fff; border-color:var(--or); }
+  .promptbtns small { display:block; font-weight:400; font-size:12.5px; margin-top:4px; opacity:.86; }
+  .btn { border:0; border-radius:12px; padding:11px 16px; font:700 15px/1.2 inherit; cursor:pointer; background:var(--ac); color:#fff; text-decoration:none; display:inline-flex; align-items:center; justify-content:center; gap:6px; }
+  .btn.or { background:var(--or); }
+  .btn.ghost { background:#f1e8d8; color:var(--ink); }
+  .btn.red { background:var(--red); }
+  .btn[disabled] { opacity:.5; cursor:not-allowed; }
+  .tabs3 { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+  .chip { border:1.5px solid var(--line); border-radius:12px; padding:10px 8px; font:600 14px inherit; background:#fff; color:var(--ink); cursor:pointer; text-align:center; }
+  .chip.on { border-color:var(--ac); background:#eff6ff; color:#1e3a8a; }
+  .hide { display:none!important; }
+  .ok { background:#e7f6ec; color:#155d37; border-radius:12px; padding:12px 14px; margin:10px 0; }
+  .warn { background:#fdecec; color:#9a1d24; border-radius:12px; padding:12px 14px; margin:10px 0; }
+  .spin { display:inline-block; width:16px; height:16px; border:2.5px solid #d5ccb9; border-top-color:var(--ac); border-radius:50%; animation:sp .8s linear infinite; vertical-align:-3px; margin-right:8px; }
+  @keyframes sp { to { transform:rotate(360deg); } }
+  video { width:100%; max-height:520px; border-radius:14px; background:#000; margin-top:8px; }
+  .item { border-top:1px solid var(--line); padding:12px 0; }
+  .item:first-child { border-top:0; padding-top:0; }
+  .badge { display:inline-block; font-size:12px; font-weight:700; padding:3px 8px; border-radius:99px; background:#dbeafe; color:#1e3a8a; margin-right:6px; }
+  @media(max-width:680px){ .grid2, .grid3, .promptbtns { grid-template-columns:1fr; } .btn:not(.ghost):not(.sm) { width:100%; } }
+</style>
+</head><body>
+<main>
+  <section id="login" class="card hide">
+    <h1>Đố vui – Video trắc nghiệm</h1>
+    <p class="muted">Nhập mật khẩu trang web để bắt đầu.</p>
+    <label>Mật khẩu</label>
+    <input type="password" id="pw" onkeydown="if(event.key==='Enter')login()">
+    <p><button class="btn" onclick="login()">Vào xưởng</button></p>
+    <div id="loginErr"></div>
+  </section>
+
+  <section id="app" class="hide">
+    <div class="card">
+      <h1>Đố vui – Quiz Shorts kéo comment (gắn thitong.io.vn)</h1>
+      <p class="muted">Hiện câu hỏi + ảnh minh họa <b>Muse</b> → bật lần lượt đáp án A/B/C/D → đếm ngược <b>tick-tock</b> → <b>ding!</b> tô xanh đáp án đúng kèm giải thích siêu ngắn → bảng điểm kêu gọi bình luận &amp; luyện miễn phí tại <b>thitong.io.vn</b>.</p>
+    </div>
+
+    <div class="card">
+      <h2>Bước 1. Chọn bộ đề &amp; lấy câu lệnh AI</h2>
+      <div class="grid3">
+        <div>
+          <label>Mảng câu đố</label>
+          <select id="preset" onchange="onPreset()">
+            <option value="tntv">Trạng Nguyên Tiếng Việt (1–5)</option>
+            <option value="ioe">IOE Tiếng Anh (1–5)</option>
+            <option value="toan">Toán Violympic &amp; VioEdu (1–5)</option>
+            <option value="kns">Kỹ năng sống &amp; TNXH</option>
+            <option value="kien_thuc">Đố vui kiến thức &amp; Đố mẹo</option>
+            <option value="dung_sai">Đúng hay Sai / Chọn A hay B</option>
+          </select>
+        </div>
+        <div>
+          <label>Số câu hỏi</label>
+          <select id="nQ" onchange="localStorage.setItem('dv_nq', this.value)">
+            <option value="3">3 câu (~35 giây)</option>
+            <option value="4">4 câu (~50 giây)</option>
+            <option value="5" selected>5 câu (~60 giây)</option>
+            <option value="6">6 câu (~75 giây)</option>
+          </select>
+        </div>
+        <div>
+          <label>Lớp / đối tượng</label>
+          <select id="grade" onchange="localStorage.setItem('dv_grade', this.value)">
+            <option value="Lớp 1–2">Lớp 1–2</option>
+            <option value="Lớp 3">Lớp 3</option>
+            <option value="Lớp 4" selected>Lớp 4</option>
+            <option value="Lớp 5">Lớp 5</option>
+            <option value="Mọi lứa tuổi (đại chúng)">Mọi lứa tuổi</option>
+          </select>
+        </div>
+      </div>
+
+      <label>Ý tưởng / chủ đề cụ thể <span class="muted">(trống thì AI tự chọn câu dễ gây tranh luận)</span></label>
+      <input type="text" id="idea" oninput="localStorage.setItem('dv_idea', this.value)" placeholder="VD: 5 câu chính tả l/n và thành ngữ dễ sai nhất ở Trạng Nguyên Tiếng Việt">
+
+      <div class="promptbtns">
+        <button class="main" type="button" onclick="copyWrite(this)">Chép câu lệnh tạo bộ câu đố<small>Ra thẳng định dạng CÂU / ẢNH / A–D / ĐÁP ÁN / GIẢI THÍCH.</small></button>
+        <button type="button" onclick="copySuggest10(this)">Gợi ý 10 chủ đề kéo comment<small>Ưu tiên câu hỏi đánh trúng bẫy dễ nhầm.</small></button>
+        <button type="button" onclick="copyPolish(this)">Siết độ khó &amp; gọt bẫy hay hơn<small>Kiểm toán 100% đáp án chuẩn và bẫy sắc bén.</small></button>
+      </div>
+
+      <div class="row" style="margin-top:12px">
+        <span class="muted">Mẫu thử sẵn:</span>
+        <button class="btn ghost sm" type="button" onclick="loadSample('tntv')">Trạng Nguyên Tiếng Việt (thitong.io.vn)</button>
+        <button class="btn ghost sm" type="button" onclick="loadSample('ioe_toan')">IOE &amp; Toán tư duy (thitong.io.vn)</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Bước 2. Kịch bản câu đố &amp; xuất video</h2>
+      <p class="muted">Mỗi câu hỗ trợ <b>2–4 đáp án</b> (<code>A:</code>..<code>D:</code>), <code>ĐÁP ÁN:</code> và dòng tùy chọn <code>ẢNH:</code> (mô tả tiếng Anh cho Muse), <code>GIẢI THÍCH:</code>. Tối đa 10 câu.</p>
+      <textarea id="script" oninput="onScript()" placeholder="TÊN: ...&#10;NHÃN: THITONG.IO.VN&#10;CTA: Luyện miễn phí tại thitong.io.vn&#10;&#10;CÂU 1: ...&#10;ẢNH: ...&#10;A: ...&#10;B: ...&#10;C: ...&#10;D: ...&#10;ĐÁP ÁN: A&#10;GIẢI THÍCH: ..."></textarea>
+      <p class="muted" id="stats" style="margin:6px 0 0"></p>
+
+      <label>Khung hình</label>
+      <div class="tabs3">
+        <button class="chip on" id="kDoc" type="button" onclick="setKhung('doc')">Dọc 9:16<br><small>TikTok · Shorts</small></button>
+        <button class="chip" id="kNgang" type="button" onclick="setKhung('ngang')">Ngang 16:9<br><small>YouTube</small></button>
+        <button class="chip" id="kCaHai" type="button" onclick="setKhung('ca_hai')">Cả hai<br><small>Dọc + Ngang</small></button>
+      </div>
+
+      <div class="grid2" style="margin-top:8px">
+        <div>
+          <label>Thời gian đếm ngược</label>
+          <select id="countdown" onchange="localStorage.setItem('dv_cd', this.value)">
+            <option value="3" selected>3 giây (nhịp nhanh TikTok)</option>
+            <option value="4">4 giây</option>
+            <option value="5">5 giây (cho học sinh suy nghĩ)</option>
+          </select>
+        </div>
+        <div>
+          <label>Giọng đọc</label>
+          <select id="voice" onchange="localStorage.setItem('dv_voice', this.value)"></select>
+        </div>
+      </div>
+
+      <label>Nhạc nền</label>
+      <div class="row">
+        <select id="nhac" style="flex:1" onchange="nhacSave()"></select>
+        <button class="btn ghost sm" type="button" id="nhacPlay" onclick="nhacNghe()">▶ Nghe</button>
+      </div>
+      <div id="nhacMoTa" class="muted" style="margin-top:4px"></div>
+      <audio id="nhacAudio" class="hide" controls loop style="width:100%;margin-top:6px"></audio>
+      <div id="nhacVolBox" class="row" style="margin-top:8px">
+        <span class="muted">Âm lượng: <b id="nvTxt">35%</b></span>
+        <input type="range" id="nhacVol" min="0" max="100" value="35" style="flex:1;max-width:260px" oninput="nhacSave()">
+      </div>
+      <details style="margin-top:8px">
+        <summary class="muted" style="cursor:pointer">Dùng nhạc của mình (tải lên mp3 / m4a / wav / aac / ogg)</summary>
+        <input type="file" id="nhacFile" accept="audio/*,.mp3,.m4a,.wav,.aac,.ogg" style="margin-top:6px">
+        <input type="text" id="nhacTen" placeholder="Tên bài (VD: Nhạc đố vui sôi động)" style="margin-top:6px">
+        <input type="text" id="nhacNguon" placeholder="Nguồn (tùy chọn)" style="margin-top:6px">
+        <p class="row" style="margin-top:8px"><button class="btn ghost sm" type="button" id="nhacUp" onclick="nhacUpload()">Tải nhạc lên</button> <span id="nhacMsg" class="muted"></span></p>
+      </details>
+
+      <label style="display:flex;gap:10px;align-items:center;font-weight:500"><input type="checkbox" id="readOpts" checked onchange="localStorage.setItem('dv_read_opts', this.checked?'1':'0')" style="width:auto"> Đọc luôn các phương án A / B / C / D</label>
+      <label style="display:flex;gap:10px;align-items:center;font-weight:500"><input type="checkbox" id="useMuse" checked onchange="localStorage.setItem('dv_muse', this.checked?'1':'0')" style="width:auto"> Vẽ ảnh minh họa từng câu bằng Muse</label>
+      <label style="display:flex;gap:10px;align-items:center;font-weight:500"><input type="checkbox" id="foley" checked onchange="localStorage.setItem('dv_foley', this.checked?'1':'0')" style="width:auto"> Hiệu ứng âm thanh Foley (pop đáp án, tích tắc đếm ngược, ding! báo đúng)</label>
+
+      <p style="margin-top:16px"><button class="btn" id="go" onclick="make()">Tạo video Đố vui</button></p>
+      <div id="job"></div>
+    </div>
+
+    <div class="card">
+      <div class="row" style="justify-content:space-between">
+        <h2 style="margin:0">Bước 3. Video đã dựng &amp; Caption kéo comment</h2>
+        <button class="btn ghost sm" type="button" onclick="loadList()">Làm mới</button>
+      </div>
+      <div id="list" style="margin-top:12px"><p class="muted">Đang tải...</p></div>
+    </div>
+  </section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const escH = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function api(p, opt = {}) {
+  const r = await fetch(p, { ...opt, headers: { 'content-type': 'application/json', ...(opt.headers || {}) } });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error || ('Lỗi ' + r.status));
+  return d;
+}
+function show(id) { $('login').classList.toggle('hide', id !== 'login'); $('app').classList.toggle('hide', id !== 'app'); }
+
+const PRESETS = {
+  tntv: { name: 'Trạng Nguyên Tiếng Việt (chính tả, từ đồng nghĩa, thành ngữ, ca dao)', brand: 'THITONG.IO.VN', opts: 4, ph: 'VD: 5 câu chính tả l/n và thành ngữ dễ nhầm nhất' },
+  ioe: { name: 'IOE Tiếng Anh Tiểu học (từ vựng, giới từ, sắp xếp/chọn câu đúng)', brand: 'THITONG.IO.VN', opts: 4, ph: 'VD: 5 bẫy giới từ in / on / at học sinh hay mất điểm' },
+  toan: { name: 'Toán Violympic & Đấu trường VioEdu (tư duy, quy luật, phân số, đố mẹo số học)', brand: 'THITONG.IO.VN', opts: 4, ph: 'VD: 5 bài toán nhanh người lớn cũng dễ trả lời sai' },
+  kns: { name: 'Kỹ năng sống & Tự nhiên Xã hội Tiểu học', brand: 'THITONG.IO.VN', opts: 4, ph: 'VD: 5 tình huống an toàn học đường và thiên nhiên thú vị' },
+  kien_thuc: { name: 'Đố vui kiến thức & Đố mẹo đại chúng Việt Nam', brand: 'THITONG.IO.VN', opts: 4, ph: 'VD: 5 câu đố dân gian và khoa học ai cũng tưởng dễ' },
+  dung_sai: { name: 'Trận chiến Đúng hay Sai / Chọn A hay B (2 lựa chọn gây tranh luận mạnh)', brand: 'THITONG.IO.VN', opts: 2, ph: 'VD: Từ nào viết đúng chính tả: "bổ xung" hay "bổ sung"?' }
+};
+
+const SAMPLES = {
+  tntv: `TÊN: Thử thách Trạng Nguyên Tiếng Việt – Bạn đúng mấy câu?
+NHÃN: THITONG.IO.VN
+PHONG CÁCH: bright cheerful Vietnamese primary education flat illustration, friendly playful style, crisp outlines, vibrant warm palette, no text, no numbers, no watermark
+MỞ: 90 phần trăm người lớn vẫn nhầm câu cuối! Thử sức bốn câu Trạng Nguyên Tiếng Việt ngay nhé!
+KẾT: Bạn đúng mấy trên bốn câu? Bình luận điểm số và vào thi tông chấm i ô chấm vê en luyện thêm miễn phí nhé!
+CTA: Luyện miễn phí tại thitong.io.vn
+ĐẾM NGƯỢC: 3
+
+CÂU 1: Từ nào dưới đây viết ĐÚNG chính tả?
+ẢNH: cute elementary student writing with a glowing pencil in a bright clean classroom
+A: Xum vầy
+B: Sum vầy
+C: Xum vậy
+D: Sum vậy
+ĐÁP ÁN: B
+GIẢI THÍCH: "Sum vầy" mới đúng chính tả, chỉ cảnh đoàn tụ quây quần.
+
+CÂU 2: Thành ngữ nào khuyên chúng ta phải biết kiên trì?
+ẢNH: tiny yellow chick watching a single raindrop slowly carving a smooth stone by a stream
+A: Nước chảy đá mòn
+B: Ăn xổi ở thì
+C: Đứng núi này trông núi nọ
+D: Cá lớn nuốt cá bé
+ĐÁP ÁN: A
+GIẢI THÍCH: "Nước chảy đá mòn" nhấn mạnh sức mạnh của sự bền bỉ từng ngày.
+
+CÂU 3: Từ nào trái nghĩa với "dũng cảm"?
+ẢNH: playful cartoon lion smiling next to a shy tiny rabbit hiding behind a green bush
+A: Gan dạ
+B: Kiên cường
+C: Nhút nhát
+D: Tự tin
+ĐÁP ÁN: C
+GIẢI THÍCH: "Nhút nhát" trái nghĩa với "dũng cảm", còn lại đều là từ gần nghĩa.
+
+CÂU 4: Tiếng "lòng" trong câu "Ăn ở thật lòng" dùng với nghĩa gì?
+ẢNH: smiling Vietnamese schoolgirl sharing a red apple kindly with her best friend
+A: Bộ phận cơ thể
+B: Bề sâu bên trong
+C: Tấm lòng, tính cách
+D: Khoảng trống ở giữa
+ĐÁP ÁN: C
+GIẢI THÍCH: Nghĩa chuyển chỉ tấm lòng chân thành, ngay thẳng.`,
+  ioe_toan: `TÊN: Thử thách IOE & Toán tư duy – Đúng 4/4 quá đỉnh!
+NHÃN: THITONG.IO.VN
+PHONG CÁCH: colorful modern kids quiz game flat illustration, clean rounded shapes, crisp outlines, vibrant sky blue and amber palette, no text, no numbers, no watermark
+MỞ: Chỉ có ba giây cho mỗi câu! Xem bạn vượt qua thử thách I O E và Toán nhanh không nhé!
+KẾT: Ghi điểm số của bạn xuống bình luận! Vào thi tông chấm i ô chấm vê en luyện thêm hàng nghìn câu miễn phí!
+CTA: Luyện miễn phí tại thitong.io.vn
+ĐẾM NGƯỢC: 3
+
+CÂU 1: My birthday is ___ Monday.
+ẢNH: cheerful cartoon birthday cake with colorful balloons and a blank calendar page
+A: in
+B: on
+C: at
+D: to
+ĐÁP ÁN: B
+GIẢI THÍCH: Trước thứ trong tuần ta luôn dùng giới từ "on".
+
+CÂU 2: Một nửa của một nửa là phân số nào?
+ẢNH: bright round pizza cleanly divided into four equal slices on a wooden plate
+A: 1/2
+B: 1/3
+C: 1/4
+D: 2/3
+ĐÁP ÁN: C
+GIẢI THÍCH: Lấy một nửa chia đôi thành hai phần bằng nhau, ta được một phần tư.
+
+CÂU 3: Chọn từ KHÁC loại với các từ còn lại:
+ẢNH: cute green apple, bright banana, ripe orange, and a wooden pencil arranged playfully
+A: apple
+B: banana
+C: orange
+D: pencil
+ĐÁP ÁN: D
+GIẢI THÍCH: "pencil" là bút chì, còn ba từ kia đều là trái cây.
+
+CÂU 4: Số tiếp theo của dãy 2, 4, 8, 16 là số nào?
+ẢNH: whimsical stepping stones glowing gently along a sunny mountain path
+A: 18
+B: 24
+C: 30
+D: 32
+ĐÁP ÁN: D
+GIẢI THÍCH: Quy luật mỗi số sau gấp đôi số trước: 16 nhân 2 bằng 32.`
+};
+
+let KHUNG = localStorage.getItem('dv_khung') || 'doc';
+let NHAC = [];
+let DONE_TITLES = [];
+let POLL = null;
+
+function curPreset() { return PRESETS[$('preset').value] || PRESETS.tntv; }
+function onPreset() { localStorage.setItem('dv_preset', $('preset').value); $('idea').placeholder = curPreset().ph; }
+function avoidLine() { return DONE_TITLES.length ? `\nĐÃ LÀM RỒI (đừng trùng): ${[...new Set(DONE_TITLES)].slice(0, 15).join('; ')}.` : ''; }
+
+async function copyTxt(text, btn, okMsg) {
+  let ok = 1;
+  try { await navigator.clipboard.writeText(text); }
+  catch (e) { const a = document.createElement('textarea'); a.value = text; document.body.append(a); a.select(); ok = document.execCommand('copy'); a.remove(); }
+  const old = btn.dataset.o || (btn.dataset.o = btn.innerHTML);
+  btn.textContent = ok ? okMsg : 'Không chép được';
+  setTimeout(() => { btn.innerHTML = old; }, 2200);
+}
+
+function copyWrite(btn) {
+  const pr = curPreset(), nq = $('nQ').value, gr = $('grade').value, idea = $('idea').value.trim();
+  const optGuide = pr.opts === 2 ? 'A: <Lựa chọn 1>\nB: <Lựa chọn 2>' : 'A: <Đáp án A>\nB: <Đáp án B>\nC: <Đáp án C>\nD: <Đáp án D>';
+  const prompt = `Bạn là biên kịch video Đố vui Shorts kéo bình luận cực mạnh cho cổng luyện thi Tiểu học miễn phí thitong.io.vn.
+Mảng: ${pr.name}.
+Đối tượng: ${gr}.
+Số câu hỏi: đúng ${nq} câu (độ khó tăng dần, câu cuối có bẫy thú vị để người xem tranh luận bình luận).
+${idea ? 'CHỦ ĐỀ CỤ THỂ: ' + idea : 'CHỦ ĐỀ: tự chọn bộ câu hay nhất.'}${avoidLine()}
+
+YÊU CẦU CHÍNH XÁC:
+- 100% đáp án phải chính xác tuyệt đối, không gây hiểu lầm, phù hợp chương trình GDPT 2018 Việt Nam.
+- Câu hỏi ngắn gọn dễ đọc lướt trên màn hình dọc; phương án nhiễu hợp lý nhưng không có 2 đáp án cùng đúng.
+- GIẢI THÍCH ngắn đúng 1 câu súc tích.
+- Dòng ẢNH: mô tả tiếng Anh đơn giản để vẽ minh họa bằng Muse, tuyệt đối KHÔNG có chữ/số/logo.
+- Không dùng markdown, không **, giữ ĐÚNG định dạng sau:
+
+TÊN: <Tiêu đề kích thích click dưới 55 ký tự>
+NHÃN: ${pr.brand}
+PHONG CÁCH: bright cheerful educational flat illustration, crisp outlines, vibrant colors, no text, no numbers, no watermark
+MỞ: <1 câu hook gây thách thức ngắn gọn>
+KẾT: <1 câu hỏi điểm số kéo bình luận + nhắc vào thi tông chấm i ô chấm vê en luyện miễn phí>
+CTA: Luyện miễn phí tại thitong.io.vn
+ĐẾM NGƯỢC: ${$('countdown').value}
+
+CÂU 1: <Nội dung câu hỏi>
+ẢNH: <English visual description without text>
+${optGuide}
+ĐÁP ÁN: <A/B/C/D>
+GIẢI THÍCH: <1 câu giải thích ngắn>`;
+  copyTxt(prompt, btn, 'Đã chép câu lệnh bộ câu đố!');
+}
+
+function copySuggest10(btn) {
+  const pr = curPreset(), gr = $('grade').value;
+  const prompt = `Gợi ý 10 chủ đề video Đố vui trắc nghiệm ngắn kéo bình luận cho kênh thitong.io.vn.
+Mảng: ${pr.name}. Đối tượng: ${gr}.${avoidLine()}
+Với mỗi chủ đề ghi gọn 3 dòng:
+1) Tên video (dạng thử thách / thách thức người xem)
+2) 1 câu hỏi mồi hay nhất trong bộ
+3) Vì sao người xem dễ sai và muốn bình luận
+
+CHƯA viết toàn bộ câu hỏi. Tôi sẽ chọn số rồi nhắn tiếp.`;
+  copyTxt(prompt, btn, 'Đã chép gợi ý 10 chủ đề!');
+}
+
+function copyPolish(btn) {
+  const prompt = `Hãy rà soát lại bộ câu đố ở trên và nâng cấp thật chặt chẽ (giữ đúng định dạng TÊN / NHÃN / CÂU / ẢNH / A–D / ĐÁP ÁN / GIẢI THÍCH):
+1) Kiểm tra 100% đáp án đúng duy nhất, không mơ hồ.
+2) Sắp xếp độ khó tăng dần: câu 1 dễ lấy tự tin, câu cuối là bẫy hay nhất.
+3) Rút gọn câu hỏi và phương án cho vừa màn hình dọc TikTok.
+4) Đảm bảo mọi dòng ẢNH: đều bằng tiếng Anh và cấm chữ/số/watermark.`;
+  copyTxt(prompt, btn, 'Đã chép lệnh siết độ khó!');
+}
+
+function setKhung(k) {
+  KHUNG = ['doc', 'ngang', 'ca_hai'].includes(k) ? k : 'doc';
+  localStorage.setItem('dv_khung', KHUNG);
+  $('kDoc').classList.toggle('on', KHUNG === 'doc');
+  $('kNgang').classList.toggle('on', KHUNG === 'ngang');
+  $('kCaHai').classList.toggle('on', KHUNG === 'ca_hai');
+}
+
+function loadSample(k) { $('script').value = SAMPLES[k] || SAMPLES.tntv; onScript(); }
+
+function onScript() {
+  const t = $('script').value;
+  localStorage.setItem('dv_script', t);
+  const nq = (t.match(/^(?:CÂU|CAU|Q)\s*\d*\s*[:.]/gim) || []).length;
+  const cd = +$('countdown').value || 3;
+  const est = nq ? Math.round(nq * (6.5 + cd) + 8) : 0;
+  $('stats').textContent = nq ? `Nhận diện: ${Math.min(10, nq)} câu hỏi · ~${est} giây (tối đa 10 câu)` : 'Chưa thấy dòng CÂU: nào.';
+}
+
+function nhacKey(x) { return x && typeof x === 'object' ? (x.key || x.id || x.name || '') : String(x || ''); }
+async function loadNhac() {
+  const nh = await api('/api/nhac').catch(() => ({ list: [] }));
+  NHAC = Array.isArray(nh) ? nh : (nh.list || nh.nhac || []);
+  let h = '<option value="tuoi_sang">Tươi sáng (mặc định)</option><option value="nhe_nhang">Nhẹ nhàng</option><option value="tat">Tắt nhạc nền</option>';
+  if (NHAC.length) h = NHAC.map(x => `<option value="${escH(nhacKey(x))}">${escH(x.ten || x.name || nhacKey(x))}</option>`).join('') + '<option value="tat">Tắt nhạc nền</option>';
+  $('nhac').innerHTML = h;
+  const saved = localStorage.getItem('dv_nhac') || 'tuoi_sang';
+  $('nhac').value = [...$('nhac').options].some(o => o.value === saved) ? saved : (NHAC[0] ? nhacKey(NHAC[0]) : 'tat');
+  $('nhacVol').value = localStorage.getItem('dv_nvol') || '35';
+  nhacShow();
+}
+function nhacShow() {
+  const k = $('nhac').value, n = NHAC.find(x => nhacKey(x) === k);
+  $('nhacMoTa').textContent = k === 'tat' ? 'Video không có nhạc nền.' : (n ? (n.mo_ta || '') : '');
+  $('nhacVolBox').style.display = k === 'tat' ? 'none' : 'flex';
+  $('nhacPlay').style.display = (k === 'tat' || !(n && n.file)) ? 'none' : '';
+  $('nvTxt').textContent = $('nhacVol').value + '%';
+  $('nhacAudio').volume = Math.min(1, 0.15 + $('nhacVol').value / 120);
+}
+function nhacSave() {
+  localStorage.setItem('dv_nhac', $('nhac').value);
+  localStorage.setItem('dv_nvol', $('nhacVol').value);
+  const a = $('nhacAudio'); if (!a.classList.contains('hide') && a.dataset.k !== $('nhac').value) { a.pause(); a.classList.add('hide'); }
+  nhacShow();
+}
+function nhacNghe() {
+  const n = NHAC.find(x => nhacKey(x) === $('nhac').value); if (!n || !n.file) return;
+  const a = $('nhacAudio'); a.src = '/a/nhac/' + n.file; a.dataset.k = nhacKey(n); a.classList.remove('hide'); nhacShow(); a.play().catch(() => {});
+}
+async function nhacUpload() {
+  const f = $('nhacFile').files[0], ten = $('nhacTen').value.trim();
+  if (!f) return alert('Chọn file nhạc trước.'); if (!ten) return alert('Đặt tên cho bài nhạc.');
+  if (f.size > 14e6) return alert('File quá lớn (tối đa khoảng 14 MB).');
+  const ext = (f.name.split('.').pop() || '').toLowerCase();
+  if (!['mp3', 'm4a', 'aac', 'wav', 'ogg'].includes(ext)) return alert('Chỉ hỗ trợ mp3, m4a, aac, wav, ogg.');
+  $('nhacUp').disabled = true; $('nhacMsg').textContent = 'Đang tải lên...';
+  try {
+    const buf = new Uint8Array(await f.arrayBuffer()); let bin = '';
+    for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode(...buf.subarray(i, i + 0x8000));
+    const d = await api('/api/nhac', { method: 'POST', body: JSON.stringify({ b64: btoa(bin), ext, ten, nguon: $('nhacNguon').value.trim() }) });
+    localStorage.setItem('dv_nhac', d.key); await loadNhac();
+    $('nhacFile').value = ''; $('nhacTen').value = ''; $('nhacNguon').value = '';
+    $('nhacMsg').textContent = 'Đã tải lên!';
+  } catch (e) { $('nhacMsg').textContent = e.message; }
+  $('nhacUp').disabled = false;
+}
+
+async function loadMeta() {
+  const g = await api('/api/giong').catch(() => ({ voices: [], clones: [] }));
+  let vh = '<optgroup label="Giọng siêu nhanh (Edge-TTS, ~5 giây)"><option value="edge:vi-VN-HoaiMyNeural">Hoài My (Edge-TTS · siêu nhanh)</option><option value="edge:vi-VN-NamMinhNeural">Nam Minh (Edge-TTS · siêu nhanh)</option></optgroup>';
+  vh += '<optgroup label="Tự chọn (VieNeu-TTS)"><option value="auto:nu">Nữ (tự chọn giọng Bắc)</option><option value="auto:nam">Nam (tự chọn giọng Bắc)</option></optgroup>';
+  if ((g.clones || []).length) vh += '<optgroup label="Giọng nhân bản">' + g.clones.map(c => `<option value="clone:${escH(c)}">${escH(c.replace(/\.[^.]+$/, '').replace(/_/g, ' '))}</option>`).join('') + '</optgroup>';
+  if ((g.voices || []).length) vh += '<optgroup label="Giọng VieNeu">' + g.voices.map(v => `<option value="${escH(v)}">${escH(v)}</option>`).join('') + '</optgroup>';
+  $('voice').innerHTML = vh;
+  $('voice').value = localStorage.getItem('dv_voice') || 'edge:vi-VN-HoaiMyNeural';
+  await loadNhac();
+}
+
+function makeCaption(title, nq) {
+  return `${title} 🔥\nBạn trả lời đúng mấy / ${nq || '?'} câu? Ghi điểm số xuống bình luận nhé!\nLuyện miễn phí 5 sân chơi Tiểu học tại thitong.io.vn\n#thitong #dovui #tracnghiem #tieuhoc #hoctap`;
+}
+
+function renderResult(id, info) {
+  const hasDoc = !!(info.file || info.khung === 'doc' || info.khung === 'ca_hai');
+  const hasNgang = !!(info.file_ngang || info.khung === 'ngang' || info.khung === 'ca_hai');
+  let html = `<div class="ok">Xong: <b>${escH(info.title || 'Đố vui')}</b> · ${info.questions || 0} câu · ${Math.round(info.seconds || 0)}s</div>`;
+  if (hasDoc) html += `<p style="margin:8px 0 4px"><b>Bản dọc 9:16</b></p><video controls playsinline src="/dv/v/${id}"></video><p class="row"><a class="btn" href="/dv/v/${id}/tai">Lưu video dọc</a> <a class="btn or" href="/dv/v/${id}/bia">Ảnh bìa dọc</a></p>`;
+  if (hasNgang) html += `<p style="margin:12px 0 4px"><b>Bản ngang 16:9</b></p><video controls playsinline src="/dv/v/${id}/ngang"></video><p class="row"><a class="btn" href="/dv/v/${id}/ngang_tai">Lưu video ngang</a> <a class="btn or" href="/dv/v/${id}/bia_ngang">Ảnh bìa ngang</a></p>`;
+  const cap = makeCaption(info.title || 'Thử thách đố vui', info.questions);
+  html += `<label>Caption kéo comment gợi ý</label><textarea style="min-height:110px;font-family:inherit" readonly>${escH(cap)}</textarea>`;
+  return html;
+}
+
+async function make() {
+  const script = $('script').value.trim();
+  if (script.length < 25) return alert('Kịch bản câu đố quá ngắn.');
+  $('go').disabled = true;
+  $('job').innerHTML = '<p><span class="spin"></span>Đang gửi lệnh dựng Đố vui lên GitHub Actions...</p>';
+  try {
+    const j = await api('/api/dv/tao', {
+      method: 'POST',
+      body: JSON.stringify({
+        script,
+        khung: KHUNG,
+        countdown: +$('countdown').value,
+        voice: $('voice').value,
+        nhac: $('nhac').value,
+        nhac_vol: +$('nhacVol').value,
+        read_opts: $('readOpts').checked,
+        use_muse: $('useMuse').checked,
+        foley: $('foley').checked,
+      }),
+    });
+    localStorage.setItem('dv_job', j.id);
+    watch(j.id);
+  } catch (e) {
+    $('job').innerHTML = `<div class="warn">${escH(e.message)}</div>`;
+    $('go').disabled = false;
+  }
+}
+
+function watch(id) {
+  clearInterval(POLL);
+  const t0 = Date.now();
+  const tick = async () => {
+    let s; try { s = await api('/api/dv/trangthai/' + id); } catch (e) { return; }
+    const sec = Math.round((Date.now() - t0) / 1000);
+    if (s.state === 'xong') {
+      clearInterval(POLL); $('go').disabled = false; localStorage.removeItem('dv_job');
+      $('job').innerHTML = renderResult(id, s.info || {}); loadList();
+    } else if (s.state === 'loi') {
+      clearInterval(POLL); $('go').disabled = false; localStorage.removeItem('dv_job');
+      $('job').innerHTML = `<div class="warn">${escH(s.error || 'Lỗi')}${s.url ? ` – <a href="${escH(s.url)}" target="_blank">xem chi tiết</a>` : ''}</div>`;
+    } else {
+      $('job').innerHTML = `<p><span class="spin"></span>${s.state === 'cho' ? 'Đang chờ máy dựng...' : 'Đang vẽ ảnh Muse, tạo đếm ngược & ghép video Đố vui...'} <span class="muted">${sec}s</span></p>`;
+    }
+  };
+  tick(); POLL = setInterval(tick, 8000);
+}
+
+async function loadList() {
+  try {
+    const d = await api(window.dsUrl ? window.dsUrl('/api/dv/ds') : '/api/dv/ds');
+    const items = d.items || [];
+    DONE_TITLES = items.map(it => it.title).filter(Boolean);
+    $('list').innerHTML = items.length ? items.map(it => {
+      const k = it.khung || (it.ngang ? 'ca_hai' : 'doc');
+      const hasDoc = k === 'doc' || k === 'ca_hai', hasNgang = k === 'ngang' || k === 'ca_hai' || !!it.ngang;
+      return `<div class="item"><div><b>${escH(it.title || it.id)}</b></div>
+        <div class="muted" style="margin:4px 0 8px"><span class="badge">${it.questions || 0} câu</span>${Math.round(it.seconds || 0)}s · ${new Date(it.at).toLocaleString('vi-VN')}</div>
+        <div class="row">${hasDoc ? `<a class="btn sm" href="/dv/v/${it.id}">Xem dọc</a><a class="btn ghost sm" href="/dv/v/${it.id}/tai">Tải dọc</a><a class="btn ghost sm" href="/dv/v/${it.id}/bia">Bìa dọc</a>` : ''}
+        ${hasNgang ? `<a class="btn sm" href="/dv/v/${it.id}/ngang">Xem ngang</a><a class="btn ghost sm" href="/dv/v/${it.id}/ngang_tai">Tải ngang</a><a class="btn ghost sm" href="/dv/v/${it.id}/bia_ngang">Bìa ngang</a>` : ''}
+        <button class="btn red sm" type="button" onclick="delVid('${it.id}')">Xóa</button></div></div>`;
+    }).join('') : '<p class="muted">Chưa có video Đố vui nào.</p>';
+    if (window.nutCu) window.nutCu($('list'), d.an || 0, loadList);
+  } catch (e) { $('list').innerHTML = `<div class="warn">${escH(e.message)}</div>`; }
+}
+
+async function delVid(id) { if (!confirm('Xóa video này?')) return; await api('/api/dv/xoa', { method: 'POST', body: JSON.stringify({ id }) }); loadList(); }
+async function login() {
+  $('loginErr').innerHTML = '';
+  try { await api('/api/login', { method: 'POST', body: JSON.stringify({ pw: $('pw').value }) }); start(); }
+  catch (e) { $('loginErr').innerHTML = `<div class="warn">${escH(e.message)}</div>`; }
+}
+
+async function start() {
+  try { await api('/api/dv/ds'); } catch (e) { return show('login'); }
+  show('app');
+  $('preset').value = localStorage.getItem('dv_preset') || 'tntv';
+  $('nQ').value = localStorage.getItem('dv_nq') || '5';
+  $('grade').value = localStorage.getItem('dv_grade') || 'Lớp 4';
+  $('idea').value = localStorage.getItem('dv_idea') || '';
+  $('countdown').value = localStorage.getItem('dv_cd') || '3';
+  onPreset(); setKhung(KHUNG);
+  $('readOpts').checked = localStorage.getItem('dv_read_opts') !== '0';
+  $('useMuse').checked = localStorage.getItem('dv_muse') !== '0';
+  $('foley').checked = localStorage.getItem('dv_foley') !== '0';
+  $('script').value = localStorage.getItem('dv_script') || SAMPLES.tntv;
+  onScript(); loadMeta(); loadList();
+  const j = localStorage.getItem('dv_job'); if (j) watch(j);
+}
+start();
+</script>
+</body></html>
