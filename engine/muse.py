@@ -28,6 +28,12 @@ STYLE_PROMPT = (
     'Understand the Vietnamese concept and draw ONE clear iconic scene or object representing it.'
 )
 
+SCENE_STYLE_DEFAULT = (
+    'Cinematic documentary photography, natural sunlight, vivid rich colors, sharp focus, high detail, '
+    'atmospheric depth, full-bleed edge-to-edge composition, NO text, NO letters, NO numbers, NO subtitles, '
+    'NO logos, NO watermark, NO borders.'
+)
+
 
 def _cfg():
     return (
@@ -70,7 +76,7 @@ def _post_json(url, key, payload, timeout=120):
         return json.loads(resp.read().decode('utf-8'))
 
 
-def call_muse(prompt, size='1024x1024', timeout=120):
+def call_muse(prompt, size='1024x1024', timeout=120, background='white'):
     """Trả về PIL Image đã tải từ API Muse. Không bao giờ đưa URL/KEY vào thông báo lỗi."""
     url, key, model = _cfg()
     if not url or not key:
@@ -82,7 +88,7 @@ def call_muse(prompt, size='1024x1024', timeout=120):
         'size': size,
         'output_format': 'png',
         'quality': 'auto',
-        'background': 'white',
+        'background': background,
         'watermark': False,
     }
     try:
@@ -118,6 +124,16 @@ def call_muse(prompt, size='1024x1024', timeout=120):
     else:
         raise RuntimeError('Phản hồi Muse thiếu b64_json và url.')
     return Image.open(io.BytesIO(raw))
+
+
+def call_muse_scene(desc, style='', aspect='doc', timeout=120):
+    """Tạo 1 ảnh tràn khung (không tách nền) cho mục Khám phá."""
+    size = '1024x1792' if aspect == 'doc' else ('1792x1024' if aspect == 'ngang' else '1024x1024')
+    parts = [SCENE_STYLE_DEFAULT]
+    if (style or '').strip():
+        parts.append(f'Theme / visual style: {style.strip()[:260]}')
+    parts.append(f'Scene (do NOT render any text, letters, numbers, logos, or watermark): {(desc or "").strip()[:500]}')
+    return call_muse('\n\n'.join(parts), size=size, timeout=timeout, background='auto')
 
 
 def _load_meta():
