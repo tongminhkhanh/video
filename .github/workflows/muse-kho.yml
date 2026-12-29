@@ -1,0 +1,45 @@
+name: Ve hinh Muse
+on:
+  workflow_dispatch:
+    inputs:
+      items:
+        description: "Danh sách hình cần vẽ (JSON: [{t, y}])"
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: xu-ly-kho
+  cancel-in-progress: false
+
+# đường truyền đứng im 20 giây thì git tự bỏ, checkout thử lại ngay (từng treo 9 phút)
+env:
+  GIT_HTTP_LOW_SPEED_LIMIT: 1000
+  GIT_HTTP_LOW_SPEED_TIME: 20
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pillow numpy scipy
+      - name: Ve hinh bang Muse
+        env:
+          MUSE_URL: ${{ secrets.MUSE_URL }}
+          MUSE_KEY: ${{ secrets.MUSE_KEY }}
+          MUSE_MODEL: ${{ secrets.MUSE_MODEL }}
+          MUSE_ITEMS: ${{ inputs.items }}
+        run: python engine/muse.py --batch-env MUSE_ITEMS
+      - name: Luu ket qua
+        run: |
+          git config user.name "hdvetay-bot"
+          git config user.email "hdvetay-bot@users.noreply.github.com"
+          git add -A engine/assets/kho
+          git diff --cached --quiet && exit 0
+          git commit -m "Kho hinh: ve bang Muse"
+          for i in 1 2 3; do git pull --rebase && git push && break; sleep 5; done
