@@ -28,6 +28,7 @@ import lam_video as LV
 import muse as MU
 import shorts_kit as SK
 import voice_tags as VT
+import xu_ly_kho as XK
 
 WEB_DIR = os.path.join(HERE, 'mat_cat_web')
 FONT_FILE = os.path.join(HERE, 'assets', 'fonts', 'Montserrat.ttf')
@@ -40,13 +41,37 @@ MAX_SCENES = 14
 
 VALID_MODULES = ('nha_phao', 'hang_dong', 'to_moi', 'gieng_nuoc', 'ruong_bac_thang', 'de_song', 'muse')
 VALID_PALETTES = ('tan_hoa', 'sa_mac', 'dai_duong', 'dong_que', 'khoa_hoc')
+VALID_DAYS = ('dat', 'bien', 'co_the', 'ky_thuat', 'hoc_duong')
+VALID_COS = ('toan_canh', 'can_canh', 'cat_ngang')
+VALID_SUB_MOTIONS = ('noi_nuoc', 'chay_ngang', 'bom_nhip', 'bay_luon', 'roi_xuong')
 VALID_EFFECTS = ('mua', 'khoi', 'gio', 'nong_lanh', 'set', 'nang')
 VALID_CAMS = ('tinh', 'zoom_in', 'zoom_out', 'pan_trai', 'pan_phai')
 
-MUSE_CUTAWAY_STYLE = (
-    'flat 2D cartoon cross-section illustration, bold clean dark ink outlines, '
-    'warm muted natural palette (#8cbd9f, #698e80, #7c543d), clean open sky at top 25%, '
-    'clear ground horizon at bottom, NO text, NO letters, NO numbers, NO watermark, NO borders'
+TITLE_COLORS = {
+    'do': '#ff5a5f', 'red': '#ff5a5f',
+    'vang': '#ffd43b', 'yellow': '#ffd43b',
+    'xanh': '#66d9e8', 'blue': '#66d9e8', 'cyan': '#66d9e8',
+    'trang': '#ffffff', 'white': '#ffffff',
+}
+
+CO_PROMPTS = {
+    'toan_canh': 'Wide establishing framing showing the full environment clearly.',
+    'can_canh': 'Tight hero close-up framing where the main character or object fills 70-85% of the middle frame.',
+    'cat_ngang': 'Clear architectural or scientific cutaway cross-section revealing the inside mechanism cleanly.',
+}
+
+MUSE_COMIC_STYLE = (
+    '2D Vietnamese educational comic book illustration, bold thick dark ink outlines (#1b1714), '
+    'clean simple flat cel-shaded colors, NOT realistic, NOT painterly, NOT cluttered, '
+    'ONE large hero subject filling 65-80% of the middle frame, expressive cute simple characters, '
+    'clean open empty sky or plain backdrop in the top 24% for title placement, '
+    'clear flat horizon near bottom, NO text, NO letters, NO numbers, NO speech bubbles, NO watermark, NO borders'
+)
+
+MUSE_SUBJECT_STYLE = (
+    'Draw ONE single isolated 2D comic illustration matching bold thick dark ink outlines (#1b1714) '
+    'and simple flat cel-shaded colors. Pure solid pure-white background (#FFFFFF) with generous white margins on all sides. '
+    'NO ground shadow, NO scenery, NO text, NO letters, NO numbers, NO watermark.'
 )
 
 ARROW_COLORS = {
@@ -199,7 +224,7 @@ def parse_script(text, use_muse=True):
     text = re.sub(r'[\u2060\ufffc\u200b\ufeff]', '', text)
     text = re.sub(r'(?m)^[ \t]*```.*$', '', text).replace('**', '')
 
-    res = {'title': '', 'brand': '', 'palette': 'tan_hoa', 'style': '', 'khung': '', 'voice': '', 'nhac': '', 'scenes': []}
+    res = {'title': '', 'brand': '', 'palette': 'tan_hoa', 'day': 'dat', 'style': '', 'khung': '', 'voice': '', 'nhac': '', 'scenes': []}
     cur = None
 
     def flush():
@@ -223,6 +248,11 @@ def parse_script(text, use_muse=True):
             'module': mod,
             'opts': cur['opts'],
             'img': cur['img'],
+            'day': cur['day'],
+            'co': cur['co'],
+            'title_color': cur['title_color'],
+            'subject': cur['subject'],
+            'sub_motion': cur['sub_motion'],
             'water_from': cur['water_from'],
             'water_to': cur['water_to'],
             'effects': cur['effects'],
@@ -238,6 +268,8 @@ def parse_script(text, use_muse=True):
         if cur is None:
             cur = {
                 'heading': '', 'module': 'auto', 'opts': {}, 'img': '',
+                'day': '', 'co': 'toan_canh', 'title_color': '',
+                'subject': '', 'sub_motion': 'noi_nuoc',
                 'water_from': None, 'water_to': None, 'effects': [],
                 'callouts': [], 'arrows': [], 'cam': 'zoom_in', 'says': [],
             }
@@ -266,6 +298,11 @@ def parse_script(text, use_muse=True):
                 pv = _norm_key(val)
                 if pv in VALID_PALETTES:
                     res['palette'] = pv
+                continue
+            if kn in ('day', 'nen_day', 'bottom') and cur is None:
+                dv = _norm_key(val)
+                if dv in VALID_DAYS:
+                    res['day'] = dv
                 continue
             if kn in ('phong_cach', 'style') and cur is None:
                 res['style'] = val
@@ -296,6 +333,37 @@ def parse_script(text, use_muse=True):
                     c = ensure()
                 if val and not c['heading']:
                     c['heading'] = val
+                continue
+            if kn in ('day', 'nen_day', 'bottom'):
+                dv = _norm_key(val)
+                if dv in VALID_DAYS:
+                    ensure()['day'] = dv
+                continue
+            if kn in ('co', 'co_canh', 'shot', 'framing'):
+                cv = _norm_key(val)
+                if cv in VALID_COS:
+                    ensure()['co'] = cv
+                continue
+            if kn in ('mau_td', 'mau_tieu_de', 'title_color'):
+                tv = _norm_key(val)
+                if tv in TITLE_COLORS:
+                    ensure()['title_color'] = TITLE_COLORS[tv]
+                elif re.match(r'^#[0-9a-fA-F]{6}$', val):
+                    ensure()['title_color'] = val
+                continue
+            if kn in ('chu_the', 'subject', 'vat_the'):
+                c = ensure()
+                if '|' in val:
+                    s_desc, s_rest = val.split('|', 1)
+                    c['subject'] = s_desc.strip()[:260]
+                    mm = re.search(r'(?:dong|motion)\s*:\s*([a-z_]+)', _norm_key(s_rest).replace('__', '_'))
+                    mv = _norm_key(re.sub(r'^[^:]*:', '', s_rest).strip()) if ':' in s_rest else _norm_key(s_rest)
+                    if mv in VALID_SUB_MOTIONS:
+                        c['sub_motion'] = mv
+                    elif mm and mm.group(1) in VALID_SUB_MOTIONS:
+                        c['sub_motion'] = mm.group(1)
+                else:
+                    c['subject'] = val[:260]
                 continue
             if kn in ('mo_hinh', 'module', 'mau_canh'):
                 mod, opts = _parse_module_line(val)
@@ -358,33 +426,48 @@ def start_local_server(stage_dir):
 
 
 def generate_muse_images(scenes, style, aspect, stage_dir, use_muse):
-    """Vẽ tranh nền mặt cắt 2D bằng Muse cho các cảnh module='muse'; lỗi thì fallback sang vector."""
+    """Vẽ nền Comic 2D và chủ thể tách nền trắng (nếu có CHỦ THỂ:) bằng Muse; lỗi thì fallback an toàn."""
     images_map = {}
+    subjects_map = {}
     muse_ok = 0
+    subjects_ok = 0
     if not use_muse or not MU.available():
         for sc in scenes:
             if sc['module'] == 'muse':
                 sc['module'] = guess_module_from_text(sc['heading'] + ' ' + sc['say'])
-        return images_map, muse_ok
+        return images_map, subjects_map, muse_ok, subjects_ok
 
-    full_style = f'{MUSE_CUTAWAY_STYLE}, {style}' if style else MUSE_CUTAWAY_STYLE
+    full_style = f'{MUSE_COMIC_STYLE}, {style}' if style else MUSE_COMIC_STYLE
     for i, sc in enumerate(scenes):
-        if sc['module'] != 'muse' or not sc['img']:
-            continue
-        try:
-            log(f'Gọi Muse cảnh {i + 1}: {sc["img"][:70]}...')
-            im = MU.call_muse_scene(sc['img'], style=full_style, aspect=aspect, timeout=120)
-            fn = f'bg_{i}.jpg'
-            im.convert('RGB').save(os.path.join(stage_dir, fn), quality=90)
-            images_map[str(i)] = '/' + fn
-            muse_ok += 1
-        except Exception as e:
-            log(f'Muse cảnh {i + 1} lỗi ({e}) -> fallback mô-đun vector.')
-            sc['module'] = guess_module_from_text(sc['heading'] + ' ' + sc['say'])
-    return images_map, muse_ok
+        if sc['module'] == 'muse' and sc['img']:
+            co_cue = CO_PROMPTS.get(sc.get('co', 'toan_canh'), CO_PROMPTS['toan_canh'])
+            try:
+                log(f'Gọi Muse Comic cảnh {i + 1} [{sc.get("co", "toan_canh")}]: {sc["img"][:70]}...')
+                im = MU.call_muse_scene(f'{co_cue} {sc["img"]}', style=full_style, aspect=aspect, timeout=120)
+                fn = f'bg_{i}.jpg'
+                im.convert('RGB').save(os.path.join(stage_dir, fn), quality=90)
+                images_map[str(i)] = '/' + fn
+                muse_ok += 1
+            except Exception as e:
+                log(f'Muse cảnh {i + 1} lỗi ({e}) -> fallback mô-đun vector.')
+                sc['module'] = guess_module_from_text(sc['heading'] + ' ' + sc['say'])
+
+        if sc.get('subject'):
+            try:
+                log(f'Gọi Muse Chủ thể cảnh {i + 1} [{sc.get("sub_motion", "noi_nuoc")}]: {sc["subject"][:60]}...')
+                prompt_sub = f'{MUSE_SUBJECT_STYLE}\n\nSubject: {sc["subject"]}'
+                im_s = MU.call_muse(prompt_sub, size='1024x1024', timeout=120, background='white')
+                cut = XK.remove_bg(im_s, tol=38)
+                sfn = f'sub_{i}.png'
+                cut.convert('RGBA').save(os.path.join(stage_dir, sfn))
+                subjects_map[str(i)] = '/' + sfn
+                subjects_ok += 1
+            except Exception as e:
+                log(f'Chủ thể cảnh {i + 1} lỗi ({e}) -> bỏ qua lớp tách nền.')
+    return images_map, subjects_map, muse_ok, subjects_ok
 
 
-def render_variant(parsed, timeline, word_timings, wav_path, total_sec, sub_mode, palette, brand_kit, images_map, out_mp4, out_cover, w, h, stage_dir):
+def render_variant(parsed, timeline, word_timings, wav_path, total_sec, sub_mode, palette, day_type, brand_kit, images_map, subjects_map, out_mp4, out_cover, w, h, stage_dir):
     from playwright.sync_api import sync_playwright
 
     scenes = parsed['scenes']
@@ -407,7 +490,7 @@ def render_variant(parsed, timeline, word_timings, wav_path, total_sec, sub_mode
     proc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
     cur_i = 0
     n_t = len(timeline)
-    log(f'Dựng Mặt cắt 2D {w}x{h} ({total_sec:.1f}s, {len(scenes)} cảnh, phụ đề={sub_mode})...')
+    log(f'Dựng Mặt cắt Comic 2D {w}x{h} ({total_sec:.1f}s, {len(scenes)} cảnh, day={day_type}, phụ đề={sub_mode})...')
 
     try:
         with sync_playwright() as p:
@@ -415,7 +498,8 @@ def render_variant(parsed, timeline, word_timings, wav_path, total_sec, sub_mode
             page = browser.new_page(viewport={'width': w, 'height': h})
             page.goto(f'http://127.0.0.1:{port}/stage.html', wait_until='domcontentloaded')
             page.evaluate('cfg => window.initStage(cfg)', {
-                'w': w, 'h': h, 'palette': palette, 'brand': brand_kit, 'images': images_map,
+                'w': w, 'h': h, 'palette': palette, 'day': day_type,
+                'brand': brand_kit, 'images': images_map, 'subjects': subjects_map,
             })
             page.wait_for_function('() => window.ready === true', timeout=30000)
 
@@ -458,8 +542,14 @@ def render_variant(parsed, timeline, word_timings, wav_path, total_sec, sub_mode
                                     ci_c = k
                                     break
                                 acc += len(ch_w)
-                            txt = ' '.join(chunks[ci_c])
-                            sub_obj = {'mode': 'viral', 'text': txt, 'accent': bool(re.search(r'[?!\d]', txt)), 'scale': 1.0}
+                            ch_words = chunks[ci_c]
+                            active_idx = max(0, min(len(ch_words) - 1, w_pos - acc))
+                            txt = ' '.join(ch_words)
+                            sub_obj = {
+                                'mode': 'viral', 'text': txt,
+                                'words': ch_words, 'active_idx': active_idx,
+                                'accent': bool(re.search(r'[?!\d]', txt)), 'scale': 1.0,
+                            }
 
                 data_url = page.evaluate('s => window.renderFrame(s)', {
                     't': round(t, 3),
@@ -519,6 +609,9 @@ def run(job, out_dir):
     palette = job.get('palette') or parsed.get('palette') or 'tan_hoa'
     if palette not in VALID_PALETTES:
         palette = 'tan_hoa'
+    day_type = job.get('day') or parsed.get('day') or 'dat'
+    if day_type not in VALID_DAYS:
+        day_type = 'dat'
     voice = job.get('voice') or parsed.get('voice') or 'edge:vi-VN-HoaiMyNeural'
     nhac = job.get('nhac') if 'nhac' in job else (parsed.get('nhac') or 'nhe_nhang')
     nhac_vol = job.get('nhac_vol', 30)
@@ -528,7 +621,7 @@ def run(job, out_dir):
     want_tighten = job.get('tighten', True)
     want_foley = job.get('foley', True)
 
-    log(f'Mặt cắt 2D: "{parsed["title"]}" | {len(scenes)} cảnh | palette={palette} | khung={khung} | muse={use_muse}')
+    log(f'Mặt cắt Comic 2D: "{parsed["title"]}" | {len(scenes)} cảnh | day={day_type} | palette={palette} | khung={khung} | muse={use_muse}')
 
     with tempfile.TemporaryDirectory() as work:
         say_texts = [LV.clean_say(sc['say']) for sc in scenes]
@@ -621,17 +714,17 @@ def run(job, out_dir):
             shutil.copyfile(FONT_FILE, os.path.join(stage_dir, 'Montserrat.ttf'))
 
         aspect = 'ngang' if khung == 'ngang' else 'doc'
-        images_map, muse_ok = generate_muse_images(scenes, parsed['style'], aspect, stage_dir, use_muse)
+        images_map, subjects_map, muse_ok, subjects_ok = generate_muse_images(scenes, parsed['style'], aspect, stage_dir, use_muse)
 
         base = KP.slug(parsed['title'])
         file_doc, file_ngang = '', ''
         if khung in ('doc', 'ca_hai'):
             file_doc = base + '.mp4'
-            render_variant(parsed, timeline, word_timings, wav_out, total_sec, sub_mode, palette, bk, images_map,
+            render_variant(parsed, timeline, word_timings, wav_out, total_sec, sub_mode, palette, day_type, bk, images_map, subjects_map,
                            os.path.join(out_dir, file_doc), os.path.join(out_dir, 'bia.jpg'), 1080, 1920, stage_dir)
         if khung in ('ngang', 'ca_hai'):
             file_ngang = base + '_ngang_16x9.mp4'
-            render_variant(parsed, timeline, word_timings, wav_out, total_sec, sub_mode, palette, bk, images_map,
+            render_variant(parsed, timeline, word_timings, wav_out, total_sec, sub_mode, palette, day_type, bk, images_map, subjects_map,
                            os.path.join(out_dir, file_ngang), os.path.join(out_dir, 'bia_ngang.jpg'), 1920, 1080, stage_dir)
 
         primary = os.path.join(out_dir, file_doc or file_ngang)
@@ -646,7 +739,8 @@ def run(job, out_dir):
         info = {
             'ok': True, 'id': job.get('id', ''), 'title': parsed['title'],
             'file': file_doc, 'file_ngang': file_ngang, 'khung': khung,
-            'palette': palette, 'scenes': len(scenes), 'muse_ok': muse_ok,
+            'palette': palette, 'day': day_type, 'scenes': len(scenes),
+            'muse_ok': muse_ok, 'subjects_ok': subjects_ok,
             'sub_mode': sub_mode, 'sub_sync': sub_sync,
             'tighten': bool(want_tighten), 'seconds': round(total_sec, 1),
             'has_sheet': bool(has_sheet), 'has_kenh': True, 'qa': qa_m, 'qa_audio': qa_audio,
@@ -654,7 +748,7 @@ def run(job, out_dir):
         }
         with open(os.path.join(out_dir, 'info.json'), 'w', encoding='utf-8') as f:
             json.dump(info, f, ensure_ascii=False, indent=1)
-        log('HOÀN TẤT MẶT CẮT 2D:', file_doc or '-', '|', file_ngang or '-', f'| {total_sec:.1f}s | muse={muse_ok} | QA={qa_m["pass"]}')
+        log('HOÀN TẤT MẶT CẮT COMIC 2D:', file_doc or '-', '|', file_ngang or '-', f'| {total_sec:.1f}s | day={day_type} | muse={muse_ok} | sub={subjects_ok} | QA={qa_m["pass"]}')
 
 
 if __name__ == '__main__':

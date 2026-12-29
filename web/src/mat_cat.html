@@ -55,24 +55,36 @@
 
   <section id="app" class="hide">
     <div class="card">
-      <h1>Mặt cắt 2D Lai – Hoạt hình giải thích 3 tầng</h1>
-      <p class="muted">Phong cách <b>kiểu video Tân Hóa 11 triệu view</b>: <b>tầng trời trên</b> đặt tiêu đề lớn viền đen, <b>tầng giữa</b> chạy 6 mô hình cơ học vector (<code>nha_phao</code>, <code>hang_dong</code>, <code>to_moi</code>, <code>gieng_nuoc</code>, <code>ruong_bac_thang</code>, <code>de_song</code>) hoặc <b>tranh mặt cắt Muse lai</b> kèm nước dâng trong suốt, mưa, khói, mũi tên dòng chảy &amp; thẻ chú thích vàng, <b>tầng đáy nâu đất</b> dành riêng cho phụ đề sạch bóng.</p>
+      <h1>Mặt cắt Comic 2D – Đa Chủ Đề (kiểu Tân Hóa 11M view)</h1>
+      <p class="muted">Dùng được cho <b>mọi chủ đề</b> (địa lý, cơ thể người, kỹ thuật, đại dương, bài học Tiểu học): <b>Muse Comic 2D nét mực dày cel-shaded</b> + <b>chủ thể tách nền cử động thật</b> (<code>noi_nuoc</code>, <code>chay_ngang</code>, <code>bom_nhip</code>, <code>bay_luon</code>, <code>roi_xuong</code>) + <b>5 kiểu dải đáy mặt cắt</b> + <b>phụ đề Karaoke 2 màu trắng–vàng</b> và chú thích hộp vàng thanh mảnh. Tắt Muse sẽ tự chuyển sang 6 mô hình vector nhanh.</p>
     </div>
 
     <div class="card">
-      <h2>Bước 1. Chọn chủ đề &amp; chép lệnh AI viết kịch bản 6 nhịp</h2>
-      <div class="grid3">
+      <h2>Bước 1. Chọn nhóm chủ đề, kiểu đáy &amp; chép lệnh AI</h2>
+      <div class="grid2">
         <div>
-          <label>Chủ đề mẫu</label>
+          <label>Nhóm chủ đề</label>
           <select id="topic" onchange="onTopic()">
-            <option value="nha_phao">Nhà phao chống lũ</option>
-            <option value="to_moi">Tổ mối mát như điều hòa</option>
-            <option value="gieng_nuoc">Giếng làng lọc nước ngọt</option>
-            <option value="ruong_bac_thang">Ruộng bậc thang Tây Bắc</option>
-            <option value="de_song">Đê sông cao hơn mái nhà</option>
-            <option value="tu_do">Tự do (mọi chủ đề khoa học / địa lý)</option>
+            <option value="tu_do">Tự do (bất kỳ chủ đề nào — khuyên dùng)</option>
+            <option value="ky_thuat">Kỹ thuật &amp; đồ dùng quanh nhà</option>
+            <option value="co_the">Cơ thể người &amp; sức khỏe</option>
+            <option value="dia_ly">Địa lý, thiên nhiên &amp; nhà cổ Việt Nam</option>
+            <option value="dai_duong">Đại dương &amp; thế giới dưới nước</option>
+            <option value="hoc_duong">Kiến thức Tiểu học thitong.io.vn</option>
           </select>
         </div>
+        <div>
+          <label>Kiểu dải đáy mặt cắt (nền phụ đề)</label>
+          <select id="dayType" onchange="localStorage.setItem('mc_day', this.value)">
+            <option value="dat">Đất nâu (địa lý · thiên nhiên · nhà cửa)</option>
+            <option value="ky_thuat">Kỹ thuật / Bê tông (máy móc · ống dẫn)</option>
+            <option value="co_the">Mô sinh học hồng ấm (cơ thể · sức khỏe)</option>
+            <option value="bien">Đáy biển sâu (đại dương · tàu ngầm)</option>
+            <option value="hoc_duong">Mặt bàn gỗ &amp; trang vở (học đường)</option>
+          </select>
+        </div>
+      </div>
+      <div class="grid2">
         <div>
           <label>Thời lượng mục tiêu</label>
           <select id="dur" onchange="localStorage.setItem('mc_dur', this.value)">
@@ -82,7 +94,7 @@
           </select>
         </div>
         <div>
-          <label>Bảng màu mặt cắt</label>
+          <label>Bảng màu nền &amp; trời</label>
           <select id="palette" onchange="localStorage.setItem('mc_pal', this.value)">
             <option value="tan_hoa">Tân Hóa (xanh ngọc · nâu đất)</option>
             <option value="sa_mac">Sa mạc (cam đất · trời nắng)</option>
@@ -93,30 +105,30 @@
         </div>
       </div>
 
-      <label>Ý tưởng / chủ đề cụ thể <span class="muted">(trống thì AI tự chọn góc nhìn hấp dẫn)</span></label>
-      <input type="text" id="idea" oninput="localStorage.setItem('mc_idea', this.value)" placeholder="VD: Vì sao nhà phao ở Tân Hóa lũ ngập tới nóc mà vẫn ngồi nấu cơm?">
+      <label>Ý tưởng / chủ đề cụ thể <span class="muted">(bất kỳ điều gì bạn tò mò)</span></label>
+      <input type="text" id="idea" oninput="localStorage.setItem('mc_idea', this.value)" placeholder="VD: Thang máy đứt cáp có rơi tự do xuống đáy không?">
 
       <label>Công thức đối thủ đã học <span class="muted">(tùy chọn — tạo tại <a href="/hoc-video">Học đối thủ</a>)</span></label>
       <select id="stylePreset" onchange="localStorage.setItem('mc_spreset', this.value)"><option value="">Không dùng (mặc định)</option></select>
 
       <div class="promptbtns">
-        <button class="main" type="button" onclick="copyWrite(this)">Chép lệnh viết kịch bản Mặt cắt 2D<small>Đúng 6 nhịp triệu view + thẻ chú thích vàng + chế độ lai.</small></button>
-        <button type="button" onclick="copySuggest10(this)">Gợi ý 10 chủ đề Mặt cắt triệu view<small>Ưu tiên cơ chế tự nhiên &amp; câu hỏi quê bạn.</small></button>
-        <button type="button" onclick="copyPolish(this)">Siết nhịp &amp; thêm thẻ chú thích<small>Bổ sung NƯỚC:, HIỆU ỨNG:, MŨI TÊN: và câu chốt kéo comment.</small></button>
+        <button class="main" type="button" onclick="copyWrite(this)">Chép lệnh viết Mặt cắt Comic 2D<small>Muse-first đúng nét mực đậm + 3 cỡ góc + chủ thể động.</small></button>
+        <button type="button" onclick="copySuggest10(this)">Gợi ý 10 chủ đề đa ngách<small>Ưu tiên cơ chế ẩn bên trong &amp; câu chốt kéo comment.</small></button>
+        <button type="button" onclick="copyPolish(this)">Siết nhịp &amp; thêm chú thích<small>Tăng độ đa dạng cỡ cảnh, gắn CHÚ THÍCH: và MŨI TÊN:.</small></button>
       </div>
 
       <div class="row" style="margin-top:12px">
         <span class="muted">Mẫu thử sẵn:</span>
-        <button class="btn ghost sm" type="button" onclick="loadSample('nha_phao')">Nhà phao chống lũ (6 cảnh)</button>
-        <button class="btn ghost sm" type="button" onclick="loadSample('to_moi')">Tổ mối tự làm mát (lai Muse)</button>
-        <button class="btn ghost sm" type="button" onclick="loadSample('gieng_nuoc')">Giếng làng lọc nước ngọt</button>
+        <button class="btn ghost sm" type="button" onclick="loadSample('ong_nuoc')">Ống chữ S bồn cầu (kỹ thuật)</button>
+        <button class="btn ghost sm" type="button" onclick="loadSample('sau_rang')">Sâu răng ăn men (cơ thể)</button>
+        <button class="btn ghost sm" type="button" onclick="loadSample('nha_phao')">Nhà phao Tân Hóa (nhà nổi thật)</button>
       </div>
     </div>
 
     <div class="card">
-      <h2>Bước 2. Kịch bản Mặt cắt 2D &amp; xuất video</h2>
-      <p class="muted">Mỗi cảnh ngăn bằng <code>CẢNH:</code> hoặc <code>TIÊU ĐỀ:</code>. Hỗ trợ <code>MÔ HÌNH:</code> (<code>nha_phao</code>, <code>hang_dong</code>, <code>to_moi</code>, <code>gieng_nuoc</code>, <code>ruong_bac_thang</code>, <code>de_song</code>, <code>muse</code>, <code>auto</code> kèm <code>| thung: co | cot: co | gac: co | nguoi: nau_com/vac_thung/chao</code>), <code>ẢNH:</code> (tiếng Anh khi dùng Muse), <code>NƯỚC: 0.2 -&gt; 0.7</code>, <code>HIỆU ỨNG: mua, khoi, gio, nang, set, nong_lanh</code>, <code>CHÚ THÍCH: Nhãn @ 0.5,0.4 -&gt; 0.6,0.55</code>, <code>MŨI TÊN: 0.2,0.4 -&gt; 0.7,0.5 | xanh</code> và <code>KỂ:</code>. Tối đa 14 cảnh.</p>
-      <textarea id="script" oninput="onScript()" placeholder="TÊN: ...&#10;BẢNG MÀU: tan_hoa&#10;&#10;TIÊU ĐỀ: LŨ NGẬP NÓC!&#10;MÔ HÌNH: nha_phao | thung: co | cot: co | nguoi: nau_com&#10;NƯỚC: 0.42 -&gt; 0.65&#10;HIỆU ỨNG: mua, khoi&#10;CHÚ THÍCH: nhà phao @ 0.62,0.56 -&gt; 0.62,0.62&#10;KỂ: ..."></textarea>
+      <h2>Bước 2. Kịch bản Mặt cắt Comic 2D &amp; xuất video</h2>
+      <p class="muted">Hỗ trợ <code>ĐÁY: dat|bien|co_the|ky_thuat|hoc_duong</code>, <code>TIÊU ĐỀ:</code>, <code>CỠ: toan_canh|can_canh|cat_ngang</code>, <code>MÀU TĐ: do|vang|xanh|trang</code>, <code>MÔ HÌNH: muse</code> + <code>ẢNH:</code> (tiếng Anh Comic 2D nét mực đậm ít rối), <code>CHỦ THỂ: &lt;mô tả nền trắng&gt; | DONG: noi_nuoc|chay_ngang|bom_nhip|bay_luon|roi_xuong</code>, <code>NƯỚC: 0.2 -&gt; 0.7</code>, <code>HIỆU ỨNG:</code>, <code>CHÚ THÍCH: Nhãn @ x,y -&gt; tx,ty</code>, <code>MŨI TÊN:</code> và <code>KỂ:</code>.</p>
+      <textarea id="script" oninput="onScript()" placeholder="TÊN: ...&#10;ĐÁY: ky_thuat&#10;BẢNG MÀU: khoa_hoc&#10;&#10;TIÊU ĐỀ: KHÔNG BỐC MÙI?&#10;CỠ: cat_ngang&#10;MÔ HÌNH: muse&#10;ẢNH: ...&#10;CHỦ THỂ: ... | DONG: noi_nuoc&#10;CHÚ THÍCH: nút nước chặn @ 0.50,0.45 -> 0.50,0.60&#10;KỂ: ..."></textarea>
       <p class="muted" id="stats" style="margin:6px 0 0"></p>
 
       <label>Khung hình</label>
@@ -126,9 +138,9 @@
         <button class="chip" id="kCaHai" type="button" onclick="setKhung('ca_hai')">Cả hai<br><small>Dọc + Ngang</small></button>
       </div>
 
-      <label>Kiểu phụ đề (nằm gọn trong dải đất nâu)</label>
+      <label>Kiểu phụ đề (nằm gọn trong dải đáy mặt cắt)</label>
       <div class="tabs3">
-        <button class="chip on" id="sViral" type="button" onclick="setSub('viral')">Cụm 2–3 chữ<br><small>Chuẩn video mẫu</small></button>
+        <button class="chip on" id="sViral" type="button" onclick="setSub('viral')">Karaoke 2–3 chữ<br><small>Trắng–vàng chuẩn mẫu</small></button>
         <button class="chip" id="sPop" type="button" onclick="setSub('pop')">Pop từng từ<br><small>Nhịp nhanh</small></button>
         <button class="chip" id="sOff" type="button" onclick="setSub('off')">Tắt phụ đề<br><small>Chỉ hình + tiếng</small></button>
       </div>
@@ -184,129 +196,148 @@ async function api(p, opt = {}) {
 function show(id) { $('login').classList.toggle('hide', id !== 'login'); $('app').classList.toggle('hide', id !== 'app'); }
 
 const TOPICS = {
-  nha_phao: { name: 'Nhà phao chống lũ miền Trung (cơ chế nổi + cột giữ)', ph: 'VD: Lũ ngập tới nóc mà vẫn ngồi nấu cơm nhờ thùng phuy rỗng' },
-  to_moi: { name: 'Tổ mối khổng lồ tự làm mát bằng ống đối lưu nhiệt', ph: 'VD: Bên ngoài nắng bốn mươi độ mà lòng tổ mối mát như điều hòa' },
-  gieng_nuoc: { name: 'Giếng làng cổ lọc nước mặn thành nước ngọt tự nhiên', ph: 'VD: Bao quanh là nước mặn nhưng múc giếng làng lên lại ngọt lịm' },
-  ruong_bac_thang: { name: 'Ruộng bậc thang Tây Bắc dẫn nước không sạt lở', ph: 'VD: Mưa xối xả trên núi cao mà nghìn thửa ruộng vẫn êm ru' },
-  de_song: { name: 'Đê sông cao hơn nóc nhà làng và cách giữ đê mùa lũ', ph: 'VD: Vì sao mặt sông cao hơn cả mái nhà mà cả làng vẫn ngủ yên?' },
-  tu_do: { name: 'Tự do (bất kỳ cơ chế khoa học, địa lý, kiến trúc nào)', ph: 'Nhập ý tưởng câu chuyện của bạn...' }
+  tu_do: { name: 'Tự do (bất kỳ cơ chế khoa học, đời sống, kỹ thuật, lịch sử nào)', day: 'dat', pal: 'tan_hoa', ph: 'VD: Thang máy đứt cáp có rơi tự do xuống đáy không?' },
+  ky_thuat: { name: 'Kỹ thuật & đồ dùng quanh nhà (ống chữ S, khóa kéo, thang máy...)', day: 'ky_thuat', pal: 'khoa_hoc', ph: 'VD: Vì sao bồn cầu không bao giờ bốc mùi hôi?' },
+  co_the: { name: 'Cơ thể người & sức khỏe học đường (sâu răng, nấc cụt, tiêu hóa...)', day: 'co_the', pal: 'khoa_hoc', ph: 'VD: Sâu răng ăn xuyên men răng nhanh như thế nào?' },
+  dia_ly: { name: 'Địa lý, thiên nhiên & nhà cổ Việt Nam (nhà phao, đê sông, tổ mối...)', day: 'dat', pal: 'tan_hoa', ph: 'VD: Nhà phao Tân Hóa lũ ngập tới nóc vẫn ngồi nấu cơm!' },
+  dai_duong: { name: 'Đại dương & thủy sản (tàu ngầm, sóng thần, san hô...)', day: 'bien', pal: 'dai_duong', ph: 'VD: Tàu ngầm chìm sâu hàng trăm mét rồi nổi lên kiểu gì?' },
+  hoc_duong: { name: 'Kiến thức Tiểu học GDPT 2018 gắn thitong.io.vn', day: 'hoc_duong', pal: 'dong_que', ph: 'VD: Vòng tuần hoàn của nước từ biển lên mây rồi về sông' }
 };
 
 const SAMPLES = {
-  nha_phao: `TÊN: Lũ ngập tới nóc mà vẫn ngồi nấu cơm!
+  ong_nuoc: `TÊN: Vì sao bồn cầu không bao giờ bốc mùi hôi?
+ĐÁY: ky_thuat
+BẢNG MÀU: khoa_hoc
+
+TIÊU ĐỀ: KHÔNG BỐC MÙI?
+CỠ: toan_canh
+MÀU TĐ: vang
+MÔ HÌNH: muse
+ẢNH: Vietnamese comic style bathroom scene showing a clean white toilet connected by a thick transparent cutaway floor to an S-shaped pipe underneath, bold dark ink outlines, clean flat cel-shaded colors, open plain pastel wall at top 24%, no text, no watermark
+CHÚ THÍCH: ống chữ S @ 0.60,0.44 -> 0.56,0.58
+KỂ: Ống cống dưới nhà đầy khí hôi, nhưng vì sao phòng vệ sinh vẫn thơm tho cả ngày?
+
+TIÊU ĐỀ: BÍ MẬT UỐN CONG!
+CỠ: cat_ngang
+MÀU TĐ: do
+MÔ HÌNH: muse
+ẢNH: simple 2D comic cross-section diagram of a big curved S-trap drain pipe underneath a bathroom floor, bold dark ink outlines, clean flat gray and pale blue colors, huge hero pipe filling 75% of middle frame, plain open sky-like backdrop at top, no text, no numbers, no watermark
+CHỦ THỂ: a cute cartoon green stink cloud trapped behind a clean blue barrier wall, bold dark ink outline, flat cel-shaded comic style | DONG: bom_nhip
+MŨI TÊN: 0.78,0.54 -> 0.58,0.54 | do
+CHÚ THÍCH: khí hôi bị chặn @ 0.72,0.40 -> 0.70,0.52
+KỂ: Ngay dưới bồn cầu luôn có đoạn ống uốn cong giữ sẵn một vũng nước trong veo làm cửa khóa.
+
+TIÊU ĐỀ: NÚT NƯỚC THẦN KỲ
+CỠ: can_canh
+MÀU TĐ: xanh
+MÔ HÌNH: muse
+ẢNH: tight close-up 2D comic cutaway of a thick U-shaped pipe bend filled half-way with glowing clear turquoise water blocking grey gas bubbles from the right side, bold dark ink outlines, clean flat cel-shaded colors, minimal uncluttered background, open top space, no text, no watermark
+NƯỚC: 0.14 -> 0.30
+MŨI TÊN: 0.25,0.42 -> 0.48,0.58 | xanh
+CHÚ THÍCH: khóa nước @ 0.48,0.40 -> 0.50,0.58
+KỂ: Nước xả mới đẩy nước cũ đi, nhưng luôn chừa lại đúng một nút nước chặn kín mùi hôi quay ngược lên.
+
+TIÊU ĐỀ: NHÀ BẠN GẶP CHƯA?
+CỠ: toan_canh
+MÀU TĐ: vang
+MÔ HÌNH: muse
+ẢNH: cheerful cute homeowner standing next to a sparkling clean bathroom smiling with a thumbs up, bold dark ink outlines, clean flat cel-shaded 2D comic style, large simple character filling 70% of middle frame, plain pastel top backdrop, no text, no watermark
+HIỆU ỨNG: nang
+KỂ: Lâu ngày không dùng làm cạn nút nước là bốc mùi ngay! Nhà bạn từng gặp cảnh đó chưa, kể tôi nghe với!`,
+  sau_rang: `TÊN: Vì sao sâu răng ăn xuyên men răng nhanh đến vậy?
+ĐÁY: co_the
+BẢNG MÀU: khoa_hoc
+
+TIÊU ĐỀ: ĐƯỜNG NGỌT LÀM HỎNG?
+CỠ: can_canh
+MÀU TĐ: do
+MÔ HÌNH: muse
+ẢNH: cute expressive 2D comic cartoon child biting a sweet lollipop with one giant smiling white tooth visible, bold thick dark ink outlines, flat clean cel-shaded colors, simple plain pastel top space for title, no text, no watermark
+CHÚ THÍCH: đường bám lại @ 0.56,0.42 -> 0.52,0.56
+KỂ: Ăn xong một cái kẹo mà không súc miệng, cả đạo quân vi khuẩn lập tức mở tiệc ngay trên răng!
+
+TIÊU ĐỀ: AXIT ĂN MÒN MEN
+CỠ: cat_ngang
+MÀU TĐ: do
+MÔ HÌNH: muse
+ẢNH: big bold 2D comic cross-section cutaway of a single giant tooth showing thick white outer enamel, yellow dentin layer, and soft pink nerve chamber inside, bold thick dark ink outlines, clean flat cel-shaded colors, huge tooth filling 78% of middle frame, plain clean backdrop at top, no text, no watermark
+CHỦ THỂ: a cute mischievous purple cartoon acid germ bouncing energetically, bold dark ink outline, flat comic cel-shaded | DONG: bom_nhip
+MŨI TÊN: 0.50,0.34 -> 0.50,0.52 | do
+CHÚ THÍCH: men răng nứt @ 0.66,0.42 -> 0.54,0.50
+KỂ: Vi khuẩn biến đường thành axit li ti, gặm xuyên lớp men trắng cứng nhất cơ thể rồi tiến vào ngà răng.
+
+TIÊU ĐỀ: CHẠM DÂY THẦN KINH!
+CỠ: can_canh
+MÀU TĐ: do
+MÔ HÌNH: muse
+ẢNH: close-up 2D comic cutaway inside the tooth showing tiny yellow lightning bolts around a surprised cute red nerve bundle, bold dark ink outlines, flat cel-shaded colors, simple uncluttered pink-cream background, open top space, no text, no watermark
+HIỆU ỨNG: set
+CHÚ THÍCH: đau buốt! @ 0.52,0.44 -> 0.50,0.58
+KỂ: Tới lúc lỗ sâu chạm vào buồng tủy, bạn mới cảm thấy đau buốt nhói lên tận óc!
+
+TIÊU ĐỀ: ĐÁNH RĂNG ĐÚNG CÁCH
+CỠ: toan_canh
+MÀU TĐ: xanh
+MÔ HÌNH: muse
+ẢNH: cute sparkling clean happy white cartoon tooth wearing a cape holding a blue toothbrush with foam bubbles, bold thick dark ink outlines, clean flat cel-shaded 2D comic style, huge hero tooth filling 72% of middle frame, plain top backdrop, no text, no watermark
+HIỆU ỨNG: nang
+KỂ: Chỉ cần chải răng đủ hai phút sáng tối là khóa chặt đường sống của sâu răng! Ở nhà bạn thích bàn chải nào nhất?`,
+  nha_phao: `TÊN: Lũ ngập nóc mà vẫn ngồi nấu cơm!
+ĐÁY: dat
 BẢNG MÀU: tan_hoa
 
 TIÊU ĐỀ: LŨ NGẬP NÓC!
-MÔ HÌNH: nha_phao | thung: co | cot: co | nguoi: nau_com
-NƯỚC: 0.45 -> 0.56
+CỠ: toan_canh
+MÀU TĐ: do
+MÔ HÌNH: muse
+ẢNH: 2D Vietnamese comic book illustration of a calm flood valley between green rounded karst limestone mountains with clean open pale teal sky in top 25%, simple bold dark ink outlines, flat cel-shaded colors, uncluttered background without houses in the center, no text, no watermark
+CHỦ THỂ: a cute wooden Vietnamese floating stilt house on bright orange barrels with a smiling farmer wearing a conical hat cooking over a pot with steam, bold thick dark ink outlines, flat cel-shaded comic style | DONG: noi_nuoc
+NƯỚC: 0.34 -> 0.54
 HIỆU ỨNG: mua, khoi
-CHÚ THÍCH: nhà phao @ 0.62,0.34 -> 0.62,0.52
-KỂ: Lũ ngập tới nóc nhà, vậy mà bà con vẫn ngồi yên nấu cơm bốc khói!
+CHÚ THÍCH: nhà phao nổi @ 0.62,0.34 -> 0.54,0.50
+KỂ: Lũ ngập tới nóc nhà, vậy mà bà con ở Tân Hóa vẫn ngồi yên nấu cơm bốc khói!
 
-TIÊU ĐỀ: CHỈ MỘT LỖ THOÁT
-MÔ HÌNH: hang_dong
-NƯỚC: 0.25 -> 0.58
-HIỆU ỨNG: mua
-CHÚ THÍCH: hang thoát nước @ 0.72,0.44 -> 0.72,0.66
-KỂ: Ba bề là núi đá dựng đứng, nước dồn về thung lũng mà chỉ thoát qua đúng một cái hang nhỏ.
-
-TIÊU ĐỀ: GÁC SÁT MÁI
-MÔ HÌNH: nha_phao | gac: co | nguoi: chao
-NƯỚC: 0.10 -> 0.34
-HIỆU ỨNG: mua
-CHÚ THÍCH: gác sát mái @ 0.58,0.40 -> 0.62,0.58
-KỂ: Ngày trước cứ lũ về là đưa đồ lên gác sát mái rồi cả nhà chạy lên núi tránh lũ.
-
-TIÊU ĐỀ: NƯỚC LÊN, NHÀ LÊN!
-MÔ HÌNH: nha_phao | thung: co | nguoi: vac_thung
-NƯỚC: 0.15 -> 0.52
-HIỆU ỨNG: mua
-CHÚ THÍCH: thùng phuy rỗng @ 0.34,0.48 -> 0.52,0.66
-KỂ: Bà con mới lót hàng chục thùng phuy rỗng bịt kín dưới sàn, nước dâng tới đâu là cả căn nhà nổi theo tới đó!
+TIÊU ĐỀ: CHỈ MỘT HANG NHỎ
+CỠ: cat_ngang
+MÀU TĐ: vang
+MÔ HÌNH: muse
+ẢNH: 2D comic cross-section illustration of a deep green valley surrounded by two tall rounded karst mountains with one narrow dark cave tunnel at the bottom right draining flood water, bold dark ink outlines, flat cel-shaded colors, uncluttered composition, open pale teal sky at top, no text, no watermark
+NƯỚC: 0.24 -> 0.50
+MŨI TÊN: 0.24,0.50 -> 0.78,0.62 | xanh
+CHÚ THÍCH: hang thoát nước @ 0.72,0.40 -> 0.76,0.58
+KỂ: Ba bề là núi đá dựng đứng, bao nhiêu nước mưa dồn về mà chỉ thoát qua một cái hang nhỏ.
 
 TIÊU ĐỀ: DỰNG CỘT GIỮ NHÀ
-MÔ HÌNH: nha_phao | thung: co | cot: co | nguoi: nau_com
-NƯỚC: 0.30 -> 0.68
-HIỆU ỨNG: mua, khoi
-CHÚ THÍCH: cột sắt giữ @ 0.30,0.40 -> 0.48,0.50
-KỂ: Nổi rồi lỡ trôi thì sao? Dựng hai cột sắt quanh nhà, nhà chỉ trượt lên trượt xuống chứ không đi đâu được.
-
-TIÊU ĐỀ: KỂ TÔI NGHE VỚI!
-MÔ HÌNH: nha_phao | thung: co | cot: co | nguoi: chao
-NƯỚC: 0.62 -> 0.22
-HIỆU ỨNG: nang, khoi
-KỂ: Nước lên nhà lên, nước rút nhà xuống! Mùa lũ quê mình chống kiểu gì, kể tôi nghe với!`,
-  to_moi: `TÊN: Tổ mối giữa sa mạc mát như điều hòa nhờ đâu?
-BẢNG MÀU: sa_mac
-
-TIÊU ĐỀ: NẮNG 40 ĐỘ!
-MÔ HÌNH: to_moi
-HIỆU ỨNG: nang
-CHÚ THÍCH: ống khói giữa @ 0.50,0.31 -> 0.50,0.44
-KỂ: Ngoài trời nắng gần bốn mươi độ, nhưng trong lòng tổ mối lại mát rượi suốt cả ngày đêm!
-
-TIÊU ĐỀ: KHÍ NÓNG BỐC LÊN
-MÔ HÌNH: to_moi
-HIỆU ỨNG: nong_lanh
-CHÚ THÍCH: lỗ gió mát @ 0.22,0.48 -> 0.34,0.55
-KỂ: Khí nóng thoát ngược lên ống khói giữa đỉnh, kéo luồng gió mát tràn vào từ các khe nhỏ quanh chân tổ.
-
-TIÊU ĐỀ: TỔ CHÌM DƯỚI ĐẤT
+CỠ: can_canh
+MÀU TĐ: xanh
 MÔ HÌNH: muse
-ẢNH: 2D cartoon cross-section cutaway of a giant termite mound above an underground cool chamber filled with glowing white fungus gardens, bold dark ink outlines, warm terracotta clay and cool cyan airflow streaks, open clear warm sky at top, earthy soil strip at bottom, no text, no numbers, no watermark
-HIỆU ỨNG: nong_lanh
-CHÚ THÍCH: buồng nấm ẩm @ 0.52,0.58 -> 0.52,0.68
-KỂ: Nhờ hệ thống thông gió tự nhiên này, nấm nuôi sống cả đàn mối luôn phát triển ở nhiệt độ ổn định quanh năm.
-
-TIÊU ĐỀ: BÀI HỌC CHO CON NGƯỜI
-MÔ HÌNH: to_moi
-HIỆU ỨNG: nang, gio
-CHÚ THÍCH: không tốn điện @ 0.72,0.38 -> 0.54,0.50
-KỂ: Kiến trúc sư ngày nay còn bắt chước nguyên lý tổ mối để xây tòa nhà mát mẻ mà tiết kiệm điện.
-
-TIÊU ĐỀ: QUÊ BẠN THẾ NÀO?
-MÔ HÌNH: to_moi
-HIỆU ỨNG: nang
-KỂ: Nhà ở quê bạn có mẹo chống nóng tự nhiên nào hay không, kể cho tôi nghe với!`,
-  gieng_nuoc: `TÊN: Giữa vùng nước mặn mà giếng làng vẫn ngọt lịm?
-BẢNG MÀU: dai_duong
-
-TIÊU ĐỀ: BIỂN MẶN QUANH LÀNG
-MÔ HÌNH: gieng_nuoc
-NƯỚC: 0.0
-HIỆU ỨNG: nang
-CHÚ THÍCH: nước mặn mặt @ 0.22,0.52 -> 0.18,0.66
-KỂ: Cả vùng sát biển toàn nước mặn chát, vậy mà múc giếng làng lên lại trong vắt ngọt lịm!
-
-TIÊU ĐỀ: CÁT VÀ SỎI LỌC
-MÔ HÌNH: gieng_nuoc
+ẢNH: close-up 2D Vietnamese comic cutaway of a wooden house strapped to bright orange sealed buoyant barrels sliding vertically along two thick steel guide poles during flood, bold thick dark ink outlines, clean flat cel-shaded colors, hero house filling 75% of middle frame, open sky at top, no text, no watermark
+NƯỚC: 0.22 -> 0.56
 HIỆU ỨNG: mua
-CHÚ THÍCH: tầng cát mịn @ 0.24,0.66 -> 0.24,0.75
-KỂ: Bí mật nằm sâu dưới lòng đất với lớp cát mịn, đá sỏi xếp chồng như một máy lọc khổng lồ.
+CHÚ THÍCH: thùng phuy + cột sắt @ 0.54,0.40 -> 0.52,0.60
+KỂ: Lót thùng phuy rỗng dưới sàn rồi dựng cột sắt xung quanh, nước lên nhà lên chứ không bao giờ trôi mất!
 
-TIÊU ĐỀ: MẠCH NƯỚC NGẦM
-MÔ HÌNH: gieng_nuoc
-CHÚ THÍCH: tầng nước ngọt @ 0.44,0.75 -> 0.44,0.82
-KỂ: Từng giọt nước mưa ngấm chậm qua nhiều tầng đất, giữ lại cặn bẩn rồi tụ thành mạch nước ngọt sạch bên dưới.
-
-TIÊU ĐỀ: GIẾNG ĐÁ BỀN VỮNG
-MÔ HÌNH: gieng_nuoc
-HIỆU ỨNG: nang
-CHÚ THÍCH: thành giếng gạch @ 0.72,0.58 -> 0.68,0.67
-KỂ: Ông cha chỉ cần đào đúng tới mạch này và xây thành gạch kín để ngăn nước mặn mặt chảy tràn vào.
-
-TIÊU ĐỀ: QUÊ BẠN CÒN GIẾNG?
-MÔ HÌNH: gieng_nuoc
-HIỆU ỨNG: nang
-KỂ: Ở quê bạn giờ còn giữ được giếng cổ nào không, bình luận kể tên nhé!`
+TIÊU ĐỀ: QUÊ BẠN CHỐNG SAO?
+CỠ: toan_canh
+MÀU TĐ: vang
+MÔ HÌNH: muse
+ẢNH: cheerful cute Vietnamese village family in conical hats waving together on a floating wooden porch with two brown chickens, bright calm post-rain sky in top 25%, bold thick dark ink outlines, clean flat cel-shaded 2D comic style, no text, no watermark
+HIỆU ỨNG: nang, khoi
+KỂ: Nước lên nhà lên, nước rút nhà xuống! Mùa lũ quê mình chống kiểu gì, kể tôi nghe với!`
 };
 
 let KHUNG = localStorage.getItem('mc_khung') || 'doc';
 let SUB_MODE = localStorage.getItem('mc_sub') || 'viral';
 let NHAC = [], DONE_TITLES = [], STYLE_PRESETS = [], POLL = null;
 
-function curTopic() { return TOPICS[$('topic').value] || TOPICS.nha_phao; }
-function onTopic() { localStorage.setItem('mc_topic', $('topic').value); $('idea').placeholder = curTopic().ph; }
+function curTopic() { return TOPICS[$('topic').value] || TOPICS.tu_do; }
+function onTopic() {
+  const tp = curTopic();
+  localStorage.setItem('mc_topic', $('topic').value);
+  $('idea').placeholder = tp.ph;
+  if ($('dayType') && tp.day) { $('dayType').value = tp.day; localStorage.setItem('mc_day', tp.day); }
+  if ($('palette') && tp.pal) { $('palette').value = tp.pal; localStorage.setItem('mc_pal', tp.pal); }
+}
 function avoidLine() { return DONE_TITLES.length ? `\nĐÃ LÀM RỒI (đừng trùng): ${[...new Set(DONE_TITLES)].slice(0, 15).join('; ')}.` : ''; }
 
 async function copyTxt(text, btn, okMsg) {
@@ -334,56 +365,59 @@ async function loadStylePresets() {
 }
 
 function copyWrite(btn) {
-  const tp = curTopic(), dur = $('dur').value, pal = $('palette').value;
+  const tp = curTopic(), dur = $('dur').value, pal = $('palette').value, day = $('dayType').value;
   const sc = dur === '45' ? '6–7' : dur === '60' ? '8–9' : '11–13';
-  const prompt = `Bạn là biên kịch hoạt hình giải thích Mặt cắt 2D kiểu video Tân Hóa (11 triệu view).
-Mảng: ${tp.name}.
+  const prompt = `Bạn là biên kịch hoạt hình giải thích Mặt cắt Comic 2D đa chủ đề (phong cách video Tân Hóa 11 triệu view).
+Nhóm chủ đề: ${tp.name}.
+Kiểu dải đáy phụ đề: ${day} (dat | ky_thuat | co_the | bien | hoc_duong).
 Bảng màu: ${pal}.
 Thời lượng mục tiêu: ${dur} giây (${sc} cảnh ngắn).
-${$('idea').value.trim() ? 'CHỦ ĐỀ CỤ THỂ: ' + $('idea').value.trim() : 'CHỦ ĐỀ: tự chọn 1 hiện tượng/cơ chế hấp dẫn nhất.'}${avoidLine()}
+${$('idea').value.trim() ? 'CHỦ ĐỀ CỤ THỂ: ' + $('idea').value.trim() : 'CHỦ ĐỀ: tự chọn 1 bí mật cơ chế cực cuốn hút.'}${avoidLine()}
 
-CẤU TRÚC 6 NHỊP BẮT BUỘC:
-1) Hook nghịch lý 3 giây đầu (<= 14 chữ).
-2) Bối cảnh địa lý / tự nhiên.
-3) Cách cũ & biến cố đỉnh điểm.
-4) Tư duy đảo ngược bất ngờ.
-5) Giải thích cơ chế 2 bước thật dễ hiểu.
-6) Số liệu quy mô + 1 câu hỏi mở về quê hương người xem để kéo bình luận.
+QUY TẮC HÌNH ẢNH COMIC 2D & 6 NHỊP BẮT BUỘC:
+1) Mọi dòng ẢNH: phải viết tiếng Anh, phong cách 2D Vietnamese comic book illustration, bold thick dark ink outlines (#1b1714), clean flat cel-shaded colors, NOT realistic, NOT cluttered, ONE large hero subject filling 65-80% of middle frame, plain open sky/backdrop in top 24%, NO text, NO numbers, NO watermark.
+2) Luân phiên CỠ: giữa các cảnh: toan_canh -> can_canh -> cat_ngang.
+3) Ở 1–2 cảnh cần vật/con vật cử động thật, thêm CHỦ THỂ: (mô tả 1 vật tách rời nền trắng) | DONG: noi_nuoc | chay_ngang | bom_nhip | bay_luon | roi_xuong.
+4) Cấu trúc 6 nhịp: Hook nghịch lý 3s (<= 14 chữ) -> Bối cảnh -> Cách cũ/Biến cố -> Tư duy đảo ngược -> Giải thích cơ chế 2 bước -> Số liệu quy mô + câu hỏi mở kéo bình luận.
 
 ĐỊNH DẠNG BẮT BUỘC (không markdown, không **, số trong câu KỂ viết bằng chữ):
 TÊN: <Tiêu đề dưới 58 ký tự>
+ĐÁY: ${day}
 BẢNG MÀU: ${pal}
 
 TIÊU ĐỀ: <Chữ in hoa ngắn <= 20 ký tự trên bầu trời>
-MÔ HÌNH: <chọn: nha_phao | hang_dong | to_moi | gieng_nuoc | ruong_bac_thang | de_song | muse> (với nha_phao có thể thêm | thung: co | cot: co | gac: co | nguoi: nau_com/vac_thung/chao)
-ẢNH: <chỉ ghi khi MÔ HÌNH là muse — tiếng Anh flat 2D cutaway illustration, no text, no watermark>
-NƯỚC: <tùy chọn: 0.2 -> 0.7>
+CỠ: <toan_canh | can_canh | cat_ngang>
+MÀU TĐ: <do | vang | xanh | trang>
+MÔ HÌNH: muse
+ẢNH: <English 2D comic cutaway description without text>
+CHỦ THỂ: <tùy chọn: 1 object on solid white background> | DONG: <noi_nuoc|chay_ngang|bom_nhip|bay_luon|roi_xuong>
+NƯỚC: <tùy chọn: 0.2 -> 0.55>
 HIỆU ỨNG: <tùy chọn: mua, khoi, gio, nang, set, nong_lanh>
 CHÚ THÍCH: <Nhãn ngắn <= 20 ký tự @ x,y -> tx,ty (tọa độ 0..1)>
 MŨI TÊN: <tùy chọn: x1,y1 -> x2,y2 | xanh/do/vang>
 KỂ: <1–2 câu tiếng Việt tự nhiên 15–26 chữ, con số viết bằng chữ>${presetBlock(curStylePreset())}`;
-  copyTxt(prompt, btn, 'Đã chép lệnh viết Mặt cắt 2D!');
+  copyTxt(prompt, btn, 'Đã chép lệnh viết Mặt cắt Comic 2D!');
 }
 
 function copySuggest10(btn) {
   const tp = curTopic();
-  const prompt = `Gợi ý 10 ý tưởng video Hoạt hình Mặt cắt 2D (3 tầng trời/mặt cắt/đất) thuộc mảng: ${tp.name}.${avoidLine()}
+  const prompt = `Gợi ý 10 ý tưởng video Hoạt hình Mặt cắt Comic 2D (3 tầng trời/mặt cắt/đáy) thuộc mảng: ${tp.name}.${avoidLine()}
 Mỗi ý tưởng ghi 4 dòng:
 1) Tiêu đề gây tò mò
 2) Câu Hook nghịch lý 3 giây (<= 14 chữ)
-3) Cơ chế ẩn bên dưới mặt cắt
-4) Câu hỏi kéo bình luận địa phương ở cuối video
+3) Kiểu ĐÁY: (dat/ky_thuat/co_the/bien/hoc_duong) & cơ chế ẩn bên trong
+4) Câu hỏi kéo bình luận ở cuối video
 
 CHƯA viết kịch bản. Tôi sẽ chọn số rồi nhắn tiếp.`;
   copyTxt(prompt, btn, 'Đã chép gợi ý 10 chủ đề!');
 }
 
 function copyPolish(btn) {
-  const prompt = `Hãy nâng cấp kịch bản Mặt cắt 2D ở trên (giữ đúng định dạng TIÊU ĐỀ / MÔ HÌNH / ẢNH / NƯỚC / HIỆU ỨNG / CHÚ THÍCH / MŨI TÊN / KỂ):
+  const prompt = `Hãy nâng cấp kịch bản Mặt cắt Comic 2D ở trên (giữ đúng định dạng ĐÁY / TIÊU ĐỀ / CỠ / MÀU TĐ / MÔ HÌNH: muse / ẢNH / CHỦ THỂ / NƯỚC / HIỆU ỨNG / CHÚ THÍCH / MŨI TÊN / KỂ):
 1) Hook cảnh 1 gọn dưới 14 chữ, tạo nghịch lý ngay.
 2) Cắt gọn mỗi dòng KỂ còn 15–25 chữ tự nhiên, con số viết bằng chữ.
-3) Thêm 1–2 CHÚ THÍCH: vàng chỉ đúng vị trí cơ chế cho từng cảnh quan trọng.
-4) Đảm bảo cảnh cuối có câu hỏi mở về quê hương người xem.${presetBlock(curStylePreset())}`;
+3) Luân phiên CỠ: toan_canh/can_canh/cat_ngang và giữ mọi dòng ẢNH: ít rối, 1 chủ thể lớn chiếm 65–80% khung.
+4) Thêm CHÚ THÍCH: vàng chỉ đúng cơ chế ở các cảnh chính và đảm bảo cảnh cuối có câu hỏi mở.${presetBlock(curStylePreset())}`;
   copyTxt(prompt, btn, 'Đã chép lệnh siết nhịp!');
 }
 
@@ -402,10 +436,11 @@ function setSub(m) {
   $('sOff').classList.toggle('on', SUB_MODE === 'off');
 }
 function loadSample(k) {
-  $('script').value = SAMPLES[k] || SAMPLES.nha_phao;
-  if (k === 'to_moi') $('palette').value = 'sa_mac';
-  else if (k === 'gieng_nuoc') $('palette').value = 'dai_duong';
-  else $('palette').value = 'tan_hoa';
+  $('script').value = SAMPLES[k] || SAMPLES.ong_nuoc;
+  if (k === 'sau_rang') { $('dayType').value = 'co_the'; $('palette').value = 'khoa_hoc'; }
+  else if (k === 'nha_phao') { $('dayType').value = 'dat'; $('palette').value = 'tan_hoa'; }
+  else { $('dayType').value = 'ky_thuat'; $('palette').value = 'khoa_hoc'; }
+  localStorage.setItem('mc_day', $('dayType').value);
   localStorage.setItem('mc_pal', $('palette').value);
   onScript();
 }
@@ -414,8 +449,9 @@ function onScript() {
   localStorage.setItem('mc_script', t);
   const scs = (t.match(/^(?:TIÊU ĐỀ|TIEU DE|TĐ|TD)\s*:/gim) || []).length;
   const muses = (t.match(/^(?:MÔ HÌNH|MO HINH)\s*:\s*muse/gim) || []).length;
+  const subs = (t.match(/^(?:CHỦ THỂ|CHU THE|SUBJECT)\s*:/gim) || []).length;
   const words = (t.match(/^(?:KỂ|KE|SAY|LỜI|LOI)\s*:.*/gim) || []).join(' ').split(/\s+/).filter(Boolean).length;
-  $('stats').textContent = scs ? `Ước tính: ${Math.min(14, scs)} cảnh (${muses} cảnh Muse lai) · ~${Math.max(10, Math.round(words / 3.4))} giây` : 'Chưa có cảnh nào.';
+  $('stats').textContent = scs ? `Ước tính: ${Math.min(14, scs)} cảnh (${muses} Muse · ${subs} chủ thể động) · ~${Math.max(10, Math.round(words / 3.4))} giây` : 'Chưa có cảnh nào.';
 }
 
 function nhacKey(x) { return x && typeof x === 'object' ? (x.key || x.id || x.name || '') : String(x || ''); }
@@ -483,7 +519,7 @@ function qaBadge(qa) {
 function renderResult(id, info) {
   const hasDoc = !!(info.file || info.khung === 'doc' || info.khung === 'ca_hai');
   const hasNgang = !!(info.file_ngang || info.khung === 'ngang' || info.khung === 'ca_hai');
-  let html = `<div class="ok">Xong: <b>${escH(info.title || 'Mặt cắt 2D')}</b> · ${info.scenes || 0} cảnh${info.muse_ok ? ` (${info.muse_ok} Muse)` : ''} · ${Math.round(info.seconds || 0)}s ${qaBadge(info.qa)}</div>`;
+  let html = `<div class="ok">Xong: <b>${escH(info.title || 'Mặt cắt Comic 2D')}</b> · ${info.scenes || 0} cảnh${info.muse_ok ? ` (${info.muse_ok} Muse` + (info.subjects_ok ? `, ${info.subjects_ok} chủ thể` : '') + ')' : ''} · ${Math.round(info.seconds || 0)}s ${qaBadge(info.qa)}</div>`;
   if (hasDoc) html += `<p style="margin:8px 0 4px"><b>Bản dọc 9:16</b></p><video controls playsinline src="/mc/v/${id}"></video><p class="row"><a class="btn" href="/mc/v/${id}/tai">Lưu video dọc</a> <a class="btn or" href="/mc/v/${id}/bia">Thumbnail 9:16</a>${info.has_sheet ? ` <a class="btn ghost" href="/mc/v/${id}/sheet">Soi lưới cảnh</a>` : ''}</p>`;
   if (hasNgang) html += `<p style="margin:12px 0 4px"><b>Bản ngang 16:9</b></p><video controls playsinline src="/mc/v/${id}/ngang"></video><p class="row"><a class="btn" href="/mc/v/${id}/ngang_tai">Lưu video ngang</a> <a class="btn or" href="/mc/v/${id}/bia_ngang">Thumbnail 16:9</a>${info.has_sheet && !hasDoc ? ` <a class="btn ghost" href="/mc/v/${id}/sheet">Soi lưới cảnh</a>` : ''}</p>`;
   if (info.dang_kenh) html += `<label>Gói đăng kênh</label><textarea style="min-height:150px;font-family:inherit" readonly>${escH(info.dang_kenh)}</textarea><p class="row" style="margin-top:6px"><a class="btn ghost sm" href="/mc/v/${id}/kenh">Tải dang_kenh.txt</a></p>`;
@@ -502,6 +538,7 @@ async function make() {
         khung: KHUNG,
         sub_style: SUB_MODE,
         palette: $('palette').value,
+        day: $('dayType').value,
         voice: $('voice').value,
         nhac: $('nhac').value,
         nhac_vol: +$('nhacVol').value,
@@ -563,15 +600,17 @@ async function login() {
 async function start() {
   try { await api('/api/mc/ds'); } catch (e) { return show('login'); }
   show('app');
-  $('topic').value = localStorage.getItem('mc_topic') || 'nha_phao';
+  $('topic').value = localStorage.getItem('mc_topic') || 'tu_do';
   $('dur').value = localStorage.getItem('mc_dur') || '60';
-  $('palette').value = localStorage.getItem('mc_pal') || 'tan_hoa';
+  $('palette').value = localStorage.getItem('mc_pal') || 'khoa_hoc';
+  $('dayType').value = localStorage.getItem('mc_day') || 'ky_thuat';
   $('idea').value = localStorage.getItem('mc_idea') || '';
-  onTopic(); setKhung(KHUNG); setSub(SUB_MODE);
+  $('idea').placeholder = curTopic().ph;
+  setKhung(KHUNG); setSub(SUB_MODE);
   $('tighten').checked = localStorage.getItem('mc_tighten') !== '0';
   $('useMuse').checked = localStorage.getItem('mc_muse') !== '0';
   $('foley').checked = localStorage.getItem('mc_foley') !== '0';
-  $('script').value = localStorage.getItem('mc_script') || SAMPLES.nha_phao;
+  $('script').value = localStorage.getItem('mc_script') || SAMPLES.ong_nuoc;
   onScript(); loadMeta(); loadStylePresets(); loadList();
   const j = localStorage.getItem('mc_job'); if (j) watch(j);
 }

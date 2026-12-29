@@ -21,7 +21,8 @@
   const g = cv.getContext('2d');
   const INK = '#1b1714';
   const IMGS = {};
-  let CFG = { w: 1080, h: 1920, palette: 'tan_hoa', brand: {}, images: {} };
+  const SUBS = {};
+  let CFG = { w: 1080, h: 1920, palette: 'tan_hoa', day: 'dat', brand: {}, images: {}, subjects: {} };
   window.ready = false;
 
   const PALETTES = {
@@ -194,83 +195,155 @@
     g.restore();
   }
 
-  // ---------- TIER 3: EARTH CUTAWAY ----------
-  function drawEarthCutaway(w, h, groundY, pal, t) {
+  // ---------- TIER 3: 5 THEMEABLE BOTTOM CUTAWAYS ----------
+  function drawBottomCutaway(w, h, groundY, dayType, pal, t) {
+    const dt = dayType || 'dat';
+    const bandH = h - groundY;
     g.save();
-    // Main soil body
+    if (dt === 'bien') {
+      const gr = g.createLinearGradient(0, groundY, 0, h);
+      gr.addColorStop(0, '#164e63'); gr.addColorStop(1, '#0c3547');
+      g.fillStyle = gr; g.fillRect(0, groundY, w, bandH);
+      g.fillStyle = '#c2a36b';
+      g.beginPath(); g.moveTo(0, groundY + 26);
+      for (let x = 0; x <= w; x += 48) g.lineTo(x, groundY + 18 + Math.sin(x * 0.025) * 6);
+      g.lineTo(w, groundY - 4); g.lineTo(0, groundY - 4); g.closePath(); g.fill();
+      inkStyle(5); g.beginPath(); g.moveTo(0, groundY); g.lineTo(w, groundY); g.stroke();
+      // Swaying kelp + rising bubbles
+      for (let i = 0; i < 6; i++) {
+        const kx = w * (0.08 + i * 0.17);
+        const sw = Math.sin(t * 1.8 + i) * 14;
+        g.strokeStyle = '#1f6f68'; g.lineWidth = 10;
+        g.beginPath(); g.moveTo(kx, h); g.quadraticCurveTo(kx + sw, groundY + bandH * 0.55, kx - sw * 0.5, groundY + 46); g.stroke();
+      }
+      for (let i = 0; i < 8; i++) {
+        const bx = w * (0.1 + seeded(i + 5) * 0.8);
+        const by = h - ((t * 48 + seeded(i + 9) * bandH) % Math.max(40, bandH - 36));
+        g.fillStyle = 'rgba(186, 230, 253, 0.35)';
+        inkStyle(2); g.beginPath(); g.arc(bx, by, 6 + (i % 3) * 4, 0, Math.PI * 2); g.fill(); g.stroke();
+      }
+      g.restore();
+      return;
+    }
+    if (dt === 'co_the') {
+      const gr = g.createLinearGradient(0, groundY, 0, h);
+      gr.addColorStop(0, '#a84a54'); gr.addColorStop(1, '#7d313b');
+      g.fillStyle = gr; g.fillRect(0, groundY, w, bandH);
+      g.fillStyle = '#c4646f';
+      g.beginPath(); g.moveTo(0, groundY + 28);
+      for (let x = 0; x <= w; x += 48) g.lineTo(x, groundY + 20 + Math.sin(x * 0.02 + 1) * 7);
+      g.lineTo(w, groundY - 4); g.lineTo(0, groundY - 4); g.closePath(); g.fill();
+      inkStyle(5); g.beginPath(); g.moveTo(0, groundY); g.lineTo(w, groundY); g.stroke();
+      g.strokeStyle = 'rgba(255, 210, 215, 0.20)'; g.lineWidth = 8;
+      g.beginPath(); g.moveTo(-20, groundY + bandH * 0.65); g.bezierCurveTo(w * 0.3, groundY + bandH * 0.48, w * 0.65, groundY + bandH * 0.82, w + 20, groundY + bandH * 0.60); g.stroke();
+      for (let i = 0; i < 8; i++) {
+        const cx = seeded(i * 4 + 3) * w + Math.sin(t * 0.8 + i) * 6;
+        const cy = groundY + 54 + seeded(i * 4 + 7) * Math.max(40, bandH * 0.72);
+        g.fillStyle = 'rgba(255, 224, 228, 0.16)';
+        g.beginPath(); g.arc(cx, cy, 10 + (i % 3) * 8, 0, Math.PI * 2); g.fill();
+      }
+      g.restore();
+      return;
+    }
+    if (dt === 'ky_thuat') {
+      const gr = g.createLinearGradient(0, groundY, 0, h);
+      gr.addColorStop(0, '#3d4856'); gr.addColorStop(1, '#29323d');
+      g.fillStyle = gr; g.fillRect(0, groundY, w, bandH);
+      // Diagonal structural hatch lines
+      g.strokeStyle = 'rgba(255,255,255,0.05)'; g.lineWidth = 3;
+      for (let x = -bandH; x < w + bandH; x += 48) {
+        g.beginPath(); g.moveTo(x, groundY + 26); g.lineTo(x + bandH, h); g.stroke();
+      }
+      // Steel top flange + rivets
+      g.fillStyle = '#526071'; g.fillRect(0, groundY, w, 28);
+      inkStyle(5); g.beginPath(); g.moveTo(0, groundY); g.lineTo(w, groundY); g.moveTo(0, groundY + 28); g.lineTo(w, groundY + 28); g.stroke();
+      for (let x = 44; x < w; x += 92) {
+        g.fillStyle = '#8b9ab0'; inkStyle(2.2);
+        g.beginPath(); g.arc(x, groundY + 14, 5.5, 0, Math.PI * 2); g.fill(); g.stroke();
+      }
+      // Recessed subtle pipe silhouette along bottom
+      g.fillStyle = 'rgba(15, 23, 32, 0.34)';
+      rr(w * 0.08, h - 98, w * 0.84, 34, 16); g.fill();
+      g.restore();
+      return;
+    }
+    if (dt === 'hoc_duong') {
+      const gr = g.createLinearGradient(0, groundY, 0, h);
+      gr.addColorStop(0, '#7a5436'); gr.addColorStop(1, '#5c3d26');
+      g.fillStyle = gr; g.fillRect(0, groundY, w, bandH);
+      // Crisp notebook paper strip along top edge
+      g.fillStyle = '#f8f5ec'; g.fillRect(0, groundY, w, 30);
+      g.strokeStyle = '#93c5fd'; g.lineWidth = 2;
+      g.beginPath(); g.moveTo(0, groundY + 14); g.lineTo(w, groundY + 14); g.stroke();
+      inkStyle(5); g.beginPath(); g.moveTo(0, groundY); g.lineTo(w, groundY); g.moveTo(0, groundY + 30); g.lineTo(w, groundY + 30); g.stroke();
+      // Subtle wood grain lines
+      g.strokeStyle = 'rgba(42, 24, 12, 0.25)'; g.lineWidth = 3;
+      for (let i = 0; i < 4; i++) {
+        const gy = groundY + 66 + i * (bandH * 0.20);
+        g.beginPath(); g.moveTo(0, gy); g.bezierCurveTo(w * 0.35, gy + 12, w * 0.7, gy - 10, w, gy + 6); g.stroke();
+      }
+      g.restore();
+      return;
+    }
+
+    // Default: 'dat' (earthy brown cutaway matching Tân Hóa reference)
     const gr = g.createLinearGradient(0, groundY, 0, h);
     gr.addColorStop(0, pal.soil);
     gr.addColorStop(1, pal.soilDeep);
     g.fillStyle = gr;
-    g.fillRect(0, groundY, w, h - groundY);
+    g.fillRect(0, groundY, w, bandH);
 
-    // Subtle strata bands
     g.fillStyle = 'rgba(0,0,0,0.08)';
-    g.fillRect(0, groundY + (h - groundY) * 0.36, w, (h - groundY) * 0.14);
-    g.fillRect(0, groundY + (h - groundY) * 0.72, w, (h - groundY) * 0.18);
+    g.fillRect(0, groundY + bandH * 0.38, w, bandH * 0.14);
+    g.fillRect(0, groundY + bandH * 0.74, w, bandH * 0.18);
 
-    // Topsoil grass/mud crust
     g.fillStyle = pal.soilTop;
     g.beginPath();
     g.moveTo(0, groundY + 26);
-    for (let x = 0; x <= w; x += 48) {
-      g.lineTo(x, groundY + 18 + Math.sin(x * 0.03) * 5);
-    }
-    g.lineTo(w, groundY - 4);
-    g.lineTo(0, groundY - 4);
-    g.closePath();
+    for (let x = 0; x <= w; x += 48) g.lineTo(x, groundY + 18 + Math.sin(x * 0.03) * 5);
+    g.lineTo(w, groundY - 4); g.lineTo(0, groundY - 4); g.closePath();
     g.fill();
 
-    // Thick inked horizon line
     inkStyle(5);
-    g.beginPath();
-    g.moveTo(0, groundY);
-    g.lineTo(w, groundY);
-    g.stroke();
+    g.beginPath(); g.moveTo(0, groundY); g.lineTo(w, groundY); g.stroke();
 
-    // Roots reaching downward
-    inkStyle(3.2);
-    g.strokeStyle = '#3f281b';
+    // Multi-branched roots
+    inkStyle(3.2); g.strokeStyle = '#3f281b';
     for (let i = 0; i < 6; i++) {
       const rx = w * (0.09 + i * 0.16);
-      const rlen = 48 + seeded(i + 1) * 58;
+      const rlen = 52 + seeded(i + 1) * 62;
       g.beginPath();
       g.moveTo(rx, groundY + 4);
-      g.bezierCurveTo(rx - 14, groundY + rlen * 0.4, rx + 22, groundY + rlen * 0.75, rx - 6, groundY + rlen);
+      g.bezierCurveTo(rx - 16, groundY + rlen * 0.4, rx + 24, groundY + rlen * 0.75, rx - 8, groundY + rlen);
       g.stroke();
       g.beginPath();
       g.moveTo(rx + 2, groundY + rlen * 0.35);
-      g.quadraticCurveTo(rx + 24, groundY + rlen * 0.55, rx + 32, groundY + rlen * 0.72);
+      g.quadraticCurveTo(rx + 26, groundY + rlen * 0.52, rx + 36, groundY + rlen * 0.74);
+      g.moveTo(rx - 6, groundY + rlen * 0.55);
+      g.quadraticCurveTo(rx - 26, groundY + rlen * 0.72, rx - 30, groundY + rlen * 0.88);
       g.stroke();
     }
 
-    // Pebbles
+    // Cel-shaded pebbles with highlight
     for (let i = 0; i < 14; i++) {
       const px = seeded(i * 3 + 11) * w;
-      const py = groundY + 34 + seeded(i * 3 + 12) * Math.max(40, (h - groundY) * 0.80);
+      const py = groundY + 34 + seeded(i * 3 + 12) * Math.max(40, bandH * 0.80);
       const prx = 8 + seeded(i * 3 + 13) * 14;
       const pry = prx * 0.58;
       g.fillStyle = i % 2 ? '#9c8b7e' : '#857061';
       inkStyle(2.5);
-      g.beginPath();
-      g.ellipse(px, py, prx, pry, (seeded(i) - 0.5) * 0.5, 0, Math.PI * 2);
-      g.fill();
-      g.stroke();
+      g.beginPath(); g.ellipse(px, py, prx, pry, (seeded(i) - 0.5) * 0.5, 0, Math.PI * 2); g.fill(); g.stroke();
+      g.fillStyle = 'rgba(255,255,255,0.22)';
+      g.beginPath(); g.ellipse(px - prx * 0.25, py - pry * 0.25, prx * 0.32, pry * 0.25, 0, 0, Math.PI * 2); g.fill();
     }
 
-    // Cute tiny earthworms wriggling softly
+    // Wriggling tiny earthworms
     for (let i = 0; i < 2; i++) {
       const wx = w * (i === 0 ? 0.14 : 0.85) + Math.sin(t * 1.4 + i) * 5;
-      const wy = groundY + (h - groundY) * (i === 0 ? 0.25 : 0.78);
-      g.strokeStyle = INK;
-      g.lineWidth = 10;
-      g.beginPath();
-      g.moveTo(wx - 20, wy);
-      g.quadraticCurveTo(wx, wy + Math.sin(t * 3 + i) * 7, wx + 22, wy - 4);
-      g.stroke();
-      g.strokeStyle = '#e5989b';
-      g.lineWidth = 5;
-      g.stroke();
+      const wy = groundY + bandH * (i === 0 ? 0.24 : 0.78);
+      g.strokeStyle = INK; g.lineWidth = 10;
+      g.beginPath(); g.moveTo(wx - 20, wy); g.quadraticCurveTo(wx, wy + Math.sin(t * 3 + i) * 7, wx + 22, wy - 4); g.stroke();
+      g.strokeStyle = '#e5989b'; g.lineWidth = 5; g.stroke();
     }
     g.restore();
   }
@@ -912,32 +985,32 @@
       const enter = easeOutBack((prog - (0.12 + idx * 0.14)) / 0.22);
       if (enter <= 0.01) return;
       const lx = clamp(Number(co.x ?? 0.5), 0.12, 0.88) * w;
-      const ly = clamp(Number(co.y ?? 0.45), 0.20, 0.68) * h;
+      const ly = clamp(Number(co.y ?? 0.45), 0.22, 0.68) * h;
       const hasTgt = co.tx != null && co.ty != null;
       const tx = hasTgt ? clamp(Number(co.tx), 0.05, 0.95) * w : lx;
-      const ty = hasTgt ? clamp(Number(co.ty), 0.15, 0.85) * h : ly;
+      const ty = hasTgt ? clamp(Number(co.ty), 0.16, 0.85) * h : ly;
 
       g.save();
       if (hasTgt) {
         g.globalAlpha = clamp(enter);
-        g.strokeStyle = INK; g.lineWidth = 8;
+        g.strokeStyle = INK; g.lineWidth = 6;
         g.beginPath(); g.moveTo(lx, ly); g.lineTo(tx, ty); g.stroke();
-        g.strokeStyle = '#ffd43b'; g.lineWidth = 4;
+        g.strokeStyle = '#ffd43b'; g.lineWidth = 3;
         g.stroke();
-        g.fillStyle = '#ffd43b'; inkStyle(3.5);
-        g.beginPath(); g.arc(tx, ty, 9, 0, Math.PI * 2); g.fill(); g.stroke();
+        g.fillStyle = '#ffd43b'; inkStyle(3);
+        g.beginPath(); g.arc(tx, ty, 6.5, 0, Math.PI * 2); g.fill(); g.stroke();
       }
       g.translate(lx, ly);
       g.scale(enter, enter);
-      const fs = portrait ? 31 : 25;
+      const fs = portrait ? 27 : 23;
       g.font = `800 ${fs}px McMont, sans-serif`;
       const txt = String(co.text || '').trim().slice(0, 28);
       const tw = g.measureText(txt).width;
-      const bw = tw + 36, bh = fs + 24;
-      rr(-bw / 2, -bh / 2, bw, bh, 12);
+      const bw = tw + 26, bh = fs + 18;
+      rr(-bw / 2, -bh / 2, bw, bh, 10);
       g.fillStyle = '#ffd43b';
       g.fill();
-      inkStyle(4.2);
+      inkStyle(3.5);
       g.stroke();
       g.fillStyle = INK;
       g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -946,51 +1019,133 @@
     });
   }
 
+  function pickTitleColor(title, explicitColor, pal, si) {
+    if (explicitColor && /^#[0-9a-fA-F]{6}$/.test(explicitColor)) return explicitColor;
+    const up = String(title || '').toUpperCase();
+    if (/[!]/.test(up) || /(LŨ|NGUY|BẪY|NẮNG|ĐỨT|CHÁY|SÂU|BÃO|VỠ|NGẬP)/.test(up)) return '#ff5a5f';
+    if (/[?]/.test(up) || /(VÌ SAO|NHỜ ĐÂU|RA SAO|KIỂU GÌ|THẾ NÀO|AI LÀ)/.test(up)) return '#ffd43b';
+    if (/(NƯỚC|MƯA|BIỂN|MÁT|NGỌT|LẠNH|SÔNG)/.test(up)) return '#66d9e8';
+    return pal.titleColors[si % pal.titleColors.length];
+  }
+
   function drawSceneTitle(w, h, title, color, prog) {
     if (!title) return;
     const portrait = h > w;
     const enter = easeOutBack(prog / 0.24);
-    const fs = portrait ? 68 : 54;
+    const fs = portrait ? 74 : 56;
     g.save();
     g.font = `900 ${fs}px McMont, sans-serif`;
     const lines = wrapLines(title.toUpperCase(), w * (portrait ? 0.88 : 0.72), 2);
     const cx = w * 0.5;
-    const topY = portrait ? 166 : 84;
+    const topY = portrait ? 188 : 92;
+    const strokeW = portrait ? 14 : 11;
     g.translate(cx, topY);
     g.scale(0.92 + 0.08 * enter, 0.92 + 0.08 * enter);
     g.globalAlpha = clamp(enter);
     lines.forEach((ln, i) => {
       const ly = i * (fs * 1.12);
-      drawOutlinedText(ln, 0, ly, color, portrait ? 13 : 10);
+      // Crisp comic block drop shadow
+      g.save();
+      g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+      g.lineWidth = strokeW; g.strokeStyle = INK; g.fillStyle = INK;
+      g.strokeText(ln, 0, ly + 6);
+      g.fillText(ln, 0, ly + 6);
+      g.restore();
+      drawOutlinedText(ln, 0, ly, color, strokeW);
     });
     g.restore();
   }
 
   function drawSubtitles(w, h, groundY, sub) {
-    if (!sub || !sub.text) return;
+    if (!sub || (!sub.text && !(sub.words && sub.words.length))) return;
     const portrait = h > w;
     const bandH = h - groundY;
-    const cy = groundY + bandH * (portrait ? 0.44 : 0.50);
+    const cy = groundY + bandH * (portrait ? 0.34 : 0.42);
     const sc = sub.scale || 1.0;
-    const fs = portrait ? (sub.mode === 'pop' ? 76 : 58) : (sub.mode === 'pop' ? 60 : 48);
+    const fs = portrait ? (sub.mode === 'pop' ? 76 : 60) : (sub.mode === 'pop' ? 60 : 48);
+    const strokeW = portrait ? 12 : 9;
     g.save();
     g.translate(w * 0.5, cy);
     g.scale(sc, sc);
     g.font = `900 ${fs}px McMont, sans-serif`;
-    const fill = sub.accent ? '#ffd43b' : '#ffffff';
-    drawOutlinedText(sub.text, 0, 0, fill, portrait ? 12 : 9);
+
+    if (sub.mode === 'viral' && Array.isArray(sub.words) && sub.words.length) {
+      const activeIdx = Math.max(0, Math.min(sub.words.length - 1, Number(sub.active_idx || 0)));
+      const gap = g.measureText(' ').width;
+      const widths = sub.words.map(wd => g.measureText(wd).width);
+      const totalW = widths.reduce((a, b) => a + b, 0) + gap * Math.max(0, sub.words.length - 1);
+      let x = -totalW / 2;
+      sub.words.forEach((wd, idx) => {
+        const cx = x + widths[idx] / 2;
+        g.save();
+        g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+        g.lineWidth = strokeW; g.strokeStyle = INK; g.fillStyle = INK;
+        g.strokeText(wd, cx, 4); g.fillText(wd, cx, 4);
+        g.restore();
+        drawOutlinedText(wd, cx, 0, idx <= activeIdx ? '#ffd43b' : '#ffffff', strokeW);
+        x += widths[idx] + gap;
+      });
+    } else {
+      const fill = sub.accent ? '#ffd43b' : '#ffffff';
+      drawOutlinedText(sub.text, 0, 0, fill, strokeW);
+    }
     g.restore();
   }
 
-  function drawMuseBackdrop(img, w, groundY, cam, prog) {
+  function drawCutoutSubject(img, w, h, groundY, motion, prog, t, waterObj) {
+    if (!img || !img.width) return;
+    const portrait = h > w;
+    const targetW = w * (portrait ? 0.42 : 0.30);
+    const scaleBase = targetW / img.width;
+    let dw = img.width * scaleBase;
+    let dh = img.height * scaleBase;
+    const maxH = groundY * 0.56;
+    if (dh > maxH) {
+      const k = maxH / dh;
+      dw *= k; dh *= k;
+    }
+
+    let cx = w * 0.5, cy = groundY - dh * 0.48, rot = 0, sc = 1.0;
+    const m = motion || 'noi_nuoc';
+    if (m === 'noi_nuoc') {
+      const wy = waterObj ? waterObj.y : (groundY - dh * 0.25);
+      cy = wy - dh * 0.24 + Math.sin(t * 2.4) * 8;
+      rot = Math.sin(t * 1.7) * 0.044;
+    } else if (m === 'chay_ngang') {
+      cx = lerp(w * 0.24, w * 0.76, easeInOut(prog));
+      cy = groundY - dh * 0.50 - Math.abs(Math.sin(t * 5.2)) * 12;
+      rot = Math.sin(t * 5.2) * 0.025;
+    } else if (m === 'bom_nhip') {
+      cy = groundY - dh * 0.52;
+      sc = 1.0 + 0.09 * Math.sin(t * 5.2);
+    } else if (m === 'bay_luon') {
+      cx = lerp(w * 0.28, w * 0.72, easeInOut(prog));
+      cy = groundY * 0.48 + Math.sin(t * 3.1) * 28;
+      rot = Math.cos(t * 3.1) * 0.07;
+    } else if (m === 'roi_xuong') {
+      cy = lerp(Math.max(dh * 0.65, groundY - 400), groundY - dh * 0.42, easeInOut(prog));
+      cx = w * 0.5 + Math.sin(t * 2.8) * 18;
+      rot = Math.sin(t * 2.8) * 0.04;
+    }
+
+    g.save();
+    g.translate(cx, cy);
+    g.rotate(rot);
+    g.scale(sc, sc);
+    g.drawImage(img, -dw / 2, -dh / 2, dw, dh);
+    g.restore();
+  }
+
+  function drawMuseBackdrop(img, w, groundY, cam, prog, co) {
     if (!img || !img.width) return;
     const t = easeInOut(prog);
-    let scale = 1.04, dx = 0, dy = 0;
-    if (cam === 'zoom_in') scale = lerp(1.0, 1.10, t);
-    else if (cam === 'zoom_out') scale = lerp(1.10, 1.0, t);
-    else if (cam === 'pan_trai') { scale = 1.08; dx = lerp(0.03, -0.03, t) * w; }
-    else if (cam === 'pan_phai') { scale = 1.08; dx = lerp(-0.03, 0.03, t) * w; }
-    else scale = lerp(1.01, 1.05, t);
+    const boost = co === 'can_canh' ? 0.06 : 0.0;
+    let scale = 1.04 + boost, dx = 0, dy = 0;
+    if (cam === 'zoom_in') scale = lerp(1.0 + boost, 1.10 + boost, t);
+    else if (cam === 'zoom_out') scale = lerp(1.10 + boost, 1.0 + boost, t);
+    else if (cam === 'pan_trai') { scale = 1.08 + boost; dx = lerp(0.03, -0.03, t) * w; }
+    else if (cam === 'pan_phai') { scale = 1.08 + boost; dx = lerp(-0.03, 0.03, t) * w; }
+    else scale = lerp(1.01 + boost, 1.05 + boost, t);
 
     const imgR = img.width / img.height;
     const boxR = w / groundY;
@@ -1006,17 +1161,23 @@
     g.restore();
   }
 
+  function loadImgMap(srcMap, targetMap) {
+    return Object.keys(srcMap || {}).map(k => new Promise(res => {
+      const im = new Image();
+      im.onload = () => { targetMap[k] = im; res(); };
+      im.onerror = () => res();
+      im.src = srcMap[k];
+    }));
+  }
+
   window.initStage = async (cfg) => {
     CFG = cfg || CFG;
     cv.width = CFG.w;
     cv.height = CFG.h;
-    const map = CFG.images || {};
-    await Promise.all(Object.keys(map).map(k => new Promise(res => {
-      const im = new Image();
-      im.onload = () => { IMGS[k] = im; res(); };
-      im.onerror = () => res();
-      im.src = map[k];
-    })));
+    await Promise.all([
+      ...loadImgMap(CFG.images, IMGS),
+      ...loadImgMap(CFG.subjects, SUBS),
+    ]);
     if (document.fonts && document.fonts.ready) {
       await document.fonts.ready.catch(() => {});
     }
@@ -1034,18 +1195,21 @@
     const groundY = Math.round(h * (portrait ? 0.72 : 0.78));
     const stageTopY = Math.round(h * (portrait ? 0.25 : 0.22));
     const waterObj = getWaterLevel(scene, prog, groundY, stageTopY);
+    const dayType = scene.day || CFG.day || 'dat';
+    const museImg = IMGS[String(si)];
+    const subImg = SUBS[String(si)];
 
     g.clearRect(0, 0, w, h);
 
-    // 1. Background (Muse hybrid or inked sky + karst hills) + fixed earth cutaway tier behind subterranean details
-    const museImg = IMGS[String(si)];
+    // 1. Background (Muse Comic 2D or inked sky + karst hills) + themeable bottom cutaway
     if (scene.module === 'muse' && museImg) {
-      drawMuseBackdrop(museImg, w, groundY, scene.cam || 'zoom_in', prog);
-      drawEarthCutaway(w, h, groundY, pal, t);
+      drawMuseBackdrop(museImg, w, groundY, scene.cam || 'zoom_in', prog, scene.co || 'toan_canh');
+      drawBottomCutaway(w, h, groundY, dayType, pal, t);
+      if (subImg) drawCutoutSubject(subImg, w, h, groundY, scene.sub_motion || 'noi_nuoc', prog, t, waterObj);
       if (waterObj) drawWaterLayer(w, groundY, waterObj.y, pal, t);
     } else {
       drawSkyAndHills(w, h, groundY, pal, t, si % 2);
-      drawEarthCutaway(w, h, groundY, pal, t);
+      drawBottomCutaway(w, h, groundY, dayType, pal, t);
       const m = scene.module;
       if (m === 'hang_dong') drawModuleHangDong(w, h, groundY, pal, scene, prog, t, waterObj);
       else if (m === 'to_moi') drawModuleToMoi(w, h, groundY, pal, scene, prog, t, waterObj);
@@ -1053,6 +1217,7 @@
       else if (m === 'ruong_bac_thang') drawModuleRuongBacThang(w, h, groundY, pal, scene, prog, t);
       else if (m === 'de_song') drawModuleDeSong(w, h, groundY, pal, scene, prog, t, waterObj);
       else drawModuleNhaPhao(w, h, groundY, pal, scene, prog, t, waterObj);
+      if (subImg) drawCutoutSubject(subImg, w, h, groundY, scene.sub_motion || 'noi_nuoc', prog, t, waterObj);
     }
 
     // 2. Live effects & custom flow arrows
@@ -1061,14 +1226,14 @@
       drawFlowArrow(ar.x1 * w, ar.y1 * h, ar.x2 * w, ar.y2 * h, ar.color || '#38bdf8', t, 10);
     });
 
-    // 3. Scene title (top tier) + yellow callout pins + clean bottom subtitle
+    // 3. Comic title (top tier) + sleek yellow callout pins + 2-color karaoke subtitles
     const hideChrome = !!state.hide_chrome;
-    const titleCol = pal.titleColors[si % pal.titleColors.length];
+    const titleCol = pickTitleColor(scene.heading || '', scene.title_color, pal, si);
     if (!hideChrome) drawSceneTitle(w, h, scene.heading || '', titleCol, prog);
     drawCallouts(w, h, scene.callouts || [], prog);
     if (!hideChrome) drawSubtitles(w, h, groundY, state.sub);
 
-    // 5. Subtle progress bar + compact brand pill (skipped for clean cover frame)
+    // 4. Subtle progress bar + compact brand pill (skipped for clean cover frame)
     if (!hideChrome) {
       const bw = Math.round(w * clamp(state.overall || 0));
       g.fillStyle = 'rgba(255,255,255,0.20)';

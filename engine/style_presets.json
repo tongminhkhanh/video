@@ -97,14 +97,14 @@
     },
     {
       "id": "mat_cat_nha_phao_3tang",
-      "name": "Mặt cắt 2D 3 tầng (kiểu Nhà phao Tân Hóa · 52s)",
+      "name": "Mặt cắt Comic 2D 3 tầng (Đa chủ đề · kiểu Tân Hóa 52s)",
       "mode": "mat_cat",
       "source": "Học từ video 11 triệu view",
-      "hook_rule": "Mở đầu bằng nghịch lý đời thường dưới 14 chữ: tai họa đang xảy ra nhưng nhân vật vẫn sinh hoạt bình thường.",
-      "pacing_rule": "8–10 cảnh ngắn (~5s/cảnh, 3.3 chữ/giây), đi đúng 6 nhịp: Hook -> Địa lý -> Cách cũ/Biến cố -> Tư duy đảo ngược -> Cơ chế 2 bước -> Số liệu + hỏi kéo bình luận quê bạn.",
-      "visual_style": "flat 2D cartoon cross-section illustration, bold clean dark ink outlines, warm muted natural palette (#8cbd9f, #698e80, #7c543d), clean open sky at top 25%, earthy underground cutaway at bottom 25%, no text, no numbers, no watermark",
-      "camera_rule": "Bố cục 3 tầng cố định: trời trên đặt tiêu đề lớn viền đen, giữa là mô hình mặt cắt cơ học + thẻ vàng chỉ vị trí, đáy nâu đất dành riêng cho phụ đề.",
-      "caption_rule": "Tiêu đề lớn viền đen đổi theo từng cảnh ở đỉnh; phụ đề cụm 2–3 chữ to ở dải đất nâu đáy.",
+      "hook_rule": "Mở đầu bằng nghịch lý đời thường dưới 14 chữ: hiện tượng lạ đang diễn ra mà kết quả trái ngược suy đoán.",
+      "pacing_rule": "8–10 cảnh ngắn (~5s/cảnh, 3.3 chữ/giây), đi đúng 6 nhịp: Hook -> Bối cảnh -> Cách cũ/Biến cố -> Tư duy đảo ngược -> Cơ chế 2 bước -> Số liệu + hỏi kéo bình luận quê bạn.",
+      "visual_style": "flat 2D Vietnamese comic book illustration, bold thick dark ink outlines (#1b1714), clean simple cel-shaded flat colors, uncluttered background, ONE large hero subject filling 65-80% of middle frame, expressive cute characters, clean open top 24% sky for title, NO realistic textures, NO text, NO numbers, NO watermark",
+      "camera_rule": "Luân phiên CỠ: toan_canh -> can_canh -> cat_ngang; chọn ĐÁY: dat|bien|co_the|ky_thuat|hoc_duong; thêm CHỦ THỂ: | DONG: noi_nuoc/chay_ngang/bom_nhip/bay_luon/roi_xuong ở 1–2 cảnh chính.",
+      "caption_rule": "Tiêu đề truyện tranh to viền đen + bóng đổ ở đỉnh (y~188px dọc); phụ đề Karaoke 2 màu trắng–vàng ở dải đáy mặt cắt.",
       "palette": [
         "#7c543d",
         "#8cbd9f",
@@ -112,7 +112,7 @@
         "#5a7450",
         "#9e8c68"
       ],
-      "prompt_addon": "Kết thúc luôn có 1 câu hỏi mở về địa phương để kéo bình luận (VD: Quê bạn chống kiểu gì, kể tôi nghe với!)."
+      "prompt_addon": "Giữ cùng nét Comic 2D mực đậm ít rối xuyên suốt mọi dòng ẢNH:. Kết thúc bằng 1 câu hỏi mở về địa phương/trải nghiệm người xem."
     }
   ]
 }

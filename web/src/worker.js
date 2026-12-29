@@ -1096,16 +1096,18 @@ export default {
       }
       // ---------- HOẠT HÌNH MẶT CẮT 2D LAI (VECTOR + MUSE + 3 TẦNG) ----------
       if (p === '/api/mc/tao' && req.method === 'POST') {
-        const { script, khung, sub_style, palette, voice, nhac, nhac_vol, tighten, use_muse, foley } = await req.json();
+        const { script, khung, sub_style, palette, day, voice, nhac, nhac_vol, tighten, use_muse, foley } = await req.json();
         if (!script || script.trim().length < 20) return err('Kịch bản quá ngắn.');
         if (script.length > 45000) return err('Kịch bản quá dài.');
         const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
         const validPals = ['tan_hoa', 'sa_mac', 'dai_duong', 'dong_que', 'khoa_hoc'];
+        const validDays = ['dat', 'bien', 'co_the', 'ky_thuat', 'hoc_duong'];
         const job = JSON.stringify({
           id, script,
           khung: ['doc', 'ngang', 'ca_hai'].includes(khung) ? khung : 'doc',
           sub_style: ['viral', 'pop', 'off'].includes(sub_style) ? sub_style : 'viral',
           palette: validPals.includes(palette) ? palette : 'tan_hoa',
+          day: validDays.includes(day) ? day : 'dat',
           voice: String(voice || 'edge:vi-VN-HoaiMyNeural').slice(0, 60),
           nhac: String(nhac ?? 'nhe_nhang').replace(/[^a-z0-9_]/g, '').slice(0, 50) || 'tat',
           nhac_vol: Math.max(0, Math.min(100, Number(nhac_vol ?? 30) || 0)),
@@ -1123,7 +1125,7 @@ export default {
       if (k) return json(await status(env, k[1], 'mc', MC_WF));
       k = p.match(/^\/mc\/v\/([a-z0-9]+)(?:\/(tai|bia|bia_ngang|sheet|kenh|ngang|ngang_tai))?$/);
       if (k) return videoProxy(req, env, k[1], k[2] === 'tai' ? '1' : k[2] || '', 'mc');
-      if (p === '/api/mc/ds') return json(await dsPhim(env, new URL(req.url), 'mc-', i => ({ ngang: !!i.file_ngang, khung: i.khung || 'doc', scenes: i.scenes || 0, muse_ok: i.muse_ok || 0, has_sheet: !!i.has_sheet, has_kenh: !!i.has_kenh, qa: i.qa || null, qa_audio: i.qa_audio || null, dang_kenh: i.dang_kenh || '' })));
+      if (p === '/api/mc/ds') return json(await dsPhim(env, new URL(req.url), 'mc-', i => ({ ngang: !!i.file_ngang, khung: i.khung || 'doc', day: i.day || 'dat', scenes: i.scenes || 0, muse_ok: i.muse_ok || 0, subjects_ok: i.subjects_ok || 0, has_sheet: !!i.has_sheet, has_kenh: !!i.has_kenh, qa: i.qa || null, qa_audio: i.qa_audio || null, dang_kenh: i.dang_kenh || '' })));
       if (p === '/api/mc/xoa' && req.method === 'POST') {
         const id = String((await req.json()).id || '').replace(/[^a-z0-9]/g, '');
         const rel = id && await ghJson(env, `/releases/tags/mc-${id}`);
