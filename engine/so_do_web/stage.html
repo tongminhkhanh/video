@@ -1,0 +1,569 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<style>
+  @font-face {
+    font-family: 'SdMont';
+    src: url('/Montserrat.ttf') format('truetype');
+    font-weight: 100 900;
+    font-style: normal;
+  }
+  html, body { margin: 0; padding: 0; background: #0f172a; overflow: hidden; }
+  canvas { display: block; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+(() => {
+  const cv = document.getElementById('c');
+  const g = cv.getContext('2d');
+  let CFG = { w: 1080, h: 1920, brand: {} };
+
+  function clamp(v, a = 0, b = 1) { return Math.max(a, Math.min(b, v)); }
+  function easeOutCubic(t) { t = clamp(t); return 1 - Math.pow(1 - t, 3); }
+  function easeOutBack(t) {
+    t = clamp(t);
+    const c1 = 1.70158, c3 = c1 + 1;
+    return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+  }
+  function easeInOut(t) { t = clamp(t); return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }
+
+  function shadeHex(hex, factor) {
+    const h = String(hex || '#1d4ed8').replace('#', '');
+    if (h.length !== 6) return '#1e3a8a';
+    const r = Math.min(255, Math.max(0, Math.round(parseInt(h.slice(0, 2), 16) * factor)));
+    const gr = Math.min(255, Math.max(0, Math.round(parseInt(h.slice(2, 4), 16) * factor)));
+    const b = Math.min(255, Math.max(0, Math.round(parseInt(h.slice(4, 6), 16) * factor)));
+    return `rgb(${r},${gr},${b})`;
+  }
+
+  function roundRect(x, y, w, h, r) {
+    const rr = Math.min(r, w / 2, h / 2);
+    g.beginPath();
+    g.moveTo(x + rr, y);
+    g.lineTo(x + w - rr, y);
+    g.quadraticCurveTo(x + w, y, x + w, y + rr);
+    g.lineTo(x + w, y + h - rr);
+    g.quadraticCurveTo(x + w, y + h, x + w - rr, y + h);
+    g.lineTo(x + rr, y + h);
+    g.quadraticCurveTo(x, y + h, x, y + h - rr);
+    g.lineTo(x, y + rr);
+    g.quadraticCurveTo(x, y, x + rr, y);
+    g.closePath();
+  }
+
+  function wrapLines(text, maxW, maxLines = 2) {
+    const words = String(text || '').trim().split(/\s+/).filter(Boolean);
+    const lines = [];
+    let cur = '';
+    for (const wd of words) {
+      const test = cur ? cur + ' ' + wd : wd;
+      if (cur && g.measureText(test).width > maxW) { lines.push(cur); cur = wd; }
+      else cur = test;
+    }
+    if (cur) lines.push(cur);
+    return lines.slice(0, maxLines);
+  }
+
+  function drawBackground(w, h, tSec, primary, accent) {
+    const gr = g.createLinearGradient(0, 0, w, h);
+    gr.addColorStop(0, '#0b1222');
+    gr.addColorStop(0.55, '#111c36');
+    gr.addColorStop(1, '#09101f');
+    g.fillStyle = gr;
+    g.fillRect(0, 0, w, h);
+
+    // Subtle animated drafting grid
+    g.save();
+    g.strokeStyle = 'rgba(148, 163, 184, 0.08)';
+    g.lineWidth = 1.5;
+    const step = 72;
+    const ox = (tSec * 12) % step;
+    const oy = (tSec * 8) % step;
+    for (let x = -step + ox; x < w + step; x += step) {
+      g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke();
+    }
+    for (let y = -step + oy; y < h + step; y += step) {
+      g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke();
+    }
+    g.restore();
+
+    // Soft ambient radial glow
+    const glow = g.createRadialGradient(w * 0.5, h * 0.42, 40, w * 0.5, h * 0.42, Math.max(w, h) * 0.55);
+    glow.addColorStop(0, 'rgba(29, 78, 216, 0.22)');
+    glow.addColorStop(1, 'rgba(15, 23, 42, 0)');
+    g.fillStyle = glow;
+    g.fillRect(0, 0, w, h);
+  }
+
+  function drawHeader(scene, brand, w, h, prog) {
+    const portrait = h > w;
+    const padX = portrait ? 56 : 72;
+    const topY = portrait ? 68 : 42;
+    const primary = brand.primary || '#f59e0b';
+    // Brand pill
+    g.save();
+    g.font = `800 ${portrait ? 28 : 24}px SdMont, sans-serif`;
+    const btxt = brand.name || 'THITONG.IO.VN';
+    const bw = g.measureText(btxt).width + 46;
+    const bh = portrait ? 58 : 50;
+    roundRect(padX, topY, bw, bh, bh / 2);
+    g.fillStyle = primary;
+    g.fill();
+    g.fillStyle = '#0f172a';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText(btxt, padX + bw / 2, topY + bh / 2 + 1);
+
+    // Kind badge right
+    const kindLabels = { FLOW: 'LƯU ĐỒ ĐỘNG', CHART: 'BIỂU ĐỒ SỐ LIỆU', ISO: 'KHỐI TẦNG 2.5D', VS: 'SO SÁNH TRỰC QUAN' };
+    const kt = kindLabels[scene.kind] || 'SƠ ĐỒ';
+    const kw = g.measureText(kt).width + 42;
+    roundRect(w - padX - kw, topY, kw, bh, bh / 2);
+    g.fillStyle = 'rgba(255,255,255,0.12)';
+    g.fill();
+    g.lineWidth = 2;
+    g.strokeStyle = 'rgba(255,255,255,0.28)';
+    g.stroke();
+    g.fillStyle = '#f8fafc';
+    g.fillText(kt, w - padX - kw / 2, topY + bh / 2 + 1);
+
+    // Scene heading
+    const op = easeOutCubic(prog / 0.14);
+    g.globalAlpha = op;
+    const fs = portrait ? 56 : 48;
+    g.font = `900 ${fs}px SdMont, sans-serif`;
+    const lines = wrapLines(scene.heading || '', w - padX * 2, 2);
+    const hy = topY + bh + (portrait ? 54 : 36);
+    g.textAlign = 'center';
+    g.fillStyle = '#ffffff';
+    lines.forEach((ln, i) => {
+      g.fillText(ln, w / 2, hy + i * (fs * 1.22));
+    });
+    g.restore();
+  }
+
+  function drawFlow(items, w, h, prog, primary, accent) {
+    const portrait = h > w;
+    const n = Math.max(1, items.length);
+    const activeIdx = Math.min(n - 1, Math.floor(prog * n));
+    const palette = [accent || '#2563eb', '#0284c7', '#0d9488', '#7c3aed', primary || '#f59e0b'];
+
+    if (portrait) {
+      const boxW = Math.min(860, w - 140);
+      const areaTop = 340, areaBot = h * 0.61;
+      const gap = n >= 5 ? 30 : 48;
+      const boxH = Math.min(156, (areaBot - areaTop - gap * (n - 1)) / n);
+      const startY = areaTop + ((areaBot - areaTop) - (n * boxH + (n - 1) * gap)) / 2;
+      const bx = (w - boxW) / 2;
+
+      for (let i = 0; i < n; i++) {
+        const st = i * 0.14;
+        const ap = clamp((prog - st) / 0.18);
+        if (ap <= 0) continue;
+        const sc = 0.8 + 0.2 * easeOutBack(ap);
+        const by = startY + i * (boxH + gap);
+        const isAct = i === activeIdx;
+        const col = palette[i % palette.length];
+
+        // Connector arrow from previous node
+        if (i > 0) {
+          const ep = clamp((prog - st + 0.06) / 0.16);
+          const ay0 = by - gap;
+          const ay1 = by - gap + gap * easeInOut(ep);
+          g.save();
+          g.strokeStyle = isAct ? primary : 'rgba(148,163,184,0.65)';
+          g.lineWidth = isAct ? 7 : 5;
+          g.lineCap = 'round';
+          g.beginPath(); g.moveTo(w / 2, ay0 + 4); g.lineTo(w / 2, ay1 - 8); g.stroke();
+          if (ep > 0.85) {
+            g.fillStyle = isAct ? primary : 'rgba(148,163,184,0.85)';
+            g.beginPath();
+            g.moveTo(w / 2, by - 4);
+            g.lineTo(w / 2 - 12, by - 20);
+            g.lineTo(w / 2 + 12, by - 20);
+            g.closePath(); g.fill();
+          }
+          g.restore();
+        }
+
+        g.save();
+        g.globalAlpha = ap * (isAct ? 1.0 : (i < activeIdx ? 0.72 : 0.90));
+        g.translate(w / 2, by + boxH / 2);
+        g.scale(sc, sc);
+        roundRect(-boxW / 2, -boxH / 2, boxW, boxH, 24);
+        g.fillStyle = isAct ? 'rgba(30,41,59,0.96)' : 'rgba(15,23,42,0.86)';
+        g.fill();
+        g.lineWidth = isAct ? 5 : 2.5;
+        g.strokeStyle = isAct ? primary : 'rgba(148,163,184,0.35)';
+        g.stroke();
+
+        // Step badge circle
+        const br = Math.min(38, boxH * 0.30);
+        const cx = -boxW / 2 + 64;
+        g.beginPath(); g.arc(cx, 0, br, 0, Math.PI * 2);
+        g.fillStyle = isAct ? primary : col; g.fill();
+        g.fillStyle = isAct ? '#0f172a' : '#ffffff';
+        g.font = `900 ${Math.round(br * 0.95)}px SdMont, sans-serif`;
+        g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.fillText(String(i + 1), cx, 2);
+
+        const tx = -boxW / 2 + 126;
+        const maxTw = boxW - 156;
+        g.textAlign = 'left';
+        g.fillStyle = isAct ? '#ffd23a' : '#ffffff';
+        g.font = `800 ${boxH >= 120 ? 36 : 30}px SdMont, sans-serif`;
+        g.fillText(items[i].label || '', tx, items[i].desc ? -18 : 2, maxTw);
+        if (items[i].desc) {
+          g.fillStyle = '#cbd5e1';
+          g.font = `600 ${boxH >= 120 ? 26 : 22}px SdMont, sans-serif`;
+          g.fillText(items[i].desc, tx, 22, maxTw);
+        }
+        g.restore();
+      }
+    } else {
+      // Landscape horizontal flow
+      const gap = 54;
+      const boxW = Math.min(360, (w - 160 - gap * (n - 1)) / n);
+      const boxH = 260;
+      const totalW = n * boxW + (n - 1) * gap;
+      const sx = (w - totalW) / 2;
+      const by = h * 0.42 - boxH / 2;
+      for (let i = 0; i < n; i++) {
+        const st = i * 0.14;
+        const ap = clamp((prog - st) / 0.18);
+        if (ap <= 0) continue;
+        const sc = 0.8 + 0.2 * easeOutBack(ap);
+        const bx = sx + i * (boxW + gap);
+        const isAct = i === activeIdx;
+        if (i > 0) {
+          const ep = clamp((prog - st + 0.06) / 0.16);
+          const ax0 = bx - gap;
+          const ax1 = ax0 + gap * easeInOut(ep);
+          g.save();
+          g.strokeStyle = isAct ? primary : 'rgba(148,163,184,0.65)';
+          g.lineWidth = 6;
+          g.beginPath(); g.moveTo(ax0 + 4, by + boxH / 2); g.lineTo(ax1 - 6, by + boxH / 2); g.stroke();
+          if (ep > 0.85) {
+            g.fillStyle = isAct ? primary : 'rgba(148,163,184,0.85)';
+            g.beginPath();
+            g.moveTo(bx - 4, by + boxH / 2);
+            g.lineTo(bx - 20, by + boxH / 2 - 12);
+            g.lineTo(bx - 20, by + boxH / 2 + 12);
+            g.closePath(); g.fill();
+          }
+          g.restore();
+        }
+        g.save();
+        g.globalAlpha = ap * (isAct ? 1.0 : 0.78);
+        g.translate(bx + boxW / 2, by + boxH / 2);
+        g.scale(sc, sc);
+        roundRect(-boxW / 2, -boxH / 2, boxW, boxH, 24);
+        g.fillStyle = isAct ? 'rgba(30,41,59,0.96)' : 'rgba(15,23,42,0.86)';
+        g.fill();
+        g.lineWidth = isAct ? 5 : 2.5;
+        g.strokeStyle = isAct ? primary : 'rgba(148,163,184,0.35)';
+        g.stroke();
+        g.beginPath(); g.arc(0, -boxH / 2 + 52, 30, 0, Math.PI * 2);
+        g.fillStyle = isAct ? primary : palette[i % palette.length]; g.fill();
+        g.fillStyle = isAct ? '#0f172a' : '#fff';
+        g.font = '900 30px SdMont, sans-serif';
+        g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.fillText(String(i + 1), 0, -boxH / 2 + 54);
+        g.fillStyle = isAct ? '#ffd23a' : '#fff';
+        g.font = '800 30px SdMont, sans-serif';
+        const ls = wrapLines(items[i].label || '', boxW - 36, 2);
+        ls.forEach((ln, li) => g.fillText(ln, 0, 8 + li * 36));
+        if (items[i].desc) {
+          g.fillStyle = '#cbd5e1';
+          g.font = '600 22px SdMont, sans-serif';
+          const ds = wrapLines(items[i].desc, boxW - 36, 2);
+          ds.forEach((ln, li) => g.fillText(ln, 0, 74 + li * 28));
+        }
+        g.restore();
+      }
+    }
+  }
+
+  function drawChart(items, w, h, prog, primary, accent) {
+    const portrait = h > w;
+    const n = Math.max(1, items.length);
+    const maxVal = Math.max(1, ...items.map(it => Number(it.value) || 0));
+    const peakIdx = items.reduce((bi, it, i) => ((Number(it.value) || 0) > (Number(items[bi].value) || 0) ? i : bi), 0);
+
+    const x0 = portrait ? 100 : 180;
+    const x1 = w - (portrait ? 100 : 180);
+    const yTop = portrait ? 380 : 250;
+    const yBot = portrait ? h * 0.56 : h * 0.68;
+    const chartW = x1 - x0;
+    const chartH = yBot - yTop;
+
+    // Horizontal grid lines
+    g.save();
+    g.strokeStyle = 'rgba(148,163,184,0.22)';
+    g.lineWidth = 2;
+    for (let k = 0; k <= 4; k++) {
+      const gy = yBot - (chartH * k) / 4;
+      g.beginPath(); g.moveTo(x0, gy); g.lineTo(x1, gy); g.stroke();
+    }
+    g.restore();
+
+    const gap = Math.min(48, chartW * 0.06);
+    const barW = Math.min(160, (chartW - gap * (n - 1)) / n);
+    const totalBW = n * barW + (n - 1) * gap;
+    const startX = (w - totalBW) / 2;
+
+    for (let i = 0; i < n; i++) {
+      const it = items[i];
+      const bp = easeOutCubic(clamp((prog - i * 0.10) / 0.34));
+      const target = Math.max(0, Number(it.value) || 0);
+      const bh = (target / maxVal) * chartH * bp;
+      const bx = startX + i * (barW + gap);
+      const by = yBot - bh;
+      const isPeak = i === peakIdx;
+
+      g.save();
+      roundRect(bx, by, barW, Math.max(6, bh), 18);
+      const bg = g.createLinearGradient(bx, by, bx, yBot);
+      if (isPeak) { bg.addColorStop(0, '#fde047'); bg.addColorStop(1, primary || '#f59e0b'); }
+      else { bg.addColorStop(0, '#38bdf8'); bg.addColorStop(1, accent || '#1d4ed8'); }
+      g.fillStyle = bg;
+      g.fill();
+
+      // Animated counter above bar
+      const curNum = target * bp;
+      const numStr = (Number.isInteger(target) ? Math.round(curNum) : curNum.toFixed(1)) + (it.unit || '');
+      g.font = `900 ${portrait ? 38 : 34}px SdMont, sans-serif`;
+      g.textAlign = 'center'; g.textBaseline = 'bottom';
+      g.fillStyle = isPeak ? '#fde047' : '#ffffff';
+      g.fillText(numStr, bx + barW / 2, by - 14);
+
+      // Label below axis
+      g.font = `700 ${portrait ? 28 : 26}px SdMont, sans-serif`;
+      g.textBaseline = 'top';
+      g.fillStyle = '#e2e8f0';
+      const ls = wrapLines(it.label || '', barW + 28, 2);
+      ls.forEach((ln, li) => g.fillText(ln, bx + barW / 2, yBot + 16 + li * 32));
+      g.restore();
+    }
+  }
+
+  function drawIsoSlab(cx, cy, rx, ry, thickness, topCol, leftCol, rightCol, isAct, strokeCol) {
+    g.save();
+    // Top diamond
+    g.beginPath();
+    g.moveTo(cx, cy - ry);
+    g.lineTo(cx + rx, cy);
+    g.lineTo(cx, cy + ry);
+    g.lineTo(cx - rx, cy);
+    g.closePath();
+    g.fillStyle = topCol;
+    g.fill();
+    g.lineWidth = isAct ? 4.5 : 2;
+    g.strokeStyle = strokeCol;
+    g.stroke();
+    // Left face
+    g.beginPath();
+    g.moveTo(cx - rx, cy);
+    g.lineTo(cx, cy + ry);
+    g.lineTo(cx, cy + ry + thickness);
+    g.lineTo(cx - rx, cy + thickness);
+    g.closePath();
+    g.fillStyle = leftCol;
+    g.fill();
+    g.stroke();
+    // Right face
+    g.beginPath();
+    g.moveTo(cx + rx, cy);
+    g.lineTo(cx, cy + ry);
+    g.lineTo(cx, cy + ry + thickness);
+    g.lineTo(cx + rx, cy + thickness);
+    g.closePath();
+    g.fillStyle = rightCol;
+    g.fill();
+    g.stroke();
+    g.restore();
+  }
+
+  function drawIso(items, w, h, prog, tSec, primary, accent) {
+    const portrait = h > w;
+    const n = Math.max(1, items.length);
+    const activeIdx = Math.min(n - 1, Math.floor(prog * n));
+    const cols = ['#2563eb', '#0284c7', '#0d9488', '#7c3aed', primary || '#f59e0b'];
+    const rx = portrait ? 210 : 230;
+    const ry = rx * 0.5;
+    const thick = portrait ? 46 : 42;
+    const stepY = portrait ? (n >= 5 ? 112 : 132) : (n >= 5 ? 92 : 108);
+    const baseCx = portrait ? w * 0.34 : w * 0.35;
+    const baseCy = portrait ? h * 0.54 : h * 0.63;
+    const floatY = Math.sin(tSec * 2.1) * 8;
+
+    // Ground soft shadow
+    g.save();
+    g.fillStyle = 'rgba(0,0,0,0.34)';
+    g.beginPath();
+    g.ellipse(baseCx, baseCy + ry + thick + 24, rx * 0.92, ry * 0.65, 0, 0, Math.PI * 2);
+    g.fill();
+    g.restore();
+
+    // Draw bottom-to-top (painter's order)
+    for (let i = 0; i < n; i++) {
+      const st = i * 0.14;
+      const ap = clamp((prog - st) / 0.20);
+      if (ap <= 0) continue;
+      const drop = (1 - easeOutBack(ap)) * 90;
+      const cy = baseCy - i * stepY - drop + floatY;
+      const isAct = i === activeIdx;
+      const baseHex = cols[i % cols.length];
+      const topC = isAct ? '#fde047' : baseHex;
+      const leftC = isAct ? shadeHex('#f59e0b', 0.85) : shadeHex(baseHex, 0.78);
+      const rightC = isAct ? shadeHex('#d97706', 0.65) : shadeHex(baseHex, 0.56);
+
+      g.save();
+      g.globalAlpha = ap * (isAct ? 1.0 : 0.84);
+      drawIsoSlab(baseCx, cy, rx, ry, thick, topC, leftC, rightC, isAct, isAct ? '#ffffff' : 'rgba(255,255,255,0.28)');
+
+      // Number badge on slab top
+      g.fillStyle = isAct ? '#0f172a' : '#ffffff';
+      g.font = '900 32px SdMont, sans-serif';
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText(`T${i + 1}`, baseCx, cy + 2);
+
+      // Leader line & callout card on the right
+      const lx0 = baseCx + rx - 6;
+      const lx1 = portrait ? w * 0.56 : w * 0.55;
+      const cardW = w - lx1 - (portrait ? 48 : 80);
+      g.strokeStyle = isAct ? primary : 'rgba(148,163,184,0.6)';
+      g.lineWidth = isAct ? 4.5 : 2.5;
+      g.beginPath(); g.moveTo(lx0, cy); g.lineTo(lx1, cy); g.stroke();
+      g.beginPath(); g.arc(lx0, cy, 6, 0, Math.PI * 2); g.fillStyle = isAct ? primary : '#cbd5e1'; g.fill();
+
+      const ch = portrait ? 92 : 80;
+      roundRect(lx1, cy - ch / 2, cardW, ch, 16);
+      g.fillStyle = isAct ? 'rgba(30,41,59,0.96)' : 'rgba(15,23,42,0.80)';
+      g.fill();
+      g.lineWidth = isAct ? 4 : 2;
+      g.strokeStyle = isAct ? primary : 'rgba(148,163,184,0.32)';
+      g.stroke();
+
+      g.textAlign = 'left'; g.textBaseline = 'middle';
+      g.fillStyle = isAct ? '#fde047' : '#ffffff';
+      g.font = `800 ${portrait ? 28 : 26}px SdMont, sans-serif`;
+      g.fillText(items[i].label || '', lx1 + 20, items[i].desc ? cy - 16 : cy, cardW - 36);
+      if (items[i].desc) {
+        g.fillStyle = '#cbd5e1';
+        g.font = `600 ${portrait ? 22 : 20}px SdMont, sans-serif`;
+        g.fillText(items[i].desc, lx1 + 20, cy + 18, cardW - 36);
+      }
+      g.restore();
+    }
+  }
+
+  function drawVS(scene, w, h, prog, primary, accent) {
+    const portrait = h > w;
+    const items = scene.items || [];
+    const padX = portrait ? 58 : 110;
+    const totW = w - padX * 2;
+    const colW = (totW - 28) / 2;
+    const topY = portrait ? 360 : 230;
+    const hdrH = portrait ? 86 : 74;
+
+    // Header pills
+    const lCol = accent || '#2563eb', rCol = primary || '#f59e0b';
+    roundRect(padX, topY, colW, hdrH, 20); g.fillStyle = lCol; g.fill();
+    roundRect(padX + colW + 28, topY, colW, hdrH, 20); g.fillStyle = rCol; g.fill();
+    g.font = `900 ${portrait ? 34 : 30}px SdMont, sans-serif`;
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillStyle = '#ffffff'; g.fillText(scene.left || 'A', padX + colW / 2, topY + hdrH / 2 + 1, colW - 24);
+    g.fillStyle = '#0f172a'; g.fillText(scene.right || 'B', padX + colW + 28 + colW / 2, topY + hdrH / 2 + 1, colW - 24);
+
+    // Center VS badge
+    g.beginPath(); g.arc(w / 2, topY + hdrH / 2, 34, 0, Math.PI * 2);
+    g.fillStyle = '#0f172a'; g.fill(); g.lineWidth = 4; g.strokeStyle = '#fff'; g.stroke();
+    g.fillStyle = '#fde047'; g.font = '900 24px SdMont, sans-serif'; g.fillText('VS', w / 2, topY + hdrH / 2 + 1);
+
+    const n = Math.max(1, items.length);
+    const rowStart = topY + hdrH + 40;
+    const maxH = (portrait ? h * 0.58 : h * 0.72) - rowStart;
+    const gap = 24;
+    const rowH = Math.min(138, (maxH - gap * (n - 1)) / n);
+
+    for (let i = 0; i < n; i++) {
+      const rp = clamp((prog - i * 0.14) / 0.22);
+      if (rp <= 0) continue;
+      const slide = (1 - easeOutCubic(rp)) * 50;
+      const ry = rowStart + i * (rowH + gap);
+      const it = items[i];
+      g.save();
+      g.globalAlpha = rp;
+      roundRect(padX, ry + slide * 0.2, totW, rowH, 20);
+      g.fillStyle = 'rgba(30,41,59,0.88)'; g.fill();
+      g.lineWidth = 2; g.strokeStyle = 'rgba(148,163,184,0.28)'; g.stroke();
+
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillStyle = '#94a3b8'; g.font = '700 24px SdMont, sans-serif';
+      g.fillText(it.label || '', w / 2, ry + slide * 0.2 + 28, totW - 60);
+
+      g.fillStyle = '#e0f2fe'; g.font = `800 ${portrait ? 30 : 28}px SdMont, sans-serif`;
+      g.fillText(it.left || '', padX + colW / 2, ry + slide * 0.2 + rowH * 0.65, colW - 36);
+      g.fillStyle = '#fde047';
+      g.fillText(it.right || '', padX + colW + 28 + colW / 2, ry + slide * 0.2 + rowH * 0.65, colW - 36);
+      g.restore();
+    }
+  }
+
+  function drawCaption(sub, w, h) {
+    if (!sub || !sub.text) return;
+    const portrait = h > w;
+    let fs = sub.mode === 'pop' ? (portrait ? 96 : 82) : (portrait ? 66 : 60);
+    g.save();
+    g.font = `900 ${fs}px SdMont, sans-serif`;
+    const maxW = w * 0.88;
+    while (fs > 42 && g.measureText(sub.text).width > maxW) { fs -= 4; g.font = `900 ${fs}px SdMont, sans-serif`; }
+    const cx = w / 2, cy = h * (portrait ? 0.72 : 0.84);
+    const sc = sub.scale || 1;
+    g.translate(cx, cy); g.scale(sc, sc);
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+    g.lineWidth = 12; g.strokeStyle = 'rgba(0,0,0,0.75)'; g.strokeText(sub.text, 4, 6);
+    g.lineWidth = 12; g.strokeStyle = '#0c0c10'; g.strokeText(sub.text, 0, 0);
+    g.fillStyle = sub.accent ? '#ffd23a' : '#ffffff';
+    g.fillText(sub.text, 0, 0);
+    g.restore();
+  }
+
+  window.initStage = async function (cfg) {
+    CFG = { ...CFG, ...cfg };
+    cv.width = CFG.w;
+    cv.height = CFG.h;
+    if (document.fonts && document.fonts.ready) { try { await document.fonts.ready; } catch (e) {} }
+    window.ready = true;
+    return true;
+  };
+
+  window.renderFrame = function (st) {
+    const w = CFG.w, h = CFG.h, brand = CFG.brand || {};
+    const primary = brand.primary || '#f59e0b', accent = brand.accent || '#1d4ed8';
+    const sc = st.scene || { kind: 'FLOW', items: [] };
+    drawBackground(w, h, st.t || 0, primary, accent);
+    drawHeader(sc, brand, w, h, st.prog || 0);
+
+    if (sc.kind === 'CHART') drawChart(sc.items || [], w, h, st.prog || 0, primary, accent);
+    else if (sc.kind === 'ISO') drawIso(sc.items || [], w, h, st.prog || 0, st.t || 0, primary, accent);
+    else if (sc.kind === 'VS') drawVS(sc, w, h, st.prog || 0, primary, accent);
+    else drawFlow(sc.items || [], w, h, st.prog || 0, primary, accent);
+
+    drawCaption(st.sub, w, h);
+
+    // Bottom progress bar
+    const by = h - 18;
+    g.fillStyle = 'rgba(255,255,255,0.20)'; g.fillRect(48, by, w - 96, 8);
+    g.fillStyle = primary; g.fillRect(48, by, Math.max(12, (w - 96) * clamp(st.overall || 0)), 8);
+
+    return cv.toDataURL('image/jpeg', st.quality || 0.90);
+  };
+})();
+</script>
+</body>
+</html>

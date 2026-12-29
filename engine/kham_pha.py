@@ -661,6 +661,7 @@ def mix_audio(clips, nhac, nhac_vol, work, sr=44100, scenes=None, want_foley=Tru
     if peak > 0.96:
         mix = mix * (0.96 / peak)
 
+    qa_audio = SK.check_audio_mix(voice_sig, mix, clip_spans=[(st, en) for _, st, en, _ in timeline], sr=sr)
     wav_raw = os.path.join(work, 'audio_raw.wav')
     wav_out = os.path.join(work, 'audio.wav')
     pcm = (np.clip(mix, -1.0, 1.0) * 32767.0).astype(np.int16)
@@ -670,7 +671,7 @@ def mix_audio(clips, nhac, nhac_vol, work, sr=44100, scenes=None, want_foley=Tru
         wv.setframerate(sr)
         wv.writeframes(pcm.tobytes())
     SK.master_wav(wav_raw, wav_out, FF)
-    return wav_out, timeline, len(mix) / sr
+    return wav_out, timeline, len(mix) / sr, qa_audio
 
 
 def make_cover(pil_img, title, out_path, w, h):
@@ -1014,7 +1015,8 @@ def run(job, out_dir):
         clips = [LV.trim(LV.read_wav(w)) for w in wavs]
         if want_tighten:
             clips = [SK.tighten_clip(c, sr=44100) for c in clips]
-        wav_path, timeline, total_sec = mix_audio(clips, nhac, nhac_vol, work, scenes=scenes, want_foley=want_foley)
+        clips = SK.level_clips(clips, sr=44100)
+        wav_path, timeline, total_sec, qa_audio = mix_audio(clips, nhac, nhac_vol, work, scenes=scenes, want_foley=want_foley)
         if want_subs:
             word_timings, sub_sync = align_clips_whisper(clips, scenes)
         else:
@@ -1066,6 +1068,9 @@ def run(job, out_dir):
         sheet_path = os.path.join(out_dir, 'contact_sheet.jpg')
         has_sheet = SK.make_contact_sheet_from_mp4(primary, sheet_path)
         qa_m = SK.qa_motion_mp4(primary)
+        if not qa_audio.get('pass', True):
+            qa_m['warnings'] = list(qa_m.get('warnings') or []) + list(qa_audio.get('warnings') or [])
+            qa_m['pass'] = False
         dang_kenh = SK.write_publish_pack(os.path.join(out_dir, 'dang_kenh.txt'), title, job.get('script', ''), mode='kham_pha', seconds=total_sec)
 
         info = {
@@ -1087,6 +1092,7 @@ def run(job, out_dir):
             'has_sheet': bool(has_sheet),
             'has_kenh': True,
             'qa': qa_m,
+            'qa_audio': qa_audio,
             'dang_kenh': dang_kenh,
             'voice': used_voice,
             'script': job.get('script', ''),

@@ -1,0 +1,410 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<style>
+  @font-face {
+    font-family: 'TkMont';
+    src: url('/Montserrat.ttf') format('truetype');
+    font-weight: 100 900;
+    font-style: normal;
+  }
+  html, body { margin: 0; padding: 0; background: #0f172a; overflow: hidden; }
+  canvas { display: block; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+(() => {
+  const cv = document.getElementById('c');
+  const g = cv.getContext('2d');
+  let CFG = { w: 1080, h: 1920, brand: {}, theme: 'tuoi_sang' };
+
+  const THEMES = {
+    tuoi_sang: [
+      ['#0f172a', '#1d4ed8', '#f59e0b'],
+      ['#1e1b4b', '#7c3aed', '#fde047'],
+      ['#064e3b', '#059669', '#fde047'],
+      ['#7c2d12', '#ea580c', '#fef08a'],
+      ['#1e3a8a', '#0284c7', '#facc15'],
+      ['#0f172a', '#1e293b', '#f59e0b'],
+    ],
+    vu_tru: [
+      ['#09071a', '#312e81', '#38bdf8'],
+      ['#1a0b2e', '#6d28d9', '#f472b6'],
+      ['#042f2e', '#0f766e', '#2dd4bf'],
+      ['#2e1065', '#a21caf', '#fde047'],
+      ['#0c4a6e', '#2563eb', '#a78bfa'],
+      ['#0b1120', '#1e1b4b', '#38bdf8'],
+    ],
+    vang_kim: [
+      ['#111827', '#78350f', '#fbbf24'],
+      ['#1c1917', '#92400e', '#fde047'],
+      ['#0f172a', '#b45309', '#fef08a'],
+      ['#18181b', '#a16207', '#fde047'],
+      ['#111827', '#d97706', '#ffffff'],
+      ['#0f172a', '#451a03', '#fbbf24'],
+    ],
+  };
+
+  function clamp(v, a = 0, b = 1) { return Math.max(a, Math.min(b, v)); }
+  function easeOutCubic(t) { t = clamp(t); return 1 - Math.pow(1 - t, 3); }
+  function easeOutBack(t) {
+    t = clamp(t); const c1 = 1.70158, c3 = c1 + 1;
+    return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+  }
+  function roundRect(x, y, w, h, r) {
+    const rr = Math.min(r, w / 2, h / 2);
+    g.beginPath();
+    g.moveTo(x + rr, y); g.lineTo(x + w - rr, y);
+    g.quadraticCurveTo(x + w, y, x + w, y + rr); g.lineTo(x + w, y + h - rr);
+    g.quadraticCurveTo(x + w, y + h, x + w - rr, y + h); g.lineTo(x + rr, y + h);
+    g.quadraticCurveTo(x, y + h, x, y + h - rr); g.lineTo(x, y + rr);
+    g.quadraticCurveTo(x, y, x + rr, y); g.closePath();
+  }
+  function wrapLines(text, maxW, maxLines = 3) {
+    const words = String(text || '').trim().split(/\s+/).filter(Boolean);
+    const lines = []; let cur = '';
+    for (const wd of words) {
+      const test = cur ? cur + ' ' + wd : wd;
+      if (cur && g.measureText(test).width > maxW) { lines.push(cur); cur = wd; }
+      else cur = test;
+    }
+    if (cur) lines.push(cur);
+    return lines.slice(0, maxLines);
+  }
+  function formatNum(v) {
+    const n = Math.round(v);
+    return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  }
+  function seedRand(s) {
+    const x = Math.sin(s * 91.345 + 17.13) * 43758.5453;
+    return x - Math.floor(x);
+  }
+
+  function drawWrappedBg(pal, w, h, tSec, idx) {
+    const gr = g.createLinearGradient(0, 0, w, h);
+    gr.addColorStop(0, pal[0]);
+    gr.addColorStop(0.58, pal[1]);
+    gr.addColorStop(1, pal[0]);
+    g.fillStyle = gr;
+    g.fillRect(0, 0, w, h);
+
+    // Kinetic glowing rings & ribbons
+    g.save();
+    g.strokeStyle = 'rgba(255,255,255,0.09)';
+    g.lineWidth = 42;
+    for (let k = 0; k < 3; k++) {
+      const cx = w * (0.2 + 0.3 * k) + Math.sin(tSec * 0.7 + k + idx) * 60;
+      const cy = h * (0.25 + 0.25 * ((k + idx) % 3)) + Math.cos(tSec * 0.6 + k) * 50;
+      const r = Math.min(w, h) * (0.28 + 0.08 * k);
+      g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.stroke();
+    }
+    // Diagonal ribbon band
+    g.fillStyle = 'rgba(255,255,255,0.05)';
+    g.translate(w / 2, h / 2);
+    g.rotate(-0.32 + Math.sin(tSec * 0.5) * 0.04);
+    g.fillRect(-w * 1.2, -110, w * 2.4, 220);
+    g.restore();
+
+    // Sparkle confetti specks
+    g.save();
+    for (let i = 0; i < 20; i++) {
+      const px = seedRand(i + idx * 31) * w;
+      const py = ((seedRand(i + 77 + idx * 17) * h) - tSec * (25 + (i % 5) * 14)) % h;
+      const yPos = py < 0 ? py + h : py;
+      const rr = 4 + seedRand(i + 13) * 8;
+      g.fillStyle = i % 2 === 0 ? pal[2] : 'rgba(255,255,255,0.65)';
+      g.globalAlpha = 0.28 + 0.30 * Math.abs(Math.sin(tSec * 2 + i));
+      g.beginPath(); g.arc(px, yPos, rr, 0, Math.PI * 2); g.fill();
+    }
+    g.restore();
+  }
+
+  function drawBrandTop(brand, pal, w, h, ky) {
+    const portrait = h > w;
+    const y = portrait ? 86 : 44;
+    g.save();
+    g.font = `900 ${portrait ? 30 : 26}px TkMont, sans-serif`;
+    const bt = (brand.name || 'THITONG.IO.VN').toUpperCase();
+    const bw = g.measureText(bt).width + 52;
+    const bh = portrait ? 62 : 54;
+    roundRect((w - bw) / 2, y, bw, bh, bh / 2);
+    g.fillStyle = pal[2]; g.fill();
+    g.fillStyle = '#0f172a';
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(bt, w / 2, y + bh / 2 + 1);
+    if (ky) {
+      g.font = `700 ${portrait ? 28 : 24}px TkMont, sans-serif`;
+      g.fillStyle = 'rgba(255,255,255,0.88)';
+      g.fillText(String(ky).toUpperCase(), w / 2, y + bh + 34);
+    }
+    g.restore();
+  }
+
+  function drawScene0Intro(row, pal, w, h, p) {
+    const portrait = h > w;
+    const sc = 0.72 + 0.28 * easeOutBack(p / 0.35);
+    g.save();
+    g.translate(w / 2, h * 0.48);
+    g.scale(sc, sc);
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = `800 ${portrait ? 44 : 38}px TkMont, sans-serif`;
+    g.fillStyle = pal[2];
+    g.fillText('TỔNG KẾT NỔI BẬT', 0, portrait ? -180 : -130);
+
+    let fs = portrait ? 118 : 104;
+    g.font = `900 ${fs}px TkMont, sans-serif`;
+    while (fs > 60 && g.measureText(row.ten).width > w * 0.86) { fs -= 6; g.font = `900 ${fs}px TkMont, sans-serif`; }
+    const lines = wrapLines(row.ten, w * 0.86, 2);
+    g.fillStyle = '#ffffff';
+    lines.forEach((ln, i) => g.fillText(ln, 0, (i - (lines.length - 1) / 2) * fs * 1.15));
+
+    g.font = `700 ${portrait ? 38 : 32}px TkMont, sans-serif`;
+    g.fillStyle = 'rgba(255,255,255,0.88)';
+    g.fillText('Sẵn sàng xem lại hành trình đáng nhớ chưa?', 0, portrait ? 200 : 150, w * 0.86);
+    g.restore();
+  }
+
+  function drawScene1BigNum(row, pal, w, h, p) {
+    const portrait = h > w;
+    const target = Number(String(row.so_lon || '0').replace(/[^\d]/g, '')) || 0;
+    const cp = easeOutCubic(clamp(p / 0.55));
+    const cur = target * cp;
+    g.save();
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = `800 ${portrait ? 42 : 36}px TkMont, sans-serif`;
+    g.fillStyle = 'rgba(255,255,255,0.9)';
+    g.fillText('CON SỐ ẤN TƯỢNG NHẤT', w / 2, h * (portrait ? 0.30 : 0.27));
+
+    const numTxt = formatNum(cur);
+    let fs = portrait ? 210 : 180;
+    g.font = `900 ${fs}px TkMont, sans-serif`;
+    while (fs > 96 && g.measureText(numTxt).width > w * 0.86) { fs -= 10; g.font = `900 ${fs}px TkMont, sans-serif`; }
+    g.fillStyle = pal[2];
+    g.strokeStyle = 'rgba(0,0,0,0.45)'; g.lineWidth = 14;
+    g.strokeText(numTxt, w / 2, h * 0.48);
+    g.fillText(numTxt, w / 2, h * 0.48);
+
+    g.font = `800 ${portrait ? 52 : 44}px TkMont, sans-serif`;
+    g.fillStyle = '#ffffff';
+    wrapLines(row.don_vi || 'câu hỏi đã hoàn thành', w * 0.84, 2).forEach((ln, i) => {
+      g.fillText(ln, w / 2, h * (portrait ? 0.62 : 0.67) + i * 62);
+    });
+    g.restore();
+  }
+
+  function drawScene2TopList(row, pal, w, h, p) {
+    const portrait = h > w;
+    const tops = [row.top1, row.top2, row.top3].filter(x => String(x || '').trim());
+    if (!tops.length) tops.push('Chăm học mỗi ngày');
+    g.save();
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = `900 ${portrait ? 56 : 46}px TkMont, sans-serif`;
+    g.fillStyle = '#ffffff';
+    g.fillText('TOP THẾ MẠNH NỔI BẬT', w / 2, h * (portrait ? 0.25 : 0.24));
+
+    const cardW = Math.min(860, w * 0.86);
+    const cardH = portrait ? 156 : 124;
+    const gap = portrait ? 38 : 26;
+    const sy = h * (portrait ? 0.36 : 0.36);
+    const pcts = [1.0, 0.82, 0.66];
+
+    tops.forEach((lbl, i) => {
+      const rp = easeOutBack(clamp((p - i * 0.14) / 0.26));
+      const bx = (w - cardW) / 2;
+      const by = sy + i * (cardH + gap);
+      g.save();
+      g.globalAlpha = clamp((p - i * 0.14) / 0.18);
+      g.translate(w / 2, by + cardH / 2);
+      g.scale(0.84 + 0.16 * rp, 0.84 + 0.16 * rp);
+      roundRect(-cardW / 2, -cardH / 2, cardW, cardH, 28);
+      g.fillStyle = i === 0 ? 'rgba(255,255,255,0.18)' : 'rgba(15,23,42,0.52)';
+      g.fill();
+      g.lineWidth = i === 0 ? 5 : 2.5;
+      g.strokeStyle = i === 0 ? pal[2] : 'rgba(255,255,255,0.35)';
+      g.stroke();
+
+      // Animated progress strip inside card
+      const barP = easeOutCubic(clamp((p - i * 0.14) / 0.45));
+      roundRect(-cardW / 2 + 24, cardH / 2 - 22, (cardW - 48) * pcts[i] * barP, 10, 5);
+      g.fillStyle = i === 0 ? pal[2] : 'rgba(255,255,255,0.55)';
+      g.fill();
+
+      g.textAlign = 'left';
+      g.font = `900 ${portrait ? 54 : 44}px TkMont, sans-serif`;
+      g.fillStyle = i === 0 ? pal[2] : '#ffffff';
+      g.fillText(`#${i + 1}`, -cardW / 2 + 38, -6);
+
+      g.font = `800 ${portrait ? 42 : 34}px TkMont, sans-serif`;
+      g.fillStyle = '#ffffff';
+      g.fillText(lbl, -cardW / 2 + 148, -6, cardW - 180);
+      g.restore();
+    });
+    g.restore();
+  }
+
+  function drawScene3Persona(row, pal, w, h, p, tSec) {
+    const portrait = h > w;
+    const sc = 0.72 + 0.28 * easeOutBack(clamp(p / 0.32));
+    g.save();
+    g.translate(w / 2, h * 0.49);
+    g.scale(sc, sc);
+    // Glowing star medal drawn procedurally (no missing emoji glyphs!)
+    const r = portrait ? 132 : 108;
+    const pulse = 1 + 0.05 * Math.sin(tSec * 5);
+    g.save();
+    g.scale(pulse, pulse);
+    g.beginPath(); g.arc(0, portrait ? -180 : -130, r, 0, Math.PI * 2);
+    g.fillStyle = pal[2]; g.fill();
+    g.lineWidth = 10; g.strokeStyle = '#ffffff'; g.stroke();
+    // 5-point star inside medal
+    g.beginPath();
+    for (let k = 0; k < 10; k++) {
+      const ang = -Math.PI / 2 + k * Math.PI / 5;
+      const rr = k % 2 === 0 ? r * 0.56 : r * 0.25;
+      const sx = Math.cos(ang) * rr, sy = (portrait ? -180 : -130) + Math.sin(ang) * rr;
+      if (k === 0) g.moveTo(sx, sy); else g.lineTo(sx, sy);
+    }
+    g.closePath(); g.fillStyle = '#0f172a'; g.fill();
+    g.restore();
+
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = `800 ${portrait ? 38 : 32}px TkMont, sans-serif`;
+    g.fillStyle = 'rgba(255,255,255,0.88)';
+    g.fillText('DANH HIỆU CỦA BẠN', 0, portrait ? 10 : 12);
+
+    const dh = String(row.danh_hieu || 'Chiến binh chăm chỉ').toUpperCase();
+    let fs = portrait ? 82 : 70;
+    g.font = `900 ${fs}px TkMont, sans-serif`;
+    const lines = wrapLines(dh, w * 0.84, 3);
+    g.fillStyle = pal[2];
+    lines.forEach((ln, i) => g.fillText(ln, 0, (portrait ? 120 : 96) + i * fs * 1.18));
+    g.restore();
+  }
+
+  function drawScene4Compare(row, pal, w, h, p) {
+    const portrait = h > w;
+    const msg = String(row.so_sanh || 'Giữ vững phong độ tuyệt vời!').toUpperCase();
+    const m = msg.match(/(\d{1,3})\s*%/);
+    const pct = m ? Math.min(99, Math.max(10, Number(m[1]))) : 88;
+    const bp = easeOutCubic(clamp(p / 0.55));
+    g.save();
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = `800 ${portrait ? 42 : 34}px TkMont, sans-serif`;
+    g.fillStyle = 'rgba(255,255,255,0.9)';
+    g.fillText('CỘT MỐC BỨT PHÁ', w / 2, h * (portrait ? 0.30 : 0.25));
+
+    // Circular gauge arc
+    const cy = h * (portrait ? 0.46 : 0.48);
+    const r = portrait ? 168 : 132;
+    g.beginPath(); g.arc(w / 2, cy, r, 0, Math.PI * 2);
+    g.strokeStyle = 'rgba(255,255,255,0.18)'; g.lineWidth = 30; g.stroke();
+    g.beginPath(); g.arc(w / 2, cy, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (pct / 100) * bp);
+    g.strokeStyle = pal[2]; g.lineWidth = 30; g.lineCap = 'round'; g.stroke();
+
+    g.font = `900 ${portrait ? 84 : 68}px TkMont, sans-serif`;
+    g.fillStyle = '#ffffff';
+    g.fillText(m ? `${Math.round(pct * bp)}%` : 'TOP', w / 2, cy + 4);
+
+    g.font = `900 ${portrait ? 54 : 44}px TkMont, sans-serif`;
+    g.fillStyle = pal[2];
+    wrapLines(msg, w * 0.84, 2).forEach((ln, i) => g.fillText(ln, w / 2, cy + r + (portrait ? 96 : 74) + i * 64));
+    g.restore();
+  }
+
+  function drawScene5ShareCard(row, pal, brand, w, h, p) {
+    const portrait = h > w;
+    const sc = 0.88 + 0.12 * easeOutCubic(clamp(p / 0.25));
+    const cw = portrait ? 880 : 1200;
+    const ch = portrait ? 1140 : 660;
+    g.save();
+    g.translate(w / 2, h * (portrait ? 0.52 : 0.54));
+    g.scale(sc, sc);
+    roundRect(-cw / 2, -ch / 2, cw, ch, 40);
+    g.fillStyle = 'rgba(15, 23, 42, 0.92)'; g.fill();
+    g.lineWidth = 8; g.strokeStyle = pal[2]; g.stroke();
+
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = `800 ${portrait ? 34 : 30}px TkMont, sans-serif`;
+    g.fillStyle = pal[2];
+    g.fillText((row.ky || 'TỔNG KẾT').toUpperCase(), 0, -ch / 2 + (portrait ? 96 : 70));
+
+    g.font = `900 ${portrait ? 78 : 66}px TkMont, sans-serif`;
+    g.fillStyle = '#ffffff';
+    g.fillText(row.ten || '', 0, -ch / 2 + (portrait ? 196 : 148), cw - 90);
+
+    // Big stat pill
+    const numStr = formatNum(Number(String(row.so_lon || '0').replace(/[^\d]/g, '')) || 0);
+    roundRect(-cw * 0.42, portrait ? -190 : -110, cw * 0.84, portrait ? 210 : 140, 28);
+    g.fillStyle = pal[2]; g.fill();
+    g.font = `900 ${portrait ? 104 : 78}px TkMont, sans-serif`;
+    g.fillStyle = '#0f172a';
+    g.fillText(numStr, 0, portrait ? -108 : -54);
+    g.font = `800 ${portrait ? 34 : 26}px TkMont, sans-serif`;
+    g.fillText(row.don_vi || '', 0, portrait ? -32 : -4, cw * 0.78);
+
+    // Top 1 & Persona
+    g.font = `800 ${portrait ? 38 : 30}px TkMont, sans-serif`;
+    g.fillStyle = '#e2e8f0';
+    g.fillText(`Thế mạnh #1: ${row.top1 || 'Chăm học'}`, 0, portrait ? 110 : 94, cw - 90);
+    g.fillStyle = pal[2];
+    g.fillText(`Danh hiệu: ${row.danh_hieu || 'Chiến binh chăm chỉ'}`, 0, portrait ? 186 : 152, cw - 90);
+    g.font = `700 ${portrait ? 32 : 26}px TkMont, sans-serif`;
+    g.fillStyle = '#cbd5e1';
+    g.fillText(row.so_sanh || '', 0, portrait ? 260 : 208, cw - 90);
+
+    // Footer CTA
+    g.font = `800 ${portrait ? 34 : 28}px TkMont, sans-serif`;
+    g.fillStyle = '#ffffff';
+    g.fillText(brand.cta || 'Luyện miễn phí tại thitong.io.vn', 0, ch / 2 - (portrait ? 96 : 62), cw - 80);
+    g.restore();
+  }
+
+  window.initStage = async function (cfg) {
+    CFG = { ...CFG, ...cfg };
+    cv.width = CFG.w;
+    cv.height = CFG.h;
+    if (document.fonts && document.fonts.ready) { try { await document.fonts.ready; } catch (e) {} }
+    window.ready = true;
+    return true;
+  };
+
+  window.renderFrame = function (st) {
+    const w = CFG.w, h = CFG.h;
+    const theme = THEMES[CFG.theme] || THEMES.tuoi_sang;
+    const sIdx = Math.max(0, Math.min(5, st.sceneIdx || 0));
+    const pal = theme[sIdx % theme.length];
+    const row = st.row || {};
+    const p = clamp(st.prog || 0);
+    const tSec = st.t || 0;
+
+    drawWrappedBg(pal, w, h, tSec, sIdx);
+    drawBrandTop(CFG.brand || {}, pal, w, h, sIdx === 5 ? '' : (row.ky || ''));
+
+    if (sIdx === 0) drawScene0Intro(row, pal, w, h, p);
+    else if (sIdx === 1) drawScene1BigNum(row, pal, w, h, p);
+    else if (sIdx === 2) drawScene2TopList(row, pal, w, h, p);
+    else if (sIdx === 3) drawScene3Persona(row, pal, w, h, p, tSec);
+    else if (sIdx === 4) drawScene4Compare(row, pal, w, h, p);
+    else drawScene5ShareCard(row, pal, CFG.brand || {}, w, h, p);
+
+    // Top 6-segment story indicator (like Instagram / Spotify Wrapped)
+    const nSeg = 6, gap = 10, padX = 42;
+    const segW = (w - padX * 2 - gap * (nSeg - 1)) / nSeg;
+    for (let i = 0; i < nSeg; i++) {
+      const sx = padX + i * (segW + gap);
+      roundRect(sx, 24, segW, 8, 4);
+      g.fillStyle = 'rgba(255,255,255,0.28)'; g.fill();
+      if (i < sIdx || i === sIdx) {
+        roundRect(sx, 24, segW * (i < sIdx ? 1 : p), 8, 4);
+        g.fillStyle = '#ffffff'; g.fill();
+      }
+    }
+    return cv.toDataURL('image/jpeg', st.quality || 0.90);
+  };
+})();
+</script>
+</body>
+</html>

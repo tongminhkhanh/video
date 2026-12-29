@@ -1,0 +1,268 @@
+<!doctype html><html lang="vi"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Tổng kết Wrapped – Vinh danh &amp; CSV hàng loạt</title>
+<style>
+  :root { --bg:#f7f3e9; --card:#fff; --ink:#17130f; --muted:#6b6359; --ac:#7c3aed; --or:#d97706; --red:#c8202c; --line:#e4dccb; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; }
+  main { max-width:920px; margin:0 auto; padding:18px 16px 64px; }
+  h1 { margin:0 0 6px; font-size:24px; }
+  h2 { margin:0 0 10px; font-size:18px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:18px; margin-bottom:16px; }
+  .muted { color:var(--muted); font-size:14px; }
+  label { display:block; font-size:14px; font-weight:600; color:#4b433a; margin:12px 0 6px; }
+  input[type=text], input[type=password], select, textarea { width:100%; border:1.5px solid var(--line); border-radius:12px; padding:11px 12px; font:inherit; background:#fff; color:var(--ink); }
+  textarea { min-height:170px; resize:vertical; font-family:ui-monospace,Consolas,monospace; font-size:13.5px; line-height:1.55; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .grid3 { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+  .btn { border:0; border-radius:12px; padding:11px 16px; font:700 15px/1.2 inherit; cursor:pointer; background:var(--ac); color:#fff; text-decoration:none; display:inline-flex; align-items:center; justify-content:center; gap:6px; }
+  .btn.or { background:var(--or); }
+  .btn.ghost { background:#f1e8d8; color:var(--ink); }
+  .btn.red { background:var(--red); }
+  .btn.sm { padding:8px 12px; font-size:13.5px; }
+  .btn[disabled] { opacity:.5; cursor:not-allowed; }
+  .tabs2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .tabs3 { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+  .chip { border:1.5px solid var(--line); border-radius:12px; padding:10px 8px; font:600 14px inherit; background:#fff; color:var(--ink); cursor:pointer; text-align:center; }
+  .chip.on { border-color:var(--ac); background:#ede9fe; color:#5b21b6; }
+  .hide { display:none!important; }
+  .ok { background:#e7f6ec; color:#155d37; border-radius:12px; padding:12px 14px; margin:10px 0; }
+  .warn { background:#fdecec; color:#9a1d24; border-radius:12px; padding:12px 14px; margin:10px 0; }
+  .spin { display:inline-block; width:16px; height:16px; border:2.5px solid #d5ccb9; border-top-color:var(--ac); border-radius:50%; animation:sp .8s linear infinite; vertical-align:-3px; margin-right:8px; }
+  @keyframes sp { to { transform:rotate(360deg); } }
+  video { width:100%; max-height:520px; border-radius:14px; background:#000; margin-top:8px; }
+  .item { border-top:1px solid var(--line); padding:12px 0; }
+  .item:first-child { border-top:0; padding-top:0; }
+  .badge { display:inline-block; font-size:12px; font-weight:700; padding:3px 8px; border-radius:99px; background:#ede9fe; color:#5b21b6; margin-right:6px; }
+  .badge.okb { background:#dcfce7; color:#166534; }
+  .badge.wb { background:#fee2e2; color:#991b1b; }
+  @media(max-width:680px){ .grid2, .grid3 { grid-template-columns:1fr; } .btn:not(.ghost):not(.sm) { width:100%; } }
+</style>
+</head><body>
+<main>
+  <section id="login" class="card hide">
+    <h1>Tổng kết Wrapped</h1>
+    <p class="muted">Nhập mật khẩu trang web để bắt đầu.</p>
+    <label>Mật khẩu</label>
+    <input type="password" id="pw" onkeydown="if(event.key==='Enter')login()">
+    <p><button class="btn" onclick="login()">Vào xưởng</button></p>
+    <div id="loginErr"></div>
+  </section>
+
+  <section id="app" class="hide">
+    <div class="card">
+      <h1>Tổng kết Wrapped – Vinh danh &amp; Báo cáo tuần</h1>
+      <p class="muted">Biến số liệu học tập thành video <b>Spotify Wrapped</b> 6 cảnh bắt mắt (số đếm chạy, Top 3 thế mạnh, huy chương danh hiệu, thẻ poster chốt giữ tĩnh để phụ huynh <b>chụp khoe Zalo/Facebook</b>). Hỗ trợ dựng <b>hàng loạt tới 10 học sinh từ CSV</b> và tải gói <code>.zip</code> một lần.</p>
+    </div>
+
+    <div class="card">
+      <h2>Bước 1. Chọn chế độ dữ liệu</h2>
+      <div class="tabs2">
+        <button class="chip on" id="mSingle" type="button" onclick="setMode('single')">1 Video tổng kết<br><small>Điền nhanh 1 học sinh</small></button>
+        <button class="chip" id="mBatch" type="button" onclick="setMode('batch')">Hàng loạt từ CSV<br><small>Tối đa 10 video + tải .ZIP</small></button>
+      </div>
+
+      <div id="boxSingle">
+        <div class="grid2">
+          <div><label>Tên học sinh / lớp / kênh</label><input type="text" id="ten" value="Minh Anh"></div>
+          <div><label>Kỳ tổng kết</label><input type="text" id="ky" value="Tuần 12 · Lớp 4"></div>
+        </div>
+        <div class="grid2">
+          <div><label>Con số nổi bật (Hero Stat)</label><input type="text" id="soLon" value="1250"></div>
+          <div><label>Đơn vị / nhãn con số</label><input type="text" id="donVi" value="câu hỏi đã luyện"></div>
+        </div>
+        <div class="grid3">
+          <div><label>Thế mạnh #1</label><input type="text" id="top1" value="IOE Tiếng Anh"></div>
+          <div><label>Thế mạnh #2</label><input type="text" id="top2" value="Trạng Nguyên Tiếng Việt"></div>
+          <div><label>Thế mạnh #3</label><input type="text" id="top3" value="Toán Violympic"></div>
+        </div>
+        <div class="grid2">
+          <div><label>Danh hiệu / Persona</label><input type="text" id="danhHieu" value="Chiến binh chăm chỉ"></div>
+          <div><label>So sánh / Chuỗi ngày học</label><input type="text" id="soSanh" value="Vượt 92% bạn cùng khối"></div>
+        </div>
+      </div>
+
+      <div id="boxBatch" class="hide">
+        <label>Dán bảng CSV (tối đa 10 dòng dữ liệu)</label>
+        <p class="row" style="margin:4px 0 8px">
+          <button class="btn ghost sm" type="button" onclick="fillCsvSample()">Nạp mẫu CSV 3 học sinh</button>
+          <input type="file" id="csvFile" accept=".csv,.txt" class="hide" onchange="loadCsvFile(this)">
+          <button class="btn ghost sm" type="button" onclick="$('csvFile').click()">Mở file .CSV</button>
+        </p>
+        <textarea id="batchCsv" placeholder="ten,ky,so_lon,don_vi,top1,top2,top3,danh_hieu,so_sanh"></textarea>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Bước 2. Phong cách &amp; xuất video</h2>
+      <div class="grid2">
+        <div>
+          <label>Khung hình</label>
+          <div class="tabs2">
+            <button class="chip on" id="kDoc" type="button" onclick="setKhung('doc')">Dọc 9:16</button>
+            <button class="chip" id="kNgang" type="button" onclick="setKhung('ngang')">Ngang 16:9</button>
+          </div>
+        </div>
+        <div>
+          <label>Bảng màu Wrapped</label>
+          <select id="theme" onchange="localStorage.setItem('tk_theme', this.value)">
+            <option value="tuoi_sang">Tươi sáng (Xanh – Vàng – Ngọc)</option>
+            <option value="vu_tru">Vũ trụ Neon (Tím – Hồng – Cyan)</option>
+            <option value="vang_kim">Vàng kim Vinh danh (Đen – Vàng đồng)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid2">
+        <div>
+          <label>Giọng đọc</label>
+          <select id="voice" onchange="localStorage.setItem('tk_voice', this.value)"></select>
+        </div>
+        <div>
+          <label>Nhạc nền</label>
+          <select id="nhac" onchange="localStorage.setItem('tk_nhac', this.value)"></select>
+        </div>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <span class="muted">Âm lượng nhạc: <b id="nvTxt">40%</b></span>
+        <input type="range" id="nhacVol" min="0" max="100" value="40" style="flex:1;max-width:260px" oninput="$('nvTxt').textContent=this.value+'%';localStorage.setItem('tk_nvol',this.value)">
+      </div>
+
+      <label style="display:flex;gap:10px;align-items:center;font-weight:500"><input type="checkbox" id="tighten" checked style="width:auto"> Siết nhịp thoại Shorts &amp; cân âm lượng chuẩn</label>
+      <label style="display:flex;gap:10px;align-items:center;font-weight:500"><input type="checkbox" id="foley" checked style="width:auto"> Hiệu ứng âm thanh chuyển cảnh (whoosh / pop)</label>
+
+      <p style="margin-top:16px"><button class="btn" id="go" onclick="make()">Tạo video Wrapped</button></p>
+      <div id="job"></div>
+    </div>
+
+    <div class="card">
+      <div class="row" style="justify-content:space-between">
+        <h2 style="margin:0">Bước 3. Video đã dựng</h2>
+        <button class="btn ghost sm" type="button" onclick="loadList()">Làm mới</button>
+      </div>
+      <div id="list" style="margin-top:12px"><p class="muted">Đang tải...</p></div>
+    </div>
+  </section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const escH = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function api(p, opt = {}) {
+  const r = await fetch(p, { ...opt, headers: { 'content-type': 'application/json', ...(opt.headers || {}) } });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error || ('Lỗi ' + r.status));
+  return d;
+}
+function show(id) { $('login').classList.toggle('hide', id !== 'login'); $('app').classList.toggle('hide', id !== 'app'); }
+
+let MODE = 'single', KHUNG = localStorage.getItem('tk_khung') || 'doc', POLL = null;
+
+function setMode(m) {
+  MODE = m === 'batch' ? 'batch' : 'single';
+  $('mSingle').classList.toggle('on', MODE === 'single');
+  $('mBatch').classList.toggle('on', MODE === 'batch');
+  $('boxSingle').classList.toggle('hide', MODE !== 'single');
+  $('boxBatch').classList.toggle('hide', MODE !== 'batch');
+}
+function setKhung(k) {
+  KHUNG = k === 'ngang' ? 'ngang' : 'doc';
+  localStorage.setItem('tk_khung', KHUNG);
+  $('kDoc').classList.toggle('on', KHUNG === 'doc');
+  $('kNgang').classList.toggle('on', KHUNG === 'ngang');
+}
+function fillCsvSample() {
+  $('batchCsv').value = `ten,ky,so_lon,don_vi,top1,top2,top3,danh_hieu,so_sanh
+Minh Anh,Tuần 12 - Lớp 4,1250,câu hỏi đã luyện,IOE Tiếng Anh,Trạng Nguyên Tiếng Việt,Toán Violympic,Chiến binh chăm chỉ,Vượt 92% bạn cùng khối
+Gia Huy,Tuần 12 - Lớp 5,980,câu hỏi đã luyện,Toán Violympic,Đấu trường VioEdu,IOE Tiếng Anh,Bậc thầy tốc độ,Chuỗi 14 ngày liên tiếp
+Khánh Chi,Tuần 12 - Lớp 3,1420,câu hỏi đã luyện,Trạng Nguyên Tiếng Việt,Kỹ năng sống,IOE Tiếng Anh,Ngôi sao tỏa sáng,Vượt 96% bạn cùng khối`;
+}
+async function loadCsvFile(inp) {
+  const f = inp.files[0]; if (!f) return;
+  $('batchCsv').value = await f.text();
+}
+function nhacKey(x) { return x && typeof x === 'object' ? (x.key || x.id || x.name || '') : String(x || ''); }
+async function loadMeta() {
+  const [g, nh] = await Promise.all([api('/api/giong').catch(() => ({ voices: [] })), api('/api/nhac').catch(() => ({ list: [] }))]);
+  let vh = '<option value="none">Chỉ nhạc nền (siêu nhanh, không giọng đọc)</option><optgroup label="Edge-TTS"><option value="edge:vi-VN-HoaiMyNeural">Hoài My (Edge-TTS)</option><option value="edge:vi-VN-NamMinhNeural">Nam Minh (Edge-TTS)</option></optgroup>';
+  if ((g.voices || []).length) vh += '<optgroup label="VieNeu">' + g.voices.map(v => `<option value="${escH(v)}">${escH(v)}</option>`).join('') + '</optgroup>';
+  $('voice').innerHTML = vh;
+  $('voice').value = localStorage.getItem('tk_voice') || 'edge:vi-VN-HoaiMyNeural';
+  const list = Array.isArray(nh) ? nh : (nh.list || []);
+  $('nhac').innerHTML = list.length ? list.map(x => `<option value="${escH(nhacKey(x))}">${escH(x.ten || nhacKey(x))}</option>`).join('') + '<option value="tat">Tắt nhạc</option>' : '<option value="tuoi_sang">Tươi sáng</option><option value="tat">Tắt nhạc</option>';
+  const sn = localStorage.getItem('tk_nhac') || 'tuoi_sang';
+  if ([...$('nhac').options].some(o => o.value === sn)) $('nhac').value = sn;
+  const nv = localStorage.getItem('tk_nvol') || '40'; $('nhacVol').value = nv; $('nvTxt').textContent = nv + '%';
+}
+function qaBadge(qa) {
+  if (!qa) return '';
+  return qa.pass ? `<span class="badge okb">QA OK</span>` : `<span class="badge wb" title="${escH((qa.warnings || []).join(' | '))}">QA cảnh báo</span>`;
+}
+function renderResult(id, info) {
+  const isNgang = info.khung === 'ngang' && !info.file;
+  const vUrl = isNgang ? `/tk/v/${id}/ngang` : `/tk/v/${id}`;
+  const dUrl = isNgang ? `/tk/v/${id}/ngang_tai` : `/tk/v/${id}/tai`;
+  let html = `<div class="ok">Xong: <b>${escH(info.title || 'Wrapped')}</b> · ${info.batch_count || 1} video · ${Math.round(info.seconds || 0)}s ${qaBadge(info.qa)}</div>`;
+  html += `<video controls playsinline src="${vUrl}"></video><p class="row"><a class="btn" href="${dUrl}">Lưu video</a> <a class="btn or" href="/tk/v/${id}/bia">Ảnh poster</a>${info.has_zip ? ` <a class="btn" href="/tk/v/${id}/zip">Tải cả gói .ZIP (${info.batch_count} video)</a>` : ''}${info.has_sheet ? ` <a class="btn ghost" href="/tk/v/${id}/sheet">Soi lưới cảnh</a>` : ''}</p>`;
+  if (info.dang_kenh) html += `<label>Gói đăng kênh</label><textarea style="min-height:130px;font-family:inherit" readonly>${escH(info.dang_kenh)}</textarea>`;
+  return html;
+}
+async function make() {
+  const body = {
+    khung: KHUNG, theme: $('theme').value, voice: $('voice').value, use_voice: $('voice').value !== 'none',
+    nhac: $('nhac').value, nhac_vol: +$('nhacVol').value, tighten: $('tighten').checked, foley: $('foley').checked,
+  };
+  if (MODE === 'batch') {
+    body.batch_csv = $('batchCsv').value.trim();
+    if (!body.batch_csv || body.batch_csv.split('\n').length < 2) return alert('Nhập CSV có dòng tiêu đề và ít nhất 1 dòng dữ liệu.');
+  } else {
+    body.data = {
+      ten: $('ten').value.trim(), ky: $('ky').value.trim(), so_lon: $('soLon').value.trim(), don_vi: $('donVi').value.trim(),
+      top1: $('top1').value.trim(), top2: $('top2').value.trim(), top3: $('top3').value.trim(),
+      danh_hieu: $('danhHieu').value.trim(), so_sanh: $('soSanh').value.trim(),
+    };
+  }
+  $('go').disabled = true; $('job').innerHTML = '<p><span class="spin"></span>Đang gửi lệnh dựng Wrapped...</p>';
+  try {
+    const j = await api('/api/tk/tao', { method: 'POST', body: JSON.stringify(body) });
+    localStorage.setItem('tk_job', j.id); watch(j.id);
+  } catch (e) { $('job').innerHTML = `<div class="warn">${escH(e.message)}</div>`; $('go').disabled = false; }
+}
+function watch(id) {
+  clearInterval(POLL); const t0 = Date.now();
+  const tick = async () => {
+    let s; try { s = await api('/api/tk/trangthai/' + id); } catch (e) { return; }
+    const sec = Math.round((Date.now() - t0) / 1000);
+    if (s.state === 'xong') { clearInterval(POLL); $('go').disabled = false; localStorage.removeItem('tk_job'); $('job').innerHTML = renderResult(id, s.info || {}); loadList(); }
+    else if (s.state === 'loi') { clearInterval(POLL); $('go').disabled = false; localStorage.removeItem('tk_job'); $('job').innerHTML = `<div class="warn">${escH(s.error || 'Lỗi')}</div>`; }
+    else $('job').innerHTML = `<p><span class="spin"></span>${s.state === 'cho' ? 'Đang chờ máy dựng...' : 'Đang dựng video Wrapped...'} <span class="muted">${sec}s</span></p>`;
+  };
+  tick(); POLL = setInterval(tick, 8000);
+}
+async function loadList() {
+  try {
+    const d = await api(window.dsUrl ? window.dsUrl('/api/tk/ds') : '/api/tk/ds');
+    const items = d.items || [];
+    $('list').innerHTML = items.length ? items.map(it => {
+      const isNg = it.khung === 'ngang';
+      return `<div class="item"><div><b>${escH(it.title || it.id)}</b></div><div class="muted" style="margin:4px 0 8px"><span class="badge">${it.batch_count || 1} video</span>${qaBadge(it.qa)}${Math.round(it.seconds || 0)}s</div>
+        <div class="row"><a class="btn sm" href="/tk/v/${it.id}${isNg ? '/ngang' : ''}">Xem</a><a class="btn ghost sm" href="/tk/v/${it.id}/${isNg ? 'ngang_tai' : 'tai'}">Tải video</a><a class="btn ghost sm" href="/tk/v/${it.id}/bia">Poster</a>
+        ${it.has_zip ? `<a class="btn or sm" href="/tk/v/${it.id}/zip">Tải .ZIP</a>` : ''}
+        ${it.has_sheet ? `<a class="btn ghost sm" href="/tk/v/${it.id}/sheet">Soi lưới cảnh</a>` : ''}
+        <button class="btn red sm" type="button" onclick="delVid('${it.id}')">Xóa</button></div></div>`;
+    }).join('') : '<p class="muted">Chưa có video Wrapped nào.</p>';
+    if (window.nutCu) window.nutCu($('list'), d.an || 0, loadList);
+  } catch (e) { $('list').innerHTML = `<div class="warn">${escH(e.message)}</div>`; }
+}
+async function delVid(id) { if (!confirm('Xóa video này?')) return; await api('/api/tk/xoa', { method: 'POST', body: JSON.stringify({ id }) }); loadList(); }
+async function login() { $('loginErr').innerHTML = ''; try { await api('/api/login', { method: 'POST', body: JSON.stringify({ pw: $('pw').value }) }); start(); } catch (e) { $('loginErr').innerHTML = `<div class="warn">${escH(e.message)}</div>`; } }
+async function start() {
+  try { await api('/api/tk/ds'); } catch (e) { return show('login'); }
+  show('app'); setKhung(KHUNG);
+  $('theme').value = localStorage.getItem('tk_theme') || 'tuoi_sang';
+  fillCsvSample(); loadMeta(); loadList();
+  const j = localStorage.getItem('tk_job'); if (j) watch(j);
+}
+start();
+</script>
+</body></html>

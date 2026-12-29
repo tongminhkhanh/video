@@ -221,6 +221,7 @@ def build_quiz_audio(parsed, voice, nhac, nhac_vol, read_opts, want_foley, work,
     clips = [LV.trim(LV.read_wav(w)) for w in wavs]
     if want_tighten:
         clips = [SK.tighten_clip(c, sr=sr) for c in clips]
+    clips = SK.level_clips(clips, sr=sr)
 
     parts = []
     t = 0.0
@@ -332,6 +333,7 @@ def build_quiz_audio(parsed, voice, nhac, nhac_vol, read_opts, want_foley, work,
     if peak > 0.96:
         mix = mix * (0.96 / peak)
 
+    qa_audio = SK.check_audio_mix(voice_sig, mix, sr=sr)
     wav_raw = os.path.join(work, 'audio_raw.wav')
     wav_out = os.path.join(work, 'audio.wav')
     pcm = (np.clip(mix, -1.0, 1.0) * 32767.0).astype(np.int16)
@@ -348,7 +350,7 @@ def build_quiz_audio(parsed, voice, nhac, nhac_vol, read_opts, want_foley, work,
         'outro': outro_span,
         'total': len(mix) / sr,
     }
-    return wav_out, tl, used_voice
+    return wav_out, tl, used_voice, qa_audio
 
 
 def wrap_lines(draw, text, font, max_w, max_lines=4):
@@ -688,8 +690,9 @@ def render_quiz_variant(parsed, raw_imgs, tl, wav_path, out_mp4, out_cover, w, h
     portrait = h > w
     qs = parsed['questions']
     n_q = len(qs)
-    brand = parsed['brand'] or 'THITONG.IO.VN'
-    cta = parsed['cta'] or 'Luyện miễn phí tại thitong.io.vn'
+    bk = SK.load_brand_kit()
+    brand = parsed['brand'] or bk['name']
+    cta = parsed['cta'] or bk['cta']
     total_sec = tl['total']
     max_opts = max(len(q['opts']) for q in qs)
     log(f'Dựng Đố vui {w}x{h} ({total_sec:.1f}s, {n_q} câu, max_opts={max_opts})...')
@@ -848,7 +851,7 @@ def run(job, out_dir):
     log(f'Đố vui: "{parsed["title"]}" | {len(qs)} câu | khung={khung} | giọng={voice} | song_ngu={bilingual}({en_voice}) | tighten={want_tighten} | đếm ngược={parsed["countdown"]}s')
 
     with tempfile.TemporaryDirectory() as work:
-        wav_path, tl, used_voice = build_quiz_audio(parsed, voice, nhac, nhac_vol, read_opts, want_foley, work, bilingual=bilingual, en_voice=en_voice, want_tighten=want_tighten)
+        wav_path, tl, used_voice, qa_audio = build_quiz_audio(parsed, voice, nhac, nhac_vol, read_opts, want_foley, work, bilingual=bilingual, en_voice=en_voice, want_tighten=want_tighten)
         raw_imgs = []
         muse_ok = 0
         can_muse = want_muse and MUSE.available()
@@ -888,6 +891,9 @@ def run(job, out_dir):
         sheet_path = os.path.join(out_dir, 'contact_sheet.jpg')
         has_sheet = SK.make_contact_sheet_from_mp4(primary, sheet_path)
         qa_m = SK.qa_motion_mp4(primary)
+        if not qa_audio.get('pass', True):
+            qa_m['warnings'] = list(qa_m.get('warnings') or []) + list(qa_audio.get('warnings') or [])
+            qa_m['pass'] = False
         dang_kenh = SK.write_publish_pack(
             os.path.join(out_dir, 'dang_kenh.txt'), parsed['title'], job.get('script', ''),
             mode='do_vui', seconds=tl['total'], extra_meta={'questions': len(qs)},
@@ -910,6 +916,7 @@ def run(job, out_dir):
             'has_sheet': bool(has_sheet),
             'has_kenh': True,
             'qa': qa_m,
+            'qa_audio': qa_audio,
             'dang_kenh': dang_kenh,
             'script': job.get('script', ''),
         }

@@ -414,6 +414,7 @@ def run(job, out_dir):
         clips = [LV.trim(LV.read_wav(p)) for p in wavs]
         if want_tighten:
             clips = [SK.tighten_clip(c, sr=44100) for c in clips]
+        clips = SK.level_clips(clips, sr=44100)
         sr = 44100
         parts = [np.zeros(int(LEAD * sr), np.float32)]
         t = LEAD
@@ -464,6 +465,7 @@ def run(job, out_dir):
         if peak > 0.96:
             mix = mix * (0.96 / peak)
 
+        qa_audio = SK.check_audio_mix(voice_sig, mix, clip_spans=[(st, en) for _, st, en in timeline], sr=sr)
         wav_raw = os.path.join(work, 'audio_raw.wav')
         wav_out = os.path.join(work, 'audio.wav')
         pcm = (np.clip(mix, -1.0, 1.0) * 32767.0).astype(np.int16)
@@ -510,6 +512,9 @@ def run(job, out_dir):
         sheet_path = os.path.join(out_dir, 'contact_sheet.jpg')
         has_sheet = SK.make_contact_sheet_from_mp4(primary, sheet_path)
         qa_m = SK.qa_motion_mp4(primary)
+        if not qa_audio.get('pass', True):
+            qa_m['warnings'] = list(qa_m.get('warnings') or []) + list(qa_audio.get('warnings') or [])
+            qa_m['pass'] = False
         dang_kenh = SK.write_publish_pack(os.path.join(out_dir, 'dang_kenh.txt'), parsed['title'], job.get('script', ''), mode='doi_thoai', seconds=total_sec)
 
         info = {
@@ -528,6 +533,7 @@ def run(job, out_dir):
             'has_sheet': bool(has_sheet),
             'has_kenh': True,
             'qa': qa_m,
+            'qa_audio': qa_audio,
             'dang_kenh': dang_kenh,
             'script': job.get('script', ''),
         }

@@ -1,0 +1,350 @@
+<!doctype html><html lang="vi"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Sơ đồ &amp; Isometric 2.5D – Video giải thích động</title>
+<style>
+  :root { --bg:#f7f3e9; --card:#fff; --ink:#17130f; --muted:#6b6359; --ac:#0f766e; --or:#d97706; --red:#c8202c; --line:#e4dccb; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; }
+  main { max-width:920px; margin:0 auto; padding:18px 16px 64px; }
+  h1 { margin:0 0 6px; font-size:24px; }
+  h2 { margin:0 0 10px; font-size:18px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:18px; margin-bottom:16px; }
+  .muted { color:var(--muted); font-size:14px; }
+  label { display:block; font-size:14px; font-weight:600; color:#4b433a; margin:12px 0 6px; }
+  input[type=text], input[type=password], select, textarea { width:100%; border:1.5px solid var(--line); border-radius:12px; padding:11px 12px; font:inherit; background:#fff; color:var(--ink); }
+  textarea { min-height:260px; resize:vertical; font-family:ui-monospace,Consolas,monospace; font-size:14px; line-height:1.55; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .promptbtns { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; margin-top:12px; }
+  .promptbtns button { border:1.5px solid var(--line); border-radius:12px; padding:11px 10px; background:#fff; color:var(--ink); font:700 14px/1.25 inherit; cursor:pointer; text-align:left; }
+  .promptbtns button.main { background:var(--ac); color:#fff; border-color:var(--ac); }
+  .promptbtns small { display:block; font-weight:400; font-size:12.5px; margin-top:4px; opacity:.88; }
+  .btn { border:0; border-radius:12px; padding:11px 16px; font:700 15px/1.2 inherit; cursor:pointer; background:var(--ac); color:#fff; text-decoration:none; display:inline-flex; align-items:center; justify-content:center; gap:6px; }
+  .btn.or { background:var(--or); }
+  .btn.ghost { background:#f1e8d8; color:var(--ink); }
+  .btn.red { background:var(--red); }
+  .btn.sm { padding:8px 12px; font-size:13.5px; }
+  .btn[disabled] { opacity:.5; cursor:not-allowed; }
+  .tabs3 { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+  .chip { border:1.5px solid var(--line); border-radius:12px; padding:10px 8px; font:600 14px inherit; background:#fff; color:var(--ink); cursor:pointer; text-align:center; }
+  .chip.on { border-color:var(--ac); background:#ccfbf1; color:#115e59; }
+  .hide { display:none!important; }
+  .ok { background:#e7f6ec; color:#155d37; border-radius:12px; padding:12px 14px; margin:10px 0; }
+  .warn { background:#fdecec; color:#9a1d24; border-radius:12px; padding:12px 14px; margin:10px 0; }
+  .spin { display:inline-block; width:16px; height:16px; border:2.5px solid #d5ccb9; border-top-color:var(--ac); border-radius:50%; animation:sp .8s linear infinite; vertical-align:-3px; margin-right:8px; }
+  @keyframes sp { to { transform:rotate(360deg); } }
+  video { width:100%; max-height:520px; border-radius:14px; background:#000; margin-top:8px; }
+  .item { border-top:1px solid var(--line); padding:12px 0; }
+  .item:first-child { border-top:0; padding-top:0; }
+  .badge { display:inline-block; font-size:12px; font-weight:700; padding:3px 8px; border-radius:99px; background:#ccfbf1; color:#115e59; margin-right:6px; }
+  .badge.okb { background:#dcfce7; color:#166534; }
+  .badge.wb { background:#fee2e2; color:#991b1b; }
+  @media(max-width:680px){ .grid2, .promptbtns { grid-template-columns:1fr; } .btn:not(.ghost):not(.sm) { width:100%; } }
+</style>
+</head><body>
+<main>
+  <section id="login" class="card hide">
+    <h1>Sơ đồ &amp; Isometric 2.5D</h1>
+    <p class="muted">Nhập mật khẩu trang web để bắt đầu.</p>
+    <label>Mật khẩu</label>
+    <input type="password" id="pw" onkeydown="if(event.key==='Enter')login()">
+    <p><button class="btn" onclick="login()">Vào xưởng</button></p>
+    <div id="loginErr"></div>
+  </section>
+
+  <section id="app" class="hide">
+    <div class="card">
+      <h1>Sơ đồ &amp; Khối tầng Isometric 2.5D</h1>
+      <p class="muted">Biến ý tưởng thành video giải thích sắc nét <b>không cần vẽ ảnh AI</b>: <b>Lưu đồ lộ dần (FLOW)</b>, <b>Biểu đồ cột đếm số (CHART)</b>, <b>Khối tầng Isometric 2.5D (ISO)</b> và <b>So sánh 2 cột (VS)</b> — áp màu tự động từ <b>Brand Kit</b>.</p>
+    </div>
+
+    <div class="card">
+      <h2>Bước 1. Chọn mẫu nhanh &amp; chép lệnh AI</h2>
+      <div class="grid2">
+        <div>
+          <label>Mảng nội dung</label>
+          <select id="preset" onchange="localStorage.setItem('sd_preset', this.value)">
+            <option value="thitong">Lộ trình 5 sân chơi thitong.io.vn</option>
+            <option value="toan">Quy trình giải bài &amp; So sánh mẹo học</option>
+            <option value="khoa_hoc">Cơ chế khoa học &amp; Số liệu trực quan</option>
+            <option value="tu_do">Tự do (mọi chủ đề)</option>
+          </select>
+        </div>
+        <div>
+          <label>Chủ đề cụ thể</label>
+          <input type="text" id="idea" oninput="localStorage.setItem('sd_idea', this.value)" placeholder="VD: 4 bước làm bài Trạng Nguyên không bị sập bẫy">
+        </div>
+      </div>
+
+      <div class="promptbtns">
+        <button class="main" type="button" onclick="copyWrite(this)">Chép lệnh viết kịch bản Sơ đồ<small>Tự phối FLOW / CHART / ISO / VS đúng chuẩn.</small></button>
+        <button type="button" onclick="copySuggest(this)">Gợi ý 10 chủ đề Infographic<small>Ưu tiên lộ trình, số liệu và so sánh dễ lưu lại.</small></button>
+      </div>
+
+      <div class="row" style="margin-top:12px">
+        <span class="muted">Mẫu thử sẵn:</span>
+        <button class="btn ghost sm" type="button" onclick="loadSample('thitong')">5 sân chơi thitong.io.vn (ISO + FLOW)</button>
+        <button class="btn ghost sm" type="button" onclick="loadSample('hoc_tap')">So sánh &amp; Biểu đồ điểm số (VS + CHART)</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Bước 2. Kịch bản sơ đồ &amp; xuất video</h2>
+      <p class="muted">Mỗi cảnh bắt đầu bằng <code>LOẠI: FLOW</code> / <code>CHART</code> / <code>ISO</code> / <code>VS</code>, dòng <code>TIÊU ĐỀ CẢNH:</code>, các ý <code>- ...</code> và dòng lời đọc <code>KỂ: ...</code>.</p>
+      <textarea id="script" oninput="onScript()" placeholder="TÊN: ...&#10;&#10;LOẠI: ISO&#10;TIÊU ĐỀ CẢNH: ...&#10;- Tầng 1 | IOE | 200 câu&#10;KỂ: ..."></textarea>
+      <p class="muted" id="stats" style="margin:6px 0 0"></p>
+
+      <label>Khung hình</label>
+      <div class="tabs3">
+        <button class="chip on" id="kDoc" type="button" onclick="setKhung('doc')">Dọc 9:16<br><small>TikTok · Shorts</small></button>
+        <button class="chip" id="kNgang" type="button" onclick="setKhung('ngang')">Ngang 16:9<br><small>YouTube</small></button>
+        <button class="chip" id="kCaHai" type="button" onclick="setKhung('ca_hai')">Cả hai<br><small>Dọc + Ngang</small></button>
+      </div>
+
+      <label>Kiểu phụ đề</label>
+      <div class="tabs3">
+        <button class="chip on" id="sPop" type="button" onclick="setSub('pop')">Pop từng từ<br><small>Ricks Clips</small></button>
+        <button class="chip" id="sViral" type="button" onclick="setSub('viral')">Cụm 2–3 chữ<br><small>Viền đen dày</small></button>
+        <button class="chip" id="sOff" type="button" onclick="setSub('off')">Tắt phụ đề<br><small>Chỉ sơ đồ + tiếng</small></button>
+      </div>
+
+      <label>Giọng đọc</label>
+      <select id="voice" onchange="localStorage.setItem('sd_voice', this.value)"></select>
+
+      <label>Nhạc nền</label>
+      <div class="row">
+        <select id="nhac" style="flex:1" onchange="nhacSave()"></select>
+        <button class="btn ghost sm" type="button" id="nhacPlay" onclick="nhacNghe()">▶ Nghe</button>
+      </div>
+      <div id="nhacMoTa" class="muted" style="margin-top:4px"></div>
+      <audio id="nhacAudio" class="hide" controls loop style="width:100%;margin-top:6px"></audio>
+      <div id="nhacVolBox" class="row" style="margin-top:8px">
+        <span class="muted">Âm lượng: <b id="nvTxt">32%</b></span>
+        <input type="range" id="nhacVol" min="0" max="100" value="32" style="flex:1;max-width:260px" oninput="nhacSave()">
+      </div>
+
+      <label style="display:flex;gap:10px;align-items:center;font-weight:500"><input type="checkbox" id="tighten" checked onchange="localStorage.setItem('sd_tighten', this.checked?'1':'0')" style="width:auto"> Siết nhịp thoại Shorts &amp; cân âm lượng chuẩn</label>
+      <label style="display:flex;gap:10px;align-items:center;font-weight:500"><input type="checkbox" id="foley" checked onchange="localStorage.setItem('sd_foley', this.checked?'1':'0')" style="width:auto"> Hiệu ứng âm thanh Foley (pop từng nút, whoosh chuyển sơ đồ)</label>
+
+      <p style="margin-top:16px"><button class="btn" id="go" onclick="make()">Tạo video Sơ đồ</button></p>
+      <div id="job"></div>
+    </div>
+
+    <div class="card">
+      <div class="row" style="justify-content:space-between">
+        <h2 style="margin:0">Bước 3. Video đã dựng &amp; Soi lưới cảnh</h2>
+        <button class="btn ghost sm" type="button" onclick="loadList()">Làm mới</button>
+      </div>
+      <div id="list" style="margin-top:12px"><p class="muted">Đang tải...</p></div>
+    </div>
+  </section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const escH = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function api(p, opt = {}) {
+  const r = await fetch(p, { ...opt, headers: { 'content-type': 'application/json', ...(opt.headers || {}) } });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error || ('Lỗi ' + r.status));
+  return d;
+}
+function show(id) { $('login').classList.toggle('hide', id !== 'login'); $('app').classList.toggle('hide', id !== 'app'); }
+
+const SAMPLES = {
+  thitong: `TÊN: Lộ trình 5 sân chơi Tiểu học miễn phí
+LOẠI: ISO
+TIÊU ĐỀ CẢNH: Hệ sinh thái 5 sân chơi tại thitong.io.vn
+- Tầng 1 | IOE Tiếng Anh | 200 câu nghe đọc
+- Tầng 2 | Toán Violympic | Bảng Việt & Anh
+- Tầng 3 | Đấu trường VioEdu | Bẫy nhanh 20 phút
+- Tầng 4 | Trạng Nguyên Tiếng Việt | Ca dao & đọc hiểu
+- Tầng 5 | Kỹ năng sống | An toàn & ứng xử
+KỂ: Chỉ cần một trang duy nhất thi tông chấm i ô chấm vê en, con có đủ năm sân chơi Tiểu học miễn phí từ lớp một đến lớp năm.
+
+LOẠI: FLOW
+TIÊU ĐỀ CẢNH: 4 bước ôn thi mỗi ngày 15 phút
+- Chọn khối lớp | Bắt đầu từ câu cơ bản
+- Luyện phản xạ | Tính giờ giống thi thật
+- Mở sổ tay sai | Hiểu kỹ lỗi hay vấp
+- Đua bảng xếp hạng | Giữ chuỗi chăm học
+KỂ: Mỗi ngày chỉ cần mười lăm phút theo đúng bốn bước này, con nhớ sâu kiến thức mà không hề bị áp lực.`,
+  hoc_tap: `TÊN: Học kiểu mới nhớ gấp đôi so với chép lại?
+LOẠI: VS
+TIÊU ĐỀ CẢNH: Hai cách ôn thi Tiểu học khác nhau ra sao?
+TRÁI: Học thụ động | PHẢI: Luyện chủ động
+- Thời gian: 2 giờ đọc lại | 20 phút làm đề
+- Khả năng nhớ: Quên sau 2 ngày | Nhớ lâu cả tháng
+- Biết lỗi sai: Khó phát hiện | Gom vào Sổ tay sai
+- Động lực: Nhanh chán | Tích sao & huy hiệu
+KỂ: So sánh hai cách ôn thi sẽ thấy rõ: luyện chủ động hai mươi phút hiệu quả hơn hẳn ngồi đọc đi đọc lại hai tiếng đồng hồ.
+
+LOẠI: CHART
+TIÊU ĐỀ CẢNH: Tỷ lệ ghi nhớ sau 7 ngày theo cách học
+- Đọc lại: 20 | %
+- Nghe giảng: 35 | %
+- Ghi tóm tắt: 60 | %
+- Tự làm đề: 88 | %
+KỂ: Khi con tự làm đề và sửa lỗi ngay, tỷ lệ ghi nhớ sau bảy ngày đạt tới tám mươi tám phần trăm, cao hơn gấp bốn lần chỉ ngồi đọc lại.`
+};
+
+let KHUNG = localStorage.getItem('sd_khung') || 'doc';
+let SUB_MODE = localStorage.getItem('sd_sub') || 'pop';
+let NHAC = [], POLL = null;
+
+async function copyTxt(text, btn, okMsg) {
+  let ok = 1;
+  try { await navigator.clipboard.writeText(text); }
+  catch (e) { const a = document.createElement('textarea'); a.value = text; document.body.append(a); a.select(); ok = document.execCommand('copy'); a.remove(); }
+  const old = btn.dataset.o || (btn.dataset.o = btn.innerHTML);
+  btn.textContent = ok ? okMsg : 'Không chép được';
+  setTimeout(() => { btn.innerHTML = old; }, 2200);
+}
+
+function copyWrite(btn) {
+  const idea = $('idea').value.trim() || 'Lộ trình ôn thi Tiểu học hiệu quả trên thitong.io.vn';
+  const prompt = `Bạn là biên kịch video Infographic & Isometric 2.5D ngắn (45–60 giây, lộ dần từng ý kiểu Progressive Disclosure).
+Chủ đề: ${idea}.
+
+HÃY DÙNG ĐÚNG 2–3 CẢNH, kết hợp các loại LOẠI: FLOW (lưu đồ từng bước), CHART (biểu đồ cột số liệu), ISO (khối tầng 2.5D), VS (so sánh 2 cột).
+ĐỊNH DẠNG BẮT BUỘC (không markdown, không **, số trong lời KỂ viết bằng chữ):
+TÊN: <Tiêu đề ngắn dưới 55 ký tự>
+
+LOẠI: ISO
+TIÊU ĐỀ CẢNH: <Tiêu đề cảnh>
+- Tầng 1 | <Tên ngắn> | <Mô tả 3-5 chữ>
+- Tầng 2 | <Tên ngắn> | <Mô tả 3-5 chữ>
+- Tầng 3 | <Tên ngắn> | <Mô tả 3-5 chữ>
+KỂ: <Lời đọc 1-2 câu ngắn gọn>
+
+LOẠI: CHART
+TIÊU ĐỀ CẢNH: <Tiêu đề biểu đồ>
+- <Nhãn A>: 25 | %
+- <Nhãn B>: 85 | %
+KỂ: <Lời đọc nhấn mạnh con số cao nhất>`;
+  copyTxt(prompt, btn, 'Đã chép lệnh viết Sơ đồ!');
+}
+
+function copySuggest(btn) {
+  const prompt = `Gợi ý 10 chủ đề video Sơ đồ / Biểu đồ / Isometric 2.5D ngắn 45 giây cho giáo dục Tiểu học & kiến thức phổ thông (cực dễ khiến người xem bấm LƯU). Mỗi chủ đề ghi: Tên video + Loại sơ đồ phù hợp (FLOW / CHART / ISO / VS).`;
+  copyTxt(prompt, btn, 'Đã chép gợi ý 10 chủ đề!');
+}
+
+function setKhung(k) {
+  KHUNG = ['doc', 'ngang', 'ca_hai'].includes(k) ? k : 'doc';
+  localStorage.setItem('sd_khung', KHUNG);
+  $('kDoc').classList.toggle('on', KHUNG === 'doc');
+  $('kNgang').classList.toggle('on', KHUNG === 'ngang');
+  $('kCaHai').classList.toggle('on', KHUNG === 'ca_hai');
+}
+function setSub(m) {
+  SUB_MODE = ['pop', 'viral', 'off'].includes(m) ? m : 'pop';
+  localStorage.setItem('sd_sub', SUB_MODE);
+  $('sPop').classList.toggle('on', SUB_MODE === 'pop');
+  $('sViral').classList.toggle('on', SUB_MODE === 'viral');
+  $('sOff').classList.toggle('on', SUB_MODE === 'off');
+}
+function loadSample(k) { $('script').value = SAMPLES[k] || SAMPLES.thitong; onScript(); }
+function onScript() {
+  const t = $('script').value; localStorage.setItem('sd_script', t);
+  const n = (t.match(/^LOẠI\s*:/gim) || []).length;
+  $('stats').textContent = n ? `Đã nhận diện ${Math.min(10, n)} cảnh sơ đồ.` : 'Chưa có dòng LOẠI: nào.';
+}
+
+function nhacKey(x) { return x && typeof x === 'object' ? (x.key || x.id || x.name || '') : String(x || ''); }
+async function loadNhac() {
+  const nh = await api('/api/nhac').catch(() => ({ list: [] }));
+  NHAC = Array.isArray(nh) ? nh : (nh.list || nh.nhac || []);
+  let h = '<option value="nhe_nhang">Nhẹ nhàng (mặc định)</option><option value="tat">Tắt nhạc nền</option>';
+  if (NHAC.length) h = NHAC.map(x => `<option value="${escH(nhacKey(x))}">${escH(x.ten || x.name || nhacKey(x))}</option>`).join('') + '<option value="tat">Tắt nhạc nền</option>';
+  $('nhac').innerHTML = h;
+  const saved = localStorage.getItem('sd_nhac') || 'nhe_nhang';
+  $('nhac').value = [...$('nhac').options].some(o => o.value === saved) ? saved : (NHAC[0] ? nhacKey(NHAC[0]) : 'tat');
+  $('nhacVol').value = localStorage.getItem('sd_nvol') || '32';
+  nhacShow();
+}
+function nhacShow() {
+  const k = $('nhac').value, n = NHAC.find(x => nhacKey(x) === k);
+  $('nhacMoTa').textContent = k === 'tat' ? 'Không nhạc nền.' : (n ? (n.mo_ta || '') : '');
+  $('nhacVolBox').style.display = k === 'tat' ? 'none' : 'flex';
+  $('nhacPlay').style.display = (k === 'tat' || !(n && n.file)) ? 'none' : '';
+  $('nvTxt').textContent = $('nhacVol').value + '%';
+  $('nhacAudio').volume = Math.min(1, 0.15 + $('nhacVol').value / 120);
+}
+function nhacSave() { localStorage.setItem('sd_nhac', $('nhac').value); localStorage.setItem('sd_nvol', $('nhacVol').value); nhacShow(); }
+function nhacNghe() {
+  const n = NHAC.find(x => nhacKey(x) === $('nhac').value); if (!n || !n.file) return;
+  const a = $('nhacAudio'); a.src = '/a/nhac/' + n.file; a.classList.remove('hide'); nhacShow(); a.play().catch(() => {});
+}
+async function loadMeta() {
+  const g = await api('/api/giong').catch(() => ({ voices: [], clones: [] }));
+  let vh = '<optgroup label="Siêu nhanh (Edge-TTS)"><option value="edge:vi-VN-HoaiMyNeural">Hoài My (Edge-TTS)</option><option value="edge:vi-VN-NamMinhNeural">Nam Minh (Edge-TTS)</option></optgroup>';
+  vh += '<optgroup label="VieNeu-TTS"><option value="auto:nu">Nữ (Bắc)</option><option value="auto:nam">Nam (Bắc)</option></optgroup>';
+  if ((g.voices || []).length) vh += '<optgroup label="Giọng VieNeu">' + g.voices.map(v => `<option value="${escH(v)}">${escH(v)}</option>`).join('') + '</optgroup>';
+  $('voice').innerHTML = vh;
+  $('voice').value = localStorage.getItem('sd_voice') || 'edge:vi-VN-HoaiMyNeural';
+  await loadNhac();
+}
+function qaBadge(qa) {
+  if (!qa) return '';
+  return qa.pass ? `<span class="badge okb">QA OK</span>` : `<span class="badge wb" title="${escH((qa.warnings || []).join(' | '))}">QA cảnh báo</span>`;
+}
+function renderResult(id, info) {
+  const hasDoc = !!(info.file || info.khung === 'doc' || info.khung === 'ca_hai');
+  const hasNgang = !!(info.file_ngang || info.khung === 'ngang' || info.khung === 'ca_hai');
+  let html = `<div class="ok">Xong: <b>${escH(info.title || 'Sơ đồ')}</b> · ${info.scenes || 0} cảnh · ${Math.round(info.seconds || 0)}s ${qaBadge(info.qa)}</div>`;
+  if (hasDoc) html += `<p><b>Bản dọc 9:16</b></p><video controls playsinline src="/sd/v/${id}"></video><p class="row"><a class="btn" href="/sd/v/${id}/tai">Lưu video dọc</a> <a class="btn or" href="/sd/v/${id}/bia">Bìa dọc</a>${info.has_sheet ? ` <a class="btn ghost" href="/sd/v/${id}/sheet">Soi lưới cảnh</a>` : ''}</p>`;
+  if (hasNgang) html += `<p><b>Bản ngang 16:9</b></p><video controls playsinline src="/sd/v/${id}/ngang"></video><p class="row"><a class="btn" href="/sd/v/${id}/ngang_tai">Lưu video ngang</a> <a class="btn or" href="/sd/v/${id}/bia_ngang">Bìa ngang</a></p>`;
+  if (info.dang_kenh) html += `<label>Gói đăng kênh</label><textarea style="min-height:140px;font-family:inherit" readonly>${escH(info.dang_kenh)}</textarea><p class="row" style="margin-top:6px"><a class="btn ghost sm" href="/sd/v/${id}/kenh">Tải dang_kenh.txt</a></p>`;
+  return html;
+}
+async function make() {
+  const script = $('script').value.trim(); if (script.length < 20) return alert('Kịch bản quá ngắn.');
+  $('go').disabled = true; $('job').innerHTML = '<p><span class="spin"></span>Đang gửi lệnh dựng Sơ đồ...</p>';
+  try {
+    const j = await api('/api/sd/tao', { method: 'POST', body: JSON.stringify({ script, khung: KHUNG, sub_style: SUB_MODE, voice: $('voice').value, nhac: $('nhac').value, nhac_vol: +$('nhacVol').value, tighten: $('tighten').checked, foley: $('foley').checked }) });
+    localStorage.setItem('sd_job', j.id); watch(j.id);
+  } catch (e) { $('job').innerHTML = `<div class="warn">${escH(e.message)}</div>`; $('go').disabled = false; }
+}
+function watch(id) {
+  clearInterval(POLL); const t0 = Date.now();
+  const tick = async () => {
+    let s; try { s = await api('/api/sd/trangthai/' + id); } catch (e) { return; }
+    const sec = Math.round((Date.now() - t0) / 1000);
+    if (s.state === 'xong') { clearInterval(POLL); $('go').disabled = false; localStorage.removeItem('sd_job'); $('job').innerHTML = renderResult(id, s.info || {}); loadList(); }
+    else if (s.state === 'loi') { clearInterval(POLL); $('go').disabled = false; localStorage.removeItem('sd_job'); $('job').innerHTML = `<div class="warn">${escH(s.error || 'Lỗi')}</div>`; }
+    else $('job').innerHTML = `<p><span class="spin"></span>${s.state === 'cho' ? 'Đang chờ máy dựng...' : 'Đang vẽ Sơ đồ & Isometric 2.5D...'} <span class="muted">${sec}s</span></p>`;
+  };
+  tick(); POLL = setInterval(tick, 8000);
+}
+async function loadList() {
+  try {
+    const d = await api(window.dsUrl ? window.dsUrl('/api/sd/ds') : '/api/sd/ds');
+    const items = d.items || [];
+    $('list').innerHTML = items.length ? items.map(it => {
+      const k = it.khung || 'doc', hasDoc = k === 'doc' || k === 'ca_hai', hasNgang = k === 'ngang' || k === 'ca_hai' || !!it.ngang;
+      return `<div class="item"><div><b>${escH(it.title || it.id)}</b></div><div class="muted" style="margin:4px 0 8px"><span class="badge">${it.scenes || 0} cảnh</span>${qaBadge(it.qa)}${Math.round(it.seconds || 0)}s</div>
+        <div class="row">${hasDoc ? `<a class="btn sm" href="/sd/v/${it.id}">Xem dọc</a><a class="btn ghost sm" href="/sd/v/${it.id}/tai">Tải dọc</a><a class="btn ghost sm" href="/sd/v/${it.id}/bia">Bìa</a>` : ''}
+        ${hasNgang ? `<a class="btn sm" href="/sd/v/${it.id}/ngang">Xem ngang</a><a class="btn ghost sm" href="/sd/v/${it.id}/ngang_tai">Tải ngang</a>` : ''}
+        ${it.has_sheet ? `<a class="btn ghost sm" href="/sd/v/${it.id}/sheet">Soi lưới cảnh</a>` : ''}
+        ${it.has_kenh ? `<a class="btn ghost sm" href="/sd/v/${it.id}/kenh">Gói đăng kênh</a>` : ''}
+        <button class="btn red sm" type="button" onclick="delVid('${it.id}')">Xóa</button></div></div>`;
+    }).join('') : '<p class="muted">Chưa có video Sơ đồ nào.</p>';
+    if (window.nutCu) window.nutCu($('list'), d.an || 0, loadList);
+  } catch (e) { $('list').innerHTML = `<div class="warn">${escH(e.message)}</div>`; }
+}
+async function delVid(id) { if (!confirm('Xóa video này?')) return; await api('/api/sd/xoa', { method: 'POST', body: JSON.stringify({ id }) }); loadList(); }
+async function login() { $('loginErr').innerHTML = ''; try { await api('/api/login', { method: 'POST', body: JSON.stringify({ pw: $('pw').value }) }); start(); } catch (e) { $('loginErr').innerHTML = `<div class="warn">${escH(e.message)}</div>`; } }
+async function start() {
+  try { await api('/api/sd/ds'); } catch (e) { return show('login'); }
+  show('app'); setKhung(KHUNG); setSub(SUB_MODE);
+  $('preset').value = localStorage.getItem('sd_preset') || 'thitong';
+  $('idea').value = localStorage.getItem('sd_idea') || '';
+  $('tighten').checked = localStorage.getItem('sd_tighten') !== '0';
+  $('foley').checked = localStorage.getItem('sd_foley') !== '0';
+  $('script').value = localStorage.getItem('sd_script') || SAMPLES.thitong;
+  onScript(); loadMeta(); loadList();
+  const j = localStorage.getItem('sd_job'); if (j) watch(j);
+}
+start();
+</script>
+</body></html>

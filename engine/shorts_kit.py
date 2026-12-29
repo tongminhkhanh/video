@@ -5,6 +5,7 @@
 3) Ảnh lưới contact_sheet.jpg & kiểm toán chuyển động qa_motion_mp4
 4) Ảnh bìa thumbnail kiểu viral & gói văn bản đăng kênh dang_kenh.txt
 """
+import json
 import os
 import re
 import shutil
@@ -17,6 +18,32 @@ from PIL import Image, ImageDraw, ImageFont
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 FONT_PATH = os.path.join(HERE, 'assets', 'fonts', 'Montserrat.ttf')
+BRAND_KIT_PATH = os.path.join(HERE, 'brand_kit.json')
+
+DEFAULT_BRAND_KIT = {
+    'name': 'THITONG.IO.VN',
+    'tagline': 'Cổng Luyện Thi Tiểu Học Miễn Phí',
+    'primary': '#f59e0b',
+    'accent': '#1d4ed8',
+    'cta': 'Luyện miễn phí tại thitong.io.vn',
+    'handle': '@thitong.io.vn',
+}
+
+
+def load_brand_kit():
+    """Đọc Brand Kit dùng chung từ engine/brand_kit.json (thiếu thì dùng mặc định)."""
+    bk = dict(DEFAULT_BRAND_KIT)
+    try:
+        if os.path.exists(BRAND_KIT_PATH):
+            data = json.load(open(BRAND_KIT_PATH, encoding='utf-8'))
+            if isinstance(data, dict):
+                for k in DEFAULT_BRAND_KIT:
+                    val = str(data.get(k) or '').strip()
+                    if val:
+                        bk[k] = val
+    except Exception:
+        pass
+    return bk
 
 
 def _khong_dau(s):
@@ -99,6 +126,120 @@ def master_wav(in_wav, out_wav, ff_exe='ffmpeg'):
     except Exception:
         pass
     return False
+
+
+def _active_speech_db(sig, sr=44100):
+    arr = np.asarray(sig, dtype=np.float32)
+    win = max(1, int(round(0.4 * sr)))
+    hop = max(1, int(round(0.1 * sr)))
+    if len(arr) < win:
+        rms = float(np.sqrt(np.mean(arr * arr) + 1e-12))
+        return float(20.0 * np.log10(rms + 1e-12))
+    rms_list = [float(np.sqrt(np.mean(arr[i:i + win] ** 2) + 1e-12)) for i in range(0, len(arr) - win + 1, hop)]
+    db = 20.0 * np.log10(np.asarray(rms_list, dtype=np.float32) + 1e-12)
+    act = db[db > db.max() - 20.0]
+    if len(act) == 0:
+        return -120.0
+    return float(10.0 * np.log10(np.mean(10.0 ** (act / 10.0)) + 1e-12))
+
+
+def level_clips(clips, sr=44100, target_db=-24.5, peak_cap_db=-1.5):
+    """Cân bằng âm lượng nói thực tế (400 ms) giữa các câu/nhân vật, hạn chế câu to câu nhỏ."""
+    out = []
+    for c in clips:
+        arr = np.asarray(c, dtype=np.float32)
+        if arr.ndim != 1 or len(arr) == 0:
+            out.append(arr)
+            continue
+        peak = float(np.abs(arr).max())
+        if peak < 1e-4:
+            out.append(arr)
+            continue
+        cur_db = _active_speech_db(arr, sr=sr)
+        if cur_db <= -80.0:
+            out.append(arr)
+            continue
+        gain_db = float(target_db) - cur_db
+        peak_db = 20.0 * np.log10(peak + 1e-12)
+        if peak_db + gain_db > float(peak_cap_db):
+            gain_db = float(peak_cap_db) - peak_db
+        gain_db = max(-18.0, min(18.0, gain_db))
+        scale = 10.0 ** (gain_db / 20.0)
+        out.append((arr * scale).astype(np.float32))
+    return out
+
+
+def check_audio_mix(voice_sig, mix_sig, clip_spans=None, sr=44100):
+    """Kiểm toán 4 luật trộn âm (chuyển thể từ lubomier/explainer-video-skill):
+    A) Các đoạn nói không lệch quá ±3.5 dB quanh trung vị
+    B) Nhạc + SFX (mix - voice) dưới L - 3 dB
+    C) Không có SFX tăng đột biến > 10 dB trong 100 ms lên trên L - 4 dB
+    D) Sample peak < -0.5 dBFS
+    """
+    v = np.asarray(voice_sig, dtype=np.float32)
+    m = np.asarray(mix_sig, dtype=np.float32)
+    n = min(len(v), len(m))
+    if n < int(0.5 * sr):
+        return {'pass': True, 'speech_db': -120.0, 'peak_db': -120.0, 'max_res_rel_db': -120.0, 'warnings': []}
+    v, m = v[:n], m[:n]
+
+    win = int(round(0.4 * sr))
+    hop = int(round(0.1 * sr))
+    idxs = range(0, n - win + 1, hop)
+
+    def _win_db(sig, a, b):
+        seg = sig[max(0, a):max(0, b)]
+        return float(20.0 * np.log10(np.sqrt(np.mean(seg * seg) + 1e-12))) if len(seg) else -120.0
+
+    vl = np.asarray([_win_db(v, i, i + win) for i in idxs], dtype=np.float32)
+    act = vl[vl > vl.max() - 20.0]
+    if len(act) == 0 or float(vl.max()) < -70.0:
+        return {'pass': True, 'speech_db': -120.0, 'peak_db': float(20.0 * np.log10(np.abs(m).max() + 1e-12)), 'max_res_rel_db': -120.0, 'warnings': []}
+    L = float(np.median(act))
+
+    warnings = []
+    if clip_spans:
+        beat_lvs = []
+        for idx_b, (st, en) in enumerate(clip_spans):
+            a = max(0, int(round(st * sr)))
+            b = min(n, int(round(en * sr)))
+            if b - a >= win:
+                lv = _active_speech_db(v[a:b], sr=sr)
+                if lv > -70.0:
+                    beat_lvs.append((idx_b + 1, lv))
+        if len(beat_lvs) >= 2:
+            med = float(np.median([x[1] for x in beat_lvs]))
+            bad_a = [f'#{bi} ({lv - med:+.1f} dB)' for bi, lv in beat_lvs if abs(lv - med) > 3.5]
+            if bad_a:
+                warnings.append('A: Lệch âm lượng câu nói: ' + ', '.join(bad_a[:4]))
+
+    res = m - v
+    rl = np.asarray([_win_db(res, i, i + win) for i in idxs], dtype=np.float32)
+    max_res = float(rl.max()) if len(rl) else -120.0
+    if max_res > L - 3.0:
+        k = int(np.argmax(rl))
+        warnings.append(f'B: Nhạc/SFX hơi lớn tại {k * 0.1:.1f}s ({max_res - L:+.1f} dB so với giọng).')
+
+    swin = max(1, int(round(0.05 * sr)))
+    shop = max(1, swin // 2)
+    short_l = np.asarray([_win_db(res, i, i + swin) for i in range(0, n - swin + 1, shop)], dtype=np.float32)
+    for i in range(4, len(short_l)):
+        jump = float(short_l[i] - short_l[i - 4])
+        if jump > 10.0 and float(short_l[i]) > L - 4.0:
+            warnings.append(f'C: Hiệu ứng tăng đột biến +{jump:.1f} dB tại {i * 0.025:.1f}s.')
+            break
+
+    peak_db = float(20.0 * np.log10(np.abs(m).max() + 1e-12))
+    if peak_db > -0.5:
+        warnings.append(f'D: Âm lượng đỉnh cao ({peak_db:.1f} dBFS), có nguy cơ rè.')
+
+    return {
+        'pass': len(warnings) == 0,
+        'speech_db': round(L, 1),
+        'peak_db': round(peak_db, 1),
+        'max_res_rel_db': round(max_res - L, 1),
+        'warnings': warnings,
+    }
 
 
 # =========================================================== 2) Phụ đề Pop từng từ
@@ -262,13 +403,69 @@ def make_contact_sheet_from_mp4(mp4_path, out_jpg, cols=4, rows=3):
         cap.release()
 
 
-def qa_motion_mp4(mp4_path, sample_fps=4):
-    """Kiểm toán nhanh MP4: phát hiện khung hình trống, đứng hình quá lâu và số lần chuyển cảnh."""
+def edge_scan_mp4(mp4_path, sample_fps=4):
+    """Quét hở viền trắng/đen trên 4 cạnh khung hình do camera pan/zoom 2.5D quá biên."""
     if not mp4_path or not os.path.exists(mp4_path):
-        return {'pass': False, 'dead_pct': 100.0, 'longest_dead_sec': 0.0, 'scene_changes': 0, 'blank_frames': 0, 'warnings': ['Không đọc được file video để kiểm toán.']}
+        return {'pass': True, 'runs': [], 'warnings': []}
     cap = cv2.VideoCapture(mp4_path)
     if not cap.isOpened():
-        return {'pass': False, 'dead_pct': 100.0, 'longest_dead_sec': 0.0, 'scene_changes': 0, 'blank_frames': 0, 'warnings': ['Không mở được file video để kiểm toán.']}
+        return {'pass': True, 'runs': [], 'warnings': []}
+    try:
+        fps = float(cap.get(cv2.CAP_PROP_FPS) or 30.0)
+        if fps <= 0:
+            fps = 30.0
+        step = max(1, int(round(fps / max(1, sample_fps))))
+        eff_step = step / fps
+        runs = []
+        idx = 0
+        si = 0
+        while True:
+            ok, fr = cap.read()
+            if not ok or fr is None:
+                break
+            if idx % step == 0:
+                gray = fr.mean(axis=2).astype(np.float32) if fr.ndim == 3 else fr.astype(np.float32)
+                fh, fw = gray.shape[:2]
+                if fh >= 120 and fw >= 120:
+                    y0, y1 = int(fh * 0.05), int(fh * 0.95)
+                    x0, x1 = int(fw * 0.05), int(fw * 0.95)
+                    strips = {
+                        'L': (gray[y0:y1, 0:8], gray[y0:y1, 40:48]),
+                        'R': (gray[y0:y1, fw - 8:fw], gray[y0:y1, fw - 48:fw - 40]),
+                        'T': (gray[0:8, x0:x1], gray[40:48, x0:x1]),
+                        'B': (gray[fh - 8:fh, x0:x1], gray[fh - 48:fh - 40, x0:x1]),
+                    }
+                    t = si * eff_step
+                    for edge, (outer, inner) in strips.items():
+                        out_m = float(outer.mean())
+                        in_m = float(inner.mean())
+                        in_std = float(inner.std())
+                        if (out_m >= 242.0 or out_m <= 18.0) and abs(out_m - in_m) > 18.0 and in_std > 4.0:
+                            if runs and runs[-1]['edge'] == edge and (t - runs[-1]['end']) <= eff_step + 1e-4:
+                                runs[-1]['end'] = round(t, 2)
+                            else:
+                                runs.append({'edge': edge, 'start': round(t, 2), 'end': round(t, 2), 'luma': round(out_m)})
+                si += 1
+            idx += 1
+        runs = [r for r in runs if (r['end'] - r['start']) >= 0.5]
+        warnings = []
+        if runs:
+            ex = ', '.join(f"{r['edge']} ({r['start']}-{r['end']}s)" for r in runs[:3])
+            warnings.append(f'Phát hiện nghi hở viền khung hình: {ex}.')
+        return {'pass': len(runs) == 0, 'runs': runs[:8], 'warnings': warnings}
+    except Exception:
+        return {'pass': True, 'runs': [], 'warnings': []}
+    finally:
+        cap.release()
+
+
+def qa_motion_mp4(mp4_path, sample_fps=4):
+    """Kiểm toán nhanh MP4: phát hiện khung hình trống, đứng hình quá lâu, hở viền và số lần chuyển cảnh."""
+    if not mp4_path or not os.path.exists(mp4_path):
+        return {'pass': False, 'dead_pct': 100.0, 'longest_dead_sec': 0.0, 'scene_changes': 0, 'blank_frames': 0, 'edge_runs': [], 'warnings': ['Không đọc được file video để kiểm toán.']}
+    cap = cv2.VideoCapture(mp4_path)
+    if not cap.isOpened():
+        return {'pass': False, 'dead_pct': 100.0, 'longest_dead_sec': 0.0, 'scene_changes': 0, 'blank_frames': 0, 'edge_runs': [], 'warnings': ['Không mở được file video để kiểm toán.']}
     try:
         fps = float(cap.get(cv2.CAP_PROP_FPS) or 30.0)
         if fps <= 0:
@@ -287,7 +484,7 @@ def qa_motion_mp4(mp4_path, sample_fps=4):
 
         n = len(frames)
         if n < 2:
-            return {'pass': True, 'dead_pct': 0.0, 'longest_dead_sec': 0.0, 'scene_changes': 0, 'blank_frames': 0, 'warnings': []}
+            return {'pass': True, 'dead_pct': 0.0, 'longest_dead_sec': 0.0, 'scene_changes': 0, 'blank_frames': 0, 'edge_runs': [], 'warnings': []}
 
         blank_frames = sum(1 for fr in frames if float(fr.std()) < 4.0)
         dead_flags = []
@@ -331,16 +528,20 @@ def qa_motion_mp4(mp4_path, sample_fps=4):
         if dead_pct > 45.0:
             warnings.append(f'Tỷ lệ khung ít chuyển động cao ({dead_pct:.1f}%).')
 
+        edge = edge_scan_mp4(mp4_path, sample_fps=sample_fps)
+        warnings.extend(edge.get('warnings') or [])
+
         return {
             'pass': len(warnings) == 0,
             'dead_pct': round(dead_pct, 1),
             'longest_dead_sec': round(longest_dead_sec, 2),
             'scene_changes': int(scene_changes),
             'blank_frames': int(blank_frames),
+            'edge_runs': edge.get('runs') or [],
             'warnings': warnings,
         }
     except Exception as e:
-        return {'pass': False, 'dead_pct': 0.0, 'longest_dead_sec': 0.0, 'scene_changes': 0, 'blank_frames': 0, 'warnings': [f'Lỗi kiểm toán: {e}']}
+        return {'pass': False, 'dead_pct': 0.0, 'longest_dead_sec': 0.0, 'scene_changes': 0, 'blank_frames': 0, 'edge_runs': [], 'warnings': [f'Lỗi kiểm toán: {e}']}
     finally:
         cap.release()
 
@@ -452,6 +653,8 @@ def _build_hashtags(title, script_text, mode):
         'do_vui': ['#dovui', '#tracnghiem', '#thuthach'],
         'doi_thoai': ['#podcast', '#doithoai', '#kienthuc'],
         'dau_dau': ['#hoathinh', '#kechuyen', '#daudau'],
+        'so_do': ['#sodo', '#infographic', '#kienthuc'],
+        'tong_ket': ['#tongket', '#wrapped', '#vinhdanh'],
     }
     tags.extend(mode_tags.get(mode, ['#shorts', '#kienthuc']))
     if _is_edu_thitong(t):
@@ -483,7 +686,8 @@ def build_publish_pack(title, script_text, mode='kham_pha', seconds=0, extra_met
     if '#shorts' not in yt_title.lower():
         yt_title = f'{yt_title} #shorts'
 
-    is_edu = _is_edu_thitong(clean_title + ' ' + (script_text or '')[:1500]) or mode == 'do_vui'
+    is_edu = _is_edu_thitong(clean_title + ' ' + (script_text or '')[:1500]) or mode in ('do_vui', 'tong_ket')
+    bk = load_brand_kit()
     tags = _build_hashtags(clean_title, script_text, mode)
     tag_line = ' '.join(tags)
     kw_line = ', '.join(t.lstrip('#') for t in tags)
@@ -495,6 +699,10 @@ def build_publish_pack(title, script_text, mode='kham_pha', seconds=0, extra_met
         hook_q = 'Bạn có từng gặp tình huống y như trong clip chưa? Chia sẻ câu chuyện của bạn ở phần bình luận nhé!'
     elif mode == 'doi_thoai':
         hook_q = 'Bạn đồng ý với góc nhìn nào hơn? Để lại ý kiến ở bình luận nhé!'
+    elif mode == 'so_do':
+        hook_q = 'Bước nào trong sơ đồ bạn thấy hữu ích nhất? Lưu lại để áp dụng ngay nhé!'
+    elif mode == 'tong_ket':
+        hook_q = 'Tuần này bạn đạt được cột mốc nào rồi? Chia sẻ thành tích ở bình luận nhé!'
     else:
         hook_q = 'Chi tiết nào trong video làm bạn bất ngờ nhất? Bình luận cho mình biết nhé!'
 
@@ -502,10 +710,10 @@ def build_publish_pack(title, script_text, mode='kham_pha', seconds=0, extra_met
     if seconds:
         desc_lines.append(f'Thời lượng: {int(round(seconds))} giây.')
     if is_edu:
-        desc_lines.append('Luyện tập miễn phí Toán, Tiếng Việt, Tiếng Anh Tiểu học tại https://thitong.io.vn')
-        pin_line = 'Vào luyện thêm miễn phí 5 sân chơi Tiểu học (IOE, Violympic, VioEdu, Trạng Nguyên Tiếng Việt, Kỹ năng sống) tại https://thitong.io.vn — Nhớ ghi điểm số/cảm nhận của bạn ở đây nhé!'
+        desc_lines.append(f"{bk['cta']} ({bk['name']})")
+        pin_line = f"{bk['tagline']} — {bk['cta']}. Nhớ ghi điểm số/cảm nhận của bạn ở đây nhé!"
     else:
-        pin_line = f'Bạn muốn mình làm tiếp chủ đề nào? Nhắn xuống bình luận để mình dựng tập tiếp theo nhé!'
+        pin_line = 'Bạn muốn mình làm tiếp chủ đề nào? Nhắn xuống bình luận để mình dựng tập tiếp theo nhé!'
     desc_lines.append('')
     desc_lines.append(tag_line)
 
