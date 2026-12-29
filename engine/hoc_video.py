@@ -439,10 +439,16 @@ def transcribe_video(mp4_path, work_dir):
         return {'language': '', 'segments': [], 'full_text': '', 'hook_3s': '', 'word_count': 0}
 
     try:
+        import wave
         from faster_whisper import WhisperModel
+        with wave.open(wav_path, 'rb') as wf:
+            pcm = wf.readframes(wf.getnframes())
+        audio = np.frombuffer(pcm, dtype=np.int16).astype(np.float32) / 32768.0
+        if audio.size < 1600:
+            return {'language': '', 'segments': [], 'full_text': '', 'hook_3s': '', 'word_count': 0}
         model_name = os.environ.get('HV_WHISPER', 'base')
         model = WhisperModel(model_name, device='cpu', compute_type='int8')
-        segs_iter, info = model.transcribe(wav_path, language=None, beam_size=1, vad_filter=True)
+        segs_iter, info = model.transcribe(audio, language=None, beam_size=1, vad_filter=True)
         segs = []
         full_parts = []
         hook_parts = []
