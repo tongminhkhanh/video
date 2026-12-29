@@ -73,10 +73,15 @@ def parse(text):
     for gi, g in enumerate(groups):
         head = g[0]
         g = list(g)
-        mi = re.match(r'^(.*?@[A-Za-z0-9_./-]+)\s+([^@].*)$', head)   # "CHỮ TO | chữ nhỏ @hinh Lời đọc..." viết liền một dòng
-        if mi and '|' not in mi.group(2):
-            head = mi.group(1)
-            g = [head, mi.group(2)] + g[1:]
+        mm = re.search(r'@muse:\s*(.+)$', head, re.I)
+        muse_prompt = mm.group(1).strip() if mm else None
+        if mm:
+            head = head[:mm.start()].strip()
+        else:
+            mi = re.match(r'^(.*?@[A-Za-z0-9_./-]+)\s+([^@].*)$', head)   # "CHỮ TO | chữ nhỏ @hinh Lời đọc..." viết liền một dòng
+            if mi and '|' not in mi.group(2):
+                head = mi.group(1)
+                g = [head, mi.group(2)] + g[1:]
         imgs = re.findall(r'@([A-Za-z0-9_./-]+)', head)
         head = re.sub(r'\s*@[A-Za-z0-9_./-]+', '', head).strip()
         num = None
@@ -95,7 +100,7 @@ def parse(text):
         kind = KIND.get((imgs[0] if imgs else '').lower())
         say = ' '.join(says).strip() or ' '.join(p for p in parts if p)
         b = {'big': big, 'small': small, 'say': say, 'num': num,
-             'img': None if kind else (imgs[0] if imgs else None), 'cta': bool(imgs and imgs[0].lower() == 'logo')}
+             'img': None if kind else (imgs[0] if imgs else None), 'muse': muse_prompt, 'cta': bool(imgs and imgs[0].lower() == 'logo')}
         if kind:
             ok = len(items) >= (3 if kind == 'sosanh' else 2)
             if ok:
@@ -180,16 +185,16 @@ def school_photos(school):
     return out
 
 
-def pick_image(block, used=(), school=None):
+def pick_image_scored(block, used=(), school=None):
     idx = kho_index()
     img = block.get('img')
     if img and '/' in img:
-        return img if img.startswith('truong/') else 'truong/' + img
+        return (img if img.startswith('truong/') else 'truong/' + img), 99.0
     photos = school_photos(school)
     if img and img in photos:
-        return photos[img]['file']
+        return photos[img]['file'], 99.0
     if img and img in idx:
-        return img
+        return img, 99.0
     if photos:                                                  # video về trường: ưu tiên ảnh thật khớp nội dung
         text = (block['big'] + ' ' + block['small'] + ' ' + block['say']).lower()
         best, sc0 = None, 0
@@ -200,7 +205,7 @@ def pick_image(block, used=(), school=None):
             if sc > sc0:
                 best, sc0 = ph['file'], sc
         if best:
-            return best
+            return best, float(sc0) + 10.0
     big = (block['big'] + ' ' + block['small']).lower()
     say = block['say'].lower()
     words = [w for w in re.findall(r'\w+', khong_dau(big + ' ' + say)) if w not in STOP and len(w) > 2]
@@ -220,9 +225,13 @@ def pick_image(block, used=(), school=None):
     if best is None:
         for name in ('tu_van_giai_thich', 'ho_so_du_hoc', 'hoc_tieng_han'):
             if name in idx:
-                return name
-        return next(iter(idx))
-    return best
+                return name, 0.0
+        return next(iter(idx)), 0.0
+    return best, score
+
+
+def pick_image(block, used=(), school=None):
+    return pick_image_scored(block, used, school)[0]
 
 
 if __name__ == '__main__':
