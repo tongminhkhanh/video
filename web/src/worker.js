@@ -603,7 +603,7 @@ export default {
       }
       // ---------- KHÁM PHÁ (video thiên nhiên / tài liệu đa chủ đề bằng Muse + Ken Burns) ----------
       if (p === '/api/kp/tao' && req.method === 'POST') {
-        const { script, khung, voice, nhac, nhac_vol, subs, sub_style } = await req.json();
+        const { script, khung, voice, nhac, nhac_vol, subs, sub_style, foley } = await req.json();
         if (!script || script.trim().length < 20) return err('Kịch bản quá ngắn.');
         if (script.length > 45000) return err('Kịch bản quá dài.');
         const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -616,6 +616,7 @@ export default {
           nhac_vol: Math.max(0, Math.min(100, Number(nhac_vol ?? 45) || 0)),
           subs: subs !== false,
           sub_style: sub_style === 'pill' ? 'pill' : 'viral',
+          foley: foley !== false,
         });
         const r = await gh(env, `/actions/workflows/${KP_WF}/dispatches`, {
           method: 'POST', body: JSON.stringify({ ref: 'main', inputs: { job_id: id, job } }),
