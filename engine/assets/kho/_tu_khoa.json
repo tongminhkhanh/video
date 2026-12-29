@@ -3616,5 +3616,13 @@
    "bút"
   ],
   "may_ve": 1
+ },
+ "ve_may_tinh_cai_dien_thoai_cu": {
+  "ten": "máy tính và cái điện thoại cũ",
+  "tu_khoa": [
+   "máy tính",
+   "điện thoại cũ"
+  ],
+  "may_ve": 1
  }
 }
