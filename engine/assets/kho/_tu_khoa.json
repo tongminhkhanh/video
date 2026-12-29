@@ -3638,5 +3638,61 @@
    "ôn học kì"
   ],
   "muse": true
+ },
+ "luyen_thi_tieu_hoc": {
+  "ten": "Luyện thi Tiểu học",
+  "tu_khoa": [
+   "luyện thi tiểu học"
+  ],
+  "muse": true
+ },
+ "thitong_io_vn": {
+  "ten": "thitong.io.vn",
+  "tu_khoa": [
+   "thitong.io.vn"
+  ],
+  "muse": true
+ },
+ "5_san_choi": {
+  "ten": "5 sân chơi",
+  "tu_khoa": [
+   "5 sân chơi"
+  ],
+  "muse": true
+ },
+ "thi_thu_mo_phong": {
+  "ten": "Thi thử mô phỏng",
+  "tu_khoa": [
+   "thi thử mô phỏng"
+  ],
+  "muse": true
+ },
+ "on_sgk": {
+  "ten": "Ôn SGK",
+  "tu_khoa": [
+   "ôn sgk"
+  ],
+  "muse": true
+ },
+ "cam_nang_24_bai": {
+  "ten": "Cẩm nang 24 bài",
+  "tu_khoa": [
+   "cẩm nang 24 bài"
+  ],
+  "muse": true
+ },
+ "sao_cham_hoc": {
+  "ten": "Sao Chăm Học",
+  "tu_khoa": [
+   "sao chăm học"
+  ],
+  "muse": true
+ },
+ "khong_can_dang_nhap": {
+  "ten": "Không cần đăng nhập",
+  "tu_khoa": [
+   "không cần đăng nhập"
+  ],
+  "muse": true
  }
 }
