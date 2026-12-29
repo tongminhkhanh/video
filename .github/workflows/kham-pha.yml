@@ -65,6 +65,7 @@ jobs:
           MUSE_KEY: ${{ secrets.MUSE_KEY }}
           MUSE_MODEL: ${{ secrets.MUSE_MODEL }}
         run: |
+          ~/venv/bin/python -c "import edge_tts" 2>/dev/null || ~/venv/bin/pip install -q edge-tts
           printf '%s' "$JOB" > job.json
           ~/venv/bin/python engine/kham_pha.py job.json out
 
