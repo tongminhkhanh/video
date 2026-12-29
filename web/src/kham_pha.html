@@ -1,0 +1,302 @@
+<!doctype html><html lang="vi"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Khám phá – Phim tài liệu & Thiên nhiên AI</title>
+<style>
+  :root { --bg:#f7f3e9; --card:#fff; --ink:#17130f; --muted:#6b6359; --ac:#1b6b4a; --or:#ee8014; --red:#c8202c; --line:#e4dccb; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; }
+  main { max-width:920px; margin:0 auto; padding:18px 16px 64px; }
+  h1 { margin:0 0 6px; font-size:24px; }
+  h2 { margin:0 0 10px; font-size:18px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:18px; margin-bottom:16px; }
+  .muted { color:var(--muted); font-size:14px; }
+  label { display:block; font-size:14px; font-weight:600; color:#4b433a; margin:12px 0 6px; }
+  input[type=text], input[type=password], select, textarea { width:100%; border:1.5px solid var(--line); border-radius:12px; padding:11px 12px; font:inherit; background:#fff; color:var(--ink); }
+  textarea { min-height:240px; resize:vertical; font-family:ui-monospace,Consolas,monospace; font-size:14.5px; line-height:1.55; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .btn { border:0; border-radius:12px; padding:11px 16px; font:700 15px/1.2 inherit; cursor:pointer; background:var(--ac); color:#fff; text-decoration:none; display:inline-flex; align-items:center; justify-content:center; gap:6px; }
+  .btn.or { background:var(--or); }
+  .btn.ghost { background:#f1e8d8; color:var(--ink); }
+  .btn.red { background:var(--red); }
+  .btn[disabled] { opacity:.5; cursor:not-allowed; }
+  .tabs3 { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+  .chip { border:1.5px solid var(--line); border-radius:12px; padding:10px 8px; font:600 14px inherit; background:#fff; color:var(--ink); cursor:pointer; text-align:center; }
+  .chip.on { border-color:var(--ac); background:#e7f4ee; color:#124d34; }
+  .hide { display:none!important; }
+  .ok { background:#e7f6ec; color:#155d37; border-radius:12px; padding:12px 14px; margin:10px 0; }
+  .warn { background:#fdecec; color:#9a1d24; border-radius:12px; padding:12px 14px; margin:10px 0; }
+  .spin { display:inline-block; width:16px; height:16px; border:2.5px solid #d5ccb9; border-top-color:var(--ac); border-radius:50%; animation:sp .8s linear infinite; vertical-align:-3px; margin-right:8px; }
+  @keyframes sp { to { transform:rotate(360deg); } }
+  video { width:100%; max-height:520px; border-radius:14px; background:#000; margin-top:8px; }
+  .item { border-top:1px solid var(--line); padding:12px 0; }
+  .item:first-child { border-top:0; padding-top:0; }
+  .badge { display:inline-block; font-size:12px; font-weight:700; padding:3px 8px; border-radius:99px; background:#eef1eb; color:#2f4c3d; margin-right:6px; }
+  @media(max-width:600px){ .btn:not(.ghost):not(.sm) { width:100%; } }
+</style>
+</head><body>
+<main>
+  <section id="login" class="card hide">
+    <h1>Khám phá – Phim tài liệu & Thiên nhiên</h1>
+    <p class="muted">Nhập mật khẩu trang web để bắt đầu.</p>
+    <label>Mật khẩu</label>
+    <input type="password" id="pw" onkeydown="if(event.key==='Enter')login()">
+    <p><button class="btn" onclick="login()">Vào xưởng</button></p>
+    <div id="loginErr"></div>
+  </section>
+
+  <section id="app" class="hide">
+    <div class="card">
+      <h1>Khám phá – Video thiên nhiên & đa chủ đề</h1>
+      <p class="muted">Ảnh tràn khung do <b>Muse</b> vẽ theo từng cảnh (không vẽ tay), chuyển động Ken Burns điện ảnh, chuyển cảnh mượt, giọng đọc VieNeu tiếng Việt và phụ đề karaoke. Hỗ trợ cả khung dọc 9:16 và khung ngang 16:9.</p>
+      <div class="row" style="margin-top:10px">
+        <button class="btn or" type="button" onclick="copyPrompt()">Chép câu lệnh nhờ AI viết kịch bản</button>
+        <button class="btn ghost" type="button" onclick="loadSample()">Dùng mẫu "Vòng đời của bướm"</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>1. Kịch bản</h2>
+      <p class="muted">Mỗi cảnh gồm dòng <code>CẢNH: mô tả hình ảnh</code> và dòng <code>KỂ: lời đọc tiếng Việt</code> (hoặc dán từng đoạn văn cách nhau 1 dòng trống). Dòng <code>PHONG CÁCH:</code> đầu kịch bản quyết định màu sắc &amp; chất liệu toàn bộ video (tối đa 20 cảnh).</p>
+      <textarea id="script" oninput="onScript()" placeholder="TÊN: ...&#10;PHONG CÁCH: National Geographic macro photography, natural sunlight...&#10;&#10;CẢNH: ...&#10;KỂ: ..."></textarea>
+      <p class="muted" id="stats" style="margin:6px 0 0"></p>
+
+      <label>Khung hình xuất video</label>
+      <div class="tabs3">
+        <button class="chip on" id="kDoc" type="button" onclick="setKhung('doc')">Dọc 9:16<br><small>TikTok · Shorts</small></button>
+        <button class="chip" id="kNgang" type="button" onclick="setKhung('ngang')">Ngang 16:9<br><small>YouTube</small></button>
+        <button class="chip" id="kCaHai" type="button" onclick="setKhung('ca_hai')">Cả hai<br><small>Dọc + Ngang</small></button>
+      </div>
+
+      <label>Giọng đọc</label>
+      <select id="voice" onchange="localStorage.setItem('kp_voice', this.value)"></select>
+
+      <label>Nhạc nền</label>
+      <div class="row">
+        <select id="nhac" style="flex:1" onchange="localStorage.setItem('kp_nhac', this.value)"></select>
+        <span class="muted">Âm lượng: <b id="nvTxt">45%</b></span>
+        <input type="range" id="nhacVol" min="0" max="100" value="45" style="width:130px" oninput="$('nvTxt').textContent=this.value+'%';localStorage.setItem('kp_nvol',this.value)">
+      </div>
+
+      <label style="display:flex;gap:10px;align-items:center;font-weight:500">
+        <input type="checkbox" id="subs" checked onchange="localStorage.setItem('kp_subs', this.checked?'1':'0')" style="width:auto">
+        Hiện phụ đề karaoke từng chữ ở phần dưới video
+      </label>
+
+      <p style="margin-top:16px"><button class="btn" id="go" onclick="make()">Tạo video Khám phá</button></p>
+      <div id="job"></div>
+    </div>
+
+    <div class="card">
+      <div class="row" style="justify-content:space-between">
+        <h2 style="margin:0">2. Video đã dựng</h2>
+        <button class="btn ghost sm" type="button" onclick="loadList()">Làm mới</button>
+      </div>
+      <div id="list" style="margin-top:12px"><p class="muted">Đang tải...</p></div>
+    </div>
+  </section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const escH = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function api(p, opt = {}) {
+  const r = await fetch(p, { ...opt, headers: { 'content-type': 'application/json', ...(opt.headers || {}) } });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error || ('Lỗi ' + r.status));
+  return d;
+}
+function show(id) { $('login').classList.toggle('hide', id !== 'login'); $('app').classList.toggle('hide', id !== 'app'); }
+
+const SAMPLE = `TÊN: Vòng đời kỳ diệu của loài bướm
+PHONG CÁCH: National Geographic macro nature photography, golden morning sunlight, crisp focus, rich natural colors, cinematic depth of field, no text, no watermark
+
+CẢNH: Extreme macro photograph of tiny pearlescent butterfly eggs clustered on the underside of a fresh vibrant green leaf with morning dewdrops
+KỂ: Mọi hành trình kỳ diệu của loài bướm đều bắt đầu từ những quả trứng nhỏ xíu nằm ẩn dưới mặt lá xanh.
+
+CẢNH: Macro photograph of a cute bright green caterpillar munching on a sunlit fresh leaf, sharp detail, blurred forest bokeh background
+KỂ: Chỉ vài ngày sau, trứng nở ra chú sâu bướm háu ăn. Nhiệm vụ duy nhất của nó là ăn lá liên tục để lớn thật nhanh.
+
+CẢNH: Close-up nature photograph of a shimmering emerald green chrysalis cocoon hanging safely from a slender tree branch in warm sunlight
+KỂ: Khi đã đủ lớn, sâu bướm tìm một cành cây kín đáo, treo mình lên và tự dệt nên chiếc kén nhộng tuyệt đẹp.
+
+CẢNH: Dramatic macro photograph of a colorful monarch butterfly slowly emerging from a translucent split chrysalis, unfolding delicate wet wings
+KỂ: Bên trong chiếc kén tĩnh lặng là phép màu biến hóa. Sau một đến hai tuần, lớp vỏ tách ra và một chú bướm rực rỡ bước ra ánh sáng.
+
+CẢNH: Wide sunlit meadow macro photograph of a vibrant butterfly spreading wide patterned wings flying above blooming wildflowers in golden hour
+KỂ: Đôi cánh khô dần dưới nắng sớm, sẵn sàng cho chuyến bay đầu tiên đi hút mật và thụ phấn cho muôn loài hoa.`;
+
+const AI_PROMPT = `Hãy viết kịch bản video ngắn dạng phim tài liệu / khám phá (khoảng 45–90 giây, 5 đến 10 cảnh) về chủ đề: [ĐIỀN CHỦ ĐỀ CỦA BẠN Ở ĐÂY].
+
+Giữ ĐÚNG định dạng sau để phần mềm tự động vẽ ảnh AI và đọc giọng tiếng Việt:
+TÊN: <Tiêu đề ngắn gọn dưới 60 ký tự>
+PHONG CÁCH: <Mô tả phong cách ảnh bằng tiếng Anh, VD: National Geographic macro nature photography, natural sunlight, cinematic, crisp detail, no text, no watermark>
+
+CẢNH: <Mô tả chi tiết 1 khung hình bằng tiếng Anh (chủ thể, ánh sáng, góc máy, bối cảnh), tuyệt đối không có chữ hay số trong ảnh>
+KỂ: <1–2 câu lời bình tiếng Việt tự nhiên, giàu hình ảnh, con số viết bằng chữ cho dễ đọc>
+
+(Lặp lại cặp CẢNH / KỂ cho từng cảnh, mỗi cảnh cách nhau 1 dòng trống. Không dùng dấu sao ** hay markdown.)`;
+
+let KHUNG = localStorage.getItem('kp_khung') || 'doc';
+let POLL = null;
+
+function setKhung(k) {
+  KHUNG = ['doc', 'ngang', 'ca_hai'].includes(k) ? k : 'doc';
+  localStorage.setItem('kp_khung', KHUNG);
+  $('kDoc').classList.toggle('on', KHUNG === 'doc');
+  $('kNgang').classList.toggle('on', KHUNG === 'ngang');
+  $('kCaHai').classList.toggle('on', KHUNG === 'ca_hai');
+}
+
+function loadSample() {
+  $('script').value = SAMPLE;
+  onScript();
+}
+
+async function copyPrompt() {
+  try { await navigator.clipboard.writeText(AI_PROMPT); alert('Đã chép câu lệnh! Dán vào ChatGPT hoặc Gemini rồi thay [ĐIỀN CHỦ ĐỀ CỦA BẠN Ở ĐÂY].'); }
+  catch (e) { prompt('Chép câu lệnh này:', AI_PROMPT); }
+}
+
+function onScript() {
+  const t = $('script').value;
+  localStorage.setItem('kp_script', t);
+  const blocks = t.split(/\n\s*\n/).map(s => s.trim()).filter(Boolean).filter(s => !/^(TÊN|TIÊU ĐỀ|PHONG CÁCH|CHỦ ĐỀ|KHUNG|GIỌNG|NHẠC)\s*:/i.test(s) || /^CẢNH\s*:/im.test(s));
+  const keLines = (t.match(/^KỂ\s*:.*$/gim) || []).map(l => l.replace(/^KỂ\s*:/i, '').trim());
+  const words = (keLines.length ? keLines.join(' ') : blocks.join(' ')).split(/\s+/).filter(Boolean).length;
+  const nScenes = Math.min(20, (t.match(/^CẢNH\s*:/gim) || []).length || blocks.length);
+  const sec = Math.max(0, Math.round(words / 3.8 + nScenes * 0.45 + 1));
+  $('stats').textContent = nScenes ? `Ước tính: ${nScenes} cảnh · ~${sec} giây (tối đa 20 cảnh)` : 'Chưa có cảnh nào.';
+}
+
+async function loadMeta() {
+  const [g, nh] = await Promise.all([api('/api/giong').catch(() => ({ voices: [], clones: [] })), api('/api/nhac').catch(() => ({ list: [] }))]);
+  let vh = '<optgroup label="Tự chọn"><option value="auto:nam">Nam (tự chọn giọng Bắc)</option><option value="auto:nu">Nữ (tự chọn giọng Bắc)</option></optgroup>';
+  if ((g.clones || []).length) vh += '<optgroup label="Giọng nhân bản">' + g.clones.map(c => `<option value="clone:${escH(c)}">${escH(c.replace(/\.[^.]+$/, '').replace(/_/g, ' '))}</option>`).join('') + '</optgroup>';
+  if ((g.voices || []).length) vh += '<optgroup label="Giọng VieNeu">' + g.voices.map(v => `<option value="${escH(v)}">${escH(v)}</option>`).join('') + '</optgroup>';
+  $('voice').innerHTML = vh;
+  $('voice').value = localStorage.getItem('kp_voice') || 'auto:nam';
+
+  const list = Array.isArray(nh) ? nh : (nh.list || nh.nhac || []);
+  let nhHtml = '<option value="nhe_nhang">Nhẹ nhàng (mặc định)</option><option value="tram_lang">Trầm lắng</option><option value="tuoi_sang">Tươi sáng</option><option value="tat">Tắt nhạc nền</option>';
+  if (list.length) {
+    nhHtml = list.map(x => `<option value="${escH(x.key || x.id || x.name || x)}">${escH(x.ten || x.name || x.key || x)}</option>`).join('') + '<option value="tat">Tắt nhạc nền</option>';
+  }
+  $('nhac').innerHTML = nhHtml;
+  $('nhac').value = localStorage.getItem('kp_nhac') || 'nhe_nhang';
+  const vol = localStorage.getItem('kp_nvol') || '45';
+  $('nhacVol').value = vol; $('nvTxt').textContent = vol + '%';
+  $('subs').checked = localStorage.getItem('kp_subs') !== '0';
+}
+
+function renderResult(id, info) {
+  const hasDoc = !!(info.file || info.khung === 'doc' || info.khung === 'ca_hai');
+  const hasNgang = !!(info.file_ngang || info.khung === 'ngang' || info.khung === 'ca_hai');
+  let html = `<div class="ok">Xong: <b>${escH(info.title || 'Khám phá')}</b> · ${Math.round(info.seconds || 0)}s · ${info.scenes || 0} cảnh (Muse: ${info.muse_ok || 0} ảnh)</div>`;
+  if (hasDoc) {
+    html += `<p style="margin:8px 0 4px"><b>Bản dọc 9:16</b></p><video controls playsinline src="/kp/v/${id}"></video>
+      <p class="row"><a class="btn" href="/kp/v/${id}/tai">Lưu video dọc</a> <a class="btn or" href="/kp/v/${id}/bia">Xem / Lưu ảnh bìa dọc</a></p>`;
+  }
+  if (hasNgang) {
+    html += `<p style="margin:12px 0 4px"><b>Bản ngang 16:9</b></p><video controls playsinline src="/kp/v/${id}/ngang"></video>
+      <p class="row"><a class="btn" href="/kp/v/${id}/ngang_tai">Lưu video ngang</a> <a class="btn or" href="/kp/v/${id}/bia_ngang">Xem / Lưu ảnh bìa ngang</a></p>`;
+  }
+  return html;
+}
+
+async function make() {
+  const script = $('script').value.trim();
+  if (script.length < 20) return alert('Kịch bản quá ngắn.');
+  $('go').disabled = true;
+  $('job').innerHTML = '<p><span class="spin"></span>Đang gửi lệnh dựng lên GitHub Actions...</p>';
+  try {
+    const j = await api('/api/kp/tao', {
+      method: 'POST',
+      body: JSON.stringify({
+        script, khung: KHUNG, voice: $('voice').value,
+        nhac: $('nhac').value, nhac_vol: +$('nhacVol').value, subs: $('subs').checked,
+      }),
+    });
+    localStorage.setItem('kp_job', j.id);
+    watch(j.id);
+  } catch (e) {
+    $('job').innerHTML = `<div class="warn">${escH(e.message)}</div>`;
+    $('go').disabled = false;
+  }
+}
+
+function watch(id) {
+  clearInterval(POLL);
+  const t0 = Date.now();
+  const tick = async () => {
+    let s;
+    try { s = await api('/api/kp/trangthai/' + id); } catch (e) { return; }
+    const sec = Math.round((Date.now() - t0) / 1000);
+    if (s.state === 'xong') {
+      clearInterval(POLL); $('go').disabled = false; localStorage.removeItem('kp_job');
+      $('job').innerHTML = renderResult(id, s.info || {});
+      loadList();
+    } else if (s.state === 'loi') {
+      clearInterval(POLL); $('go').disabled = false; localStorage.removeItem('kp_job');
+      $('job').innerHTML = `<div class="warn">${escH(s.error || 'Lỗi')}${s.url ? ` – <a href="${escH(s.url)}" target="_blank">xem chi tiết</a>` : ''}</div>`;
+    } else {
+      $('job').innerHTML = `<p><span class="spin"></span>${s.state === 'cho' ? 'Đang chờ máy dựng...' : 'Đang vẽ ảnh Muse, đọc giọng & ghép video...'} <span class="muted">${sec}s · có thể đóng trang và quay lại sau</span></p>`;
+    }
+  };
+  tick();
+  POLL = setInterval(tick, 8000);
+}
+
+async function loadList() {
+  try {
+    const d = await api(window.dsUrl ? window.dsUrl('/api/kp/ds') : '/api/kp/ds');
+    const items = d.items || [];
+    if (!items.length) {
+      $('list').innerHTML = '<p class="muted">Chưa có video Khám phá nào.</p>';
+    } else {
+      $('list').innerHTML = items.map(it => {
+        const k = it.khung || (it.ngang ? 'ca_hai' : 'doc');
+        const hasDoc = k === 'doc' || k === 'ca_hai';
+        const hasNgang = k === 'ngang' || k === 'ca_hai' || !!it.ngang;
+        return `<div class="item">
+          <div><b>${escH(it.title || it.id)}</b></div>
+          <div class="muted" style="margin:4px 0 8px"><span class="badge">${k === 'ca_hai' ? 'Dọc + Ngang' : k === 'ngang' ? 'Ngang 16:9' : 'Dọc 9:16'}</span>${Math.round(it.seconds || 0)}s · ${new Date(it.at).toLocaleString('vi-VN')}</div>
+          <div class="row">
+            ${hasDoc ? `<a class="btn sm" href="/kp/v/${it.id}">Xem dọc</a><a class="btn ghost sm" href="/kp/v/${it.id}/tai">Tải dọc</a><a class="btn ghost sm" href="/kp/v/${it.id}/bia">Bìa dọc</a>` : ''}
+            ${hasNgang ? `<a class="btn sm" href="/kp/v/${it.id}/ngang">Xem ngang</a><a class="btn ghost sm" href="/kp/v/${it.id}/ngang_tai">Tải ngang</a><a class="btn ghost sm" href="/kp/v/${it.id}/bia_ngang">Bìa ngang</a>` : ''}
+            <button class="btn red sm" type="button" onclick="delVid('${it.id}')">Xóa</button>
+          </div>
+        </div>`;
+      }).join('');
+    }
+    if (window.nutCu) window.nutCu($('list'), d.an || 0, loadList);
+  } catch (e) { $('list').innerHTML = `<div class="warn">${escH(e.message)}</div>`; }
+}
+
+async function delVid(id) {
+  if (!confirm('Xóa video này khỏi danh sách?')) return;
+  await api('/api/kp/xoa', { method: 'POST', body: JSON.stringify({ id }) });
+  loadList();
+}
+
+async function login() {
+  $('loginErr').innerHTML = '';
+  try {
+    await api('/api/login', { method: 'POST', body: JSON.stringify({ pw: $('pw').value }) });
+    start();
+  } catch (e) { $('loginErr').innerHTML = `<div class="warn">${escH(e.message)}</div>`; }
+}
+
+async function start() {
+  try { await api('/api/kp/ds'); } catch (e) { return show('login'); }
+  show('app');
+  setKhung(KHUNG);
+  $('script').value = localStorage.getItem('kp_script') || SAMPLE;
+  onScript();
+  loadMeta();
+  loadList();
+  const j = localStorage.getItem('kp_job');
+  if (j) watch(j);
+}
+
+start();
+</script>
+</body></html>
