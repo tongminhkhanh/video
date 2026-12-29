@@ -248,7 +248,7 @@
       </details>
       <label>Tô màu hình</label>
       <div class="tabs3"><button class="chip on" id="mauIt" type="button" onclick="mauSet('it')">2 ô điểm nhấn</button><button class="chip" id="mauHet" type="button" onclick="mauSet('het')">Tất cả các ô</button></div>
-      <label>Hotline hiện ở ô cuối video (dưới chữ "Inbox Du Học Hải Dương") và trong bài đăng</label>
+      <label>Liên hệ hiện ở ô cuối video (để trống nếu giữ nguyên dòng nhỏ của kịch bản) và trong bài đăng</label>
       <input type="text" id="phone" placeholder="VD: Hotline/Zalo: 09xx xxx xxx" onchange="localStorage.setItem('hdvt_contact', this.value)">
       <label style="display:flex;gap:10px;align-items:flex-start;color:#333;font-size:15px;margin-top:12px"><input type="checkbox" id="cta" checked onchange="localStorage.setItem('hdvt_cta', this.checked ? '1' : '0')" style="width:auto"> Cuối video: hiện lần lượt 4 biểu tượng tim · lưu · chia sẻ · theo dõi kèm tiếng "tách", và đọc câu "Thả tim, lưu video và theo dõi kênh…" nếu kịch bản chưa có</label>
       <p><button class="btn" id="go" onclick="make()">Tạo video</button></p>
@@ -970,11 +970,11 @@ function makePosts(scriptText) {
   const bl = d.blocks.filter(b => !b.cta);
   const cta = d.blocks.find(b => b.cta);
   const title = d.title || (bl[0] ? bl[0].big : 'Video du học');
-  const contact = (localStorage.getItem('hdvt_contact') || 'Hotline/Zalo: 0912 434 666').trim();
+  const contact = (localStorage.getItem('hdvt_contact') || '').trim();
   const tags = hashtags(scriptText);
   const hook = bl[0] ? bl[0].say : title;
   const points = bl.slice(1).map(b => (b.num ? b.num + '. ' : '✅ ') + b.big + (b.small ? ' – ' + b.small : ''));
-  const ctaLine = cta ? cta.say : 'Comment hoặc inbox Du Học Hải Dương để được tư vấn nhé!';
+  const ctaLine = cta ? cta.say : 'Thả tim, lưu video và theo dõi kênh nhé!';
   const src = d.source ? 'Nguồn: ' + d.source : '';
   const tiktok = [hook, '', points.slice(0, 4).join('\n'), '', ctaLine, contact, '', tags.join(' ')].filter((x, i, a) => x !== '' || a[i - 1] !== '').join('\n').trim().slice(0, 2200);
   const facebook = [title.toUpperCase(), '', hook, '', points.join('\n'), '', '👉 ' + ctaLine, contact ? '📞 ' + contact : '', src ? '\n📌 ' + src : '', '', tags.join(' ')].filter(x => x !== null).join('\n').replace(/\n{3,}/g, '\n\n').trim();
@@ -990,7 +990,7 @@ function postsBox(scriptText, id) {
     <textarea id="pt-${id}">${escH(POSTS[id].tiktok)}</textarea>
     <p class="row"><button class="btn or" onclick="copyPost('${id}', this)">Chép bài</button></p>
     <label>SĐT / Zalo thêm vào mọi bài (lưu lại cho lần sau)</label>
-    <input type="text" value="${escH(localStorage.getItem('hdvt_contact') || 'Hotline/Zalo: 0912 434 666')}" placeholder="VD: Hotline/Zalo 09xx xxx xxx" onchange="localStorage.setItem('hdvt_contact', this.value)">
+    <input type="text" value="${escH(localStorage.getItem('hdvt_contact') || '')}" placeholder="VD: Hotline/Zalo 09xx xxx xxx" onchange="localStorage.setItem('hdvt_contact', this.value)">
   </div>`;
 }
 function showPost(id, k, btn) {
@@ -1342,7 +1342,7 @@ async function start() {
   show('app'); buildIdx(); buildPaRx(); loadVoices(); loadNhac(); mauSet(MAU);
   $('script').value = localStorage.getItem('hdvt_script') || '';
   $('hotText').value = localStorage.getItem('hdvt_hot') || '';
-  $('phone').value = localStorage.getItem('hdvt_contact') || 'Hotline/Zalo: 0912 434 666';
+  $('phone').value = localStorage.getItem('hdvt_contact') || '';
   $('cta').checked = localStorage.getItem('hdvt_cta') !== '0';
   preview();
   const j = localStorage.getItem('hdvt_job'); if (j) watch(j);
