@@ -20,7 +20,7 @@ import json, os, re, unicodedata
 HERE = os.path.dirname(os.path.abspath(__file__))
 KHO = os.path.join(HERE, 'assets', 'kho')
 
-META = {'tieu de': 'title', 'nguon': 'source', 'giong': 'voice', 'truong': 'school'}
+META = {'tieu de': 'title', 'nguon': 'source', 'giong': 'voice', 'truong': 'school', 'phong cach': 'style', 'chu de': 'style'}
 ITEM_RX = re.compile(r'^\s*(?:[-•✓✔+*●▪◦·]|\u2013)\s+')                # dòng liệt kê trong ô so sánh / các bước / danh sách
 KIND = {'sosanh': 'sosanh', 'so_sanh': 'sosanh', 'cacbuoc': 'cacbuoc', 'cac_buoc': 'cacbuoc', 'timeline': 'cacbuoc',
         'danhsach': 'danhsach', 'danh_sach': 'danhsach', 'checklist': 'danhsach'}
@@ -45,7 +45,7 @@ def parse(text):
     text = don_dep(re.sub(r'[\u2060\ufffc\u200b\ufeff]', '', text))          # ký tự rác khi chép link từ ChatGPT
     # "TIÊU ĐỀ: ... NGUỒN: ..." dính chung một dòng -> tách ra
     text = re.sub(r'(?im)^((?:TIÊU ĐỀ|TIEU DE|NGUỒN|NGUON|GIỌNG|GIONG|TRƯỜNG|TRUONG)\s*:[^\n|]*?)\s+((?:NGUỒN|NGUON|GIỌNG|GIONG|TRƯỜNG|TRUONG)\s*:)', r'\1\n\2', text)
-    out = {'title': '', 'source': '', 'voice': '', 'school': '', 'blocks': [], 'warnings': []}
+    out = {'title': '', 'source': '', 'voice': '', 'school': '', 'style': '', 'blocks': [], 'warnings': []}
     groups, cur = [], []
     last_meta = None
     for raw in text.split('\n'):
