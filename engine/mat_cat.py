@@ -803,7 +803,7 @@ def generate_muse_images(scenes, style, aspect, stage_dir, use_muse):
     return images_map, subjects_map, puppets_map, muse_ok, subjects_ok, puppets_ok
 
 
-def render_variant(parsed, timeline, word_timings, mouth_env, wav_path, total_sec, sub_mode, palette, day_type, brand_kit, images_map, subjects_map, puppets_map, stickers_needed, out_mp4, out_cover, w, h, stage_dir):
+def render_variant(parsed, timeline, word_timings, mouth_env, wav_path, total_sec, sub_mode, palette, day_type, brand_kit, images_map, subjects_map, puppets_map, stickers_needed, out_mp4, out_cover, w, h, stage_dir, dna=None):
     from playwright.sync_api import sync_playwright
 
     scenes = parsed['scenes']
@@ -836,6 +836,7 @@ def render_variant(parsed, timeline, word_timings, mouth_env, wav_path, total_se
                 'w': w, 'h': h, 'palette': palette, 'day': day_type,
                 'brand': brand_kit, 'images': images_map, 'subjects': subjects_map,
                 'puppets': puppets_map, 'stickers': stickers_needed, 'scene_count': len(scenes),
+                'dna': dna or {},
             })
             page.wait_for_function('() => window.ready === true', timeout=30000)
 
@@ -960,20 +961,31 @@ def run(job, out_dir):
     sub_mode = str(job.get('sub_style') or 'viral').lower()
     if sub_mode not in ('pop', 'viral', 'off'):
         sub_mode = 'viral'
+    dna = job.get('render_dna') if isinstance(job.get('render_dna'), dict) else {}
+    style_override = str(job.get('style_override') or '').strip()
+    if style_override and not parsed.get('style'):
+        parsed['style'] = style_override
+    tts_rate = str(dna.get('tts_rate') or '+0%')
+    dna_trans = str(dna.get('transition_default') or '')
+    if dna_trans in VALID_TRANSITIONS:
+        for i, sc in enumerate(scenes):
+            if i > 0 and sc.get('trans', 'cat') == 'cat':
+                sc['trans'] = dna_trans
+
     want_tighten = job.get('tighten', True)
     want_foley = job.get('foley', True)
 
-    log(f'Mặt cắt Comic 2D: "{parsed["title"]}" | {len(scenes)} cảnh | day={day_type} | palette={palette} | khung={khung} | muse={use_muse}')
+    log(f'Mặt cắt Comic 2D: "{parsed["title"]}" | {len(scenes)} cảnh | day={day_type} | palette={palette} | khung={khung} | muse={use_muse} | dna={bool(dna)} | rate={tts_rate}')
 
     with tempfile.TemporaryDirectory() as work:
         say_texts = [LV.clean_say(sc['say']) for sc in scenes]
         try:
-            wavs = LV.tts_all(say_texts, voice, work)
+            wavs = LV.tts_all(say_texts, voice, work, rate=tts_rate)
         except Exception as e:
             if str(voice).startswith('edge:'):
                 fb_voice = 'auto:nam' if 'namminh' in str(voice).lower() else 'auto:nu'
                 log(f'Edge-TTS lỗi ({type(e).__name__}) -> tự chuyển sang VieNeu-TTS ({fb_voice}).')
-                wavs = LV.tts_all(say_texts, fb_voice, work)
+                wavs = LV.tts_all(say_texts, fb_voice, work, rate=tts_rate)
             else:
                 raise
         sr = 44100
@@ -1076,14 +1088,14 @@ def run(job, out_dir):
             render_variant(
                 parsed, timeline, word_timings, mouth_env, wav_out, total_sec, sub_mode, palette, day_type, bk,
                 images_map, subjects_map, puppets_map, stickers_needed,
-                os.path.join(out_dir, file_doc), os.path.join(out_dir, 'bia.jpg'), 1080, 1920, stage_dir,
+                os.path.join(out_dir, file_doc), os.path.join(out_dir, 'bia.jpg'), 1080, 1920, stage_dir, dna=dna,
             )
         if khung in ('ngang', 'ca_hai'):
             file_ngang = base + '_ngang_16x9.mp4'
             render_variant(
                 parsed, timeline, word_timings, mouth_env, wav_out, total_sec, sub_mode, palette, day_type, bk,
                 images_map, subjects_map, puppets_map, stickers_needed,
-                os.path.join(out_dir, file_ngang), os.path.join(out_dir, 'bia_ngang.jpg'), 1920, 1080, stage_dir,
+                os.path.join(out_dir, file_ngang), os.path.join(out_dir, 'bia_ngang.jpg'), 1920, 1080, stage_dir, dna=dna,
             )
 
         primary = os.path.join(out_dir, file_doc or file_ngang)
@@ -1100,7 +1112,7 @@ def run(job, out_dir):
             'file': file_doc, 'file_ngang': file_ngang, 'khung': khung,
             'palette': palette, 'day': day_type, 'scenes': len(scenes),
             'muse_ok': muse_ok, 'subjects_ok': subjects_ok, 'puppets_ok': puppets_ok,
-            'sub_mode': sub_mode, 'sub_sync': sub_sync,
+            'sub_mode': sub_mode, 'sub_sync': sub_sync, 'used_dna': bool(dna),
             'tighten': bool(want_tighten), 'seconds': round(total_sec, 1),
             'has_sheet': bool(has_sheet), 'has_kenh': True, 'qa': qa_m, 'qa_audio': qa_audio,
             'dang_kenh': dang_kenh, 'script': job.get('script', ''),

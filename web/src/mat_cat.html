@@ -109,7 +109,8 @@
       <input type="text" id="idea" oninput="localStorage.setItem('mc_idea', this.value)" placeholder="VD: Thang máy đứt cáp có rơi tự do xuống đáy không?">
 
       <label>Công thức đối thủ đã học <span class="muted">(tùy chọn — tạo tại <a href="/hoc-video">Học đối thủ</a>)</span></label>
-      <select id="stylePreset" onchange="localStorage.setItem('mc_spreset', this.value)"><option value="">Không dùng (mặc định)</option></select>
+      <select id="stylePreset" onchange="onPresetChange()"><option value="">Không dùng (mặc định)</option></select>
+      <div id="dnaBadge" class="muted" style="margin-top:4px"></div>
 
       <div class="promptbtns">
         <button class="main" type="button" onclick="copyWrite(this)">Chép lệnh viết Mặt cắt Comic 2D<small>Muse-first đúng nét mực đậm + 3 cỡ góc + chủ thể động.</small></button>
@@ -408,14 +409,25 @@ function presetBlock(pr) {
   if (!pr) return '';
   return `\n\nCÔNG THỨC ĐỐI THỦ ĐÃ HỌC ("${pr.name}"):\n- Hook 3s: ${pr.hook_rule || '-'}\n- Nhịp cắt: ${pr.pacing_rule || '-'}\n- Bố cục: ${pr.camera_rule || '-'}\n- Phụ đề: ${pr.caption_rule || '-'}\n- Phong cách: ${pr.visual_style || '-'}\n- Bảng màu: ${(pr.palette || []).join(', ')}\n- Ghi chú: ${pr.prompt_addon || '-'}`;
 }
+function onPresetChange() {
+  localStorage.setItem('mc_spreset', $('stylePreset').value);
+  const pr = curStylePreset();
+  const el = $('dnaBadge');
+  if (!el) return;
+  if (pr && pr.render_dna) {
+    const d = pr.render_dna;
+    el.innerHTML = `<span class="badge">80% DNA đang bật</span> ${escH(d.layout === 'fullscreen' ? 'Full-screen' : '3 tầng đáy ' + Math.round((d.ground_y_ratio || 0.72) * 100) + '%')} · giọng ${escH(d.tts_rate || '+0%')} · phụ đề ${Math.round((d.sub_y_ratio || 0.8) * 100)}% · màu nhấn ${escH(d.sub_active_color || '#ffd43b')} · chuyển ${escH(d.transition_default || 'cat')}`;
+  } else el.textContent = '';
+}
 async function loadStylePresets() {
   const d = await api('/api/presets').catch(() => ({ items: [] }));
   STYLE_PRESETS = (d.items || []).filter(x => !x.mode || x.mode === 'mat_cat');
   const el = $('stylePreset');
   if (!el) return;
-  el.innerHTML = '<option value="">Không dùng (mặc định)</option>' + STYLE_PRESETS.map(x => `<option value="${escH(x.id)}">${escH(x.name)}</option>`).join('');
+  el.innerHTML = '<option value="">Không dùng (mặc định)</option>' + STYLE_PRESETS.map(x => `<option value="${escH(x.id)}">${escH(x.name)}${x.render_dna ? ' [DNA]' : ''}</option>`).join('');
   const saved = localStorage.getItem('mc_spreset') || '';
   if ([...el.options].some(o => o.value === saved)) el.value = saved;
+  onPresetChange();
 }
 
 function copyWrite(btn) {
@@ -610,6 +622,7 @@ async function make() {
   $('go').disabled = true;
   $('job').innerHTML = '<p><span class="spin"></span>Đang gửi lệnh dựng hoạt hình Mặt cắt 2D lên GitHub Actions...</p>';
   try {
+    const sp = curStylePreset();
     const j = await api('/api/mc/tao', {
       method: 'POST',
       body: JSON.stringify({
@@ -624,6 +637,8 @@ async function make() {
         tighten: $('tighten').checked,
         use_muse: $('useMuse').checked,
         foley: $('foley').checked,
+        render_dna: (sp && sp.render_dna) ? sp.render_dna : null,
+        style_override: (sp && sp.visual_style) ? sp.visual_style : '',
       }),
     });
     localStorage.setItem('mc_job', j.id);

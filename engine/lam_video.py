@@ -118,18 +118,40 @@ def trim(a, sr=44100):
 VOICES, USED_VOICE = [], ['']
 
 
-def tts_edge(texts, voice_name, work):
-    """Đọc lời tiếng Việt siêu nhanh qua edge-tts (miễn phí, không cần GPU/PyTorch)."""
+def _norm_tts_rate(rate):
+    """Chuẩn hóa chuỗi tốc độ Edge-TTS dạng '+15%' / '-10%' trong biên an toàn -25%..+35%."""
+    s = str(rate or '').strip()
+    m = re.fullmatch(r'([+-]?\d{1,2})%?', s)
+    if not m:
+        return '+0%'
+    pct = max(-25, min(35, int(m.group(1))))
+    return f'{pct:+d}%'
+
+
+def _apply_atempo_wav(wav_p, rate):
+    safe = _norm_tts_rate(rate)
+    if safe == '+0%':
+        return
+    pct = int(safe[:-1])
+    factor = max(0.78, min(1.32, 1.0 + pct / 100.0))
+    tmp_p = wav_p + '.spd.wav'
+    subprocess.run([FF, '-v', 'error', '-y', '-i', wav_p, '-af', f'atempo={factor:.3f}', '-ac', '1', '-ar', '44100', '-sample_fmt', 's16', tmp_p], check=True)
+    os.replace(tmp_p, wav_p)
+
+
+def tts_edge(texts, voice_name, work, rate='+0%'):
+    """Đọc lời tiếng Việt siêu nhanh qua edge-tts (miễn phí, hỗ trợ chỉnh tốc độ rate)."""
     import asyncio
     import edge_tts
 
+    safe_rate = _norm_tts_rate(rate)
     outs = []
 
     async def _gen_all():
         for i, txt in enumerate(texts):
             mp3_p = os.path.join(work, f'edge_{i:03d}.mp3')
             wav_p = os.path.join(work, f'say_{i:03d}.wav')
-            comm = edge_tts.Communicate(txt or ' ', voice_name)
+            comm = edge_tts.Communicate(txt or ' ', voice_name, rate=safe_rate)
             await comm.save(mp3_p)
             subprocess.run([FF, '-v', 'error', '-y', '-i', mp3_p, '-ac', '1', '-ar', '44100', '-sample_fmt', 's16', wav_p], check=True)
             os.remove(mp3_p)
@@ -150,15 +172,16 @@ def _fake_wavs(texts, work, prefix='say'):
     return outs
 
 
-def _tts_raw(texts, voice, work):
+def _tts_raw(texts, voice, work, rate='+0%'):
     """Đọc danh sách câu liền mạch bằng VieNeu-TTS hoặc Edge-TTS."""
+    safe_rate = _norm_tts_rate(rate)
     outs = [os.path.join(work, f'say_{i:03d}.wav') for i in range(len(texts))]
     if os.environ.get('FAKE_TTS'):
         return _fake_wavs(texts, work)
     if voice and voice.startswith('edge:'):
         USED_VOICE[0] = voice
         clean_edge = [VT.strip_emotion_tags(t) or ' ' for t in texts]
-        return tts_edge(clean_edge, voice[5:], work)
+        return tts_edge(clean_edge, voice[5:], work, rate=safe_rate)
     jf = os.path.join(work, 'tts.json')
     job = {'texts': texts, 'outs': outs, 'voice': voice or 'auto:nam'}
     if voice and voice.startswith('clone:'):                     # giọng nhân bản từ file ghi âm trong kho
@@ -177,15 +200,19 @@ def _tts_raw(texts, voice, work):
         USED_VOICE[0] = picked[0]
     if p.returncode != 0 or not all(os.path.exists(o) for o in outs):
         raise RuntimeError('Không tạo được giọng đọc VieNeu.\n' + (p.stderr or '')[-1500:])
+    if safe_rate != '+0%':
+        for o in outs:
+            _apply_atempo_wav(o, safe_rate)
     return outs
 
 
-def tts_all(texts, voice, work, en_voice='en-US-AriaNeural', auto_en=False):
+def tts_all(texts, voice, work, en_voice='en-US-AriaNeural', auto_en=False, rate='+0%'):
     """Đọc từng ô, tự tách [nghỉ Xs] và đoạn tiếng Anh [en]...[/en] (nếu có) thành từng mảnh rồi ghép chính xác."""
     if not texts:
         return []
+    safe_rate = _norm_tts_rate(rate)
     if not VT.needs_segmented_tts(texts, auto_en=auto_en):
-        return _tts_raw(texts, voice, work)
+        return _tts_raw(texts, voice, work, rate=safe_rate)
 
     plans = [VT.parse_speech_plan(t, auto_en=auto_en) for t in texts]
     vi_texts, en_texts = [], []
@@ -203,7 +230,7 @@ def tts_all(texts, voice, work, en_voice='en-US-AriaNeural', auto_en=False):
     if vi_texts:
         vi_dir = os.path.join(work, '_seg_vi')
         os.makedirs(vi_dir, exist_ok=True)
-        vi_wavs = _tts_raw(vi_texts, voice, vi_dir)
+        vi_wavs = _tts_raw(vi_texts, voice, vi_dir, rate=safe_rate)
 
     en_wavs = []
     if en_texts:
@@ -213,7 +240,7 @@ def tts_all(texts, voice, work, en_voice='en-US-AriaNeural', auto_en=False):
         if os.environ.get('FAKE_TTS'):
             en_wavs = _fake_wavs(en_texts, en_dir, prefix='en')
         else:
-            en_wavs = tts_edge(en_texts, en_name, en_dir)
+            en_wavs = tts_edge(en_texts, en_name, en_dir, rate=safe_rate)
 
     seg_wav = {}
     for i, j, idx in vi_slots:

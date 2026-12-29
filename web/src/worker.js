@@ -656,12 +656,52 @@ export default {
         return json({ ok: true });
       }
       // ---------- KHÁM PHÁ (video thiên nhiên / tài liệu đa chủ đề bằng Muse + Ken Burns / 2.5D) ----------
+      function cleanRenderDna(raw) {
+        if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+        const hexOk = (v) => /^#[0-9a-fA-F]{6}$/.test(String(v || '').trim());
+        const num = (v, lo, hi, fb) => {
+          const x = Number(v);
+          return Number.isFinite(x) ? Math.round(Math.max(lo, Math.min(hi, x)) * 100) / 100 : fb;
+        };
+        const out = {};
+        if (['cutaway_3tier', 'fullscreen'].includes(raw.layout)) out.layout = raw.layout;
+        if (raw.ground_y_ratio != null) out.ground_y_ratio = num(raw.ground_y_ratio, 0.62, 1.0, 0.72);
+        if (raw.title_y_ratio != null) out.title_y_ratio = num(raw.title_y_ratio, 0.05, 0.22, 0.10);
+        if (typeof raw.show_title === 'boolean') out.show_title = raw.show_title;
+        if (raw.sub_y_ratio != null) out.sub_y_ratio = num(raw.sub_y_ratio, 0.62, 0.90, 0.80);
+        if (hexOk(raw.sub_active_color)) out.sub_active_color = String(raw.sub_active_color).trim();
+        if (['pop', 'viral', 'pill', 'off'].includes(raw.sub_mode)) out.sub_mode = raw.sub_mode;
+        if (raw.tts_rate != null) {
+          const m = String(raw.tts_rate).trim().match(/^([+-]?\d{1,2})%?$/);
+          if (m) {
+            const pct = Math.max(-25, Math.min(35, parseInt(m[1], 10)));
+            out.tts_rate = (pct >= 0 ? '+' : '') + pct + '%';
+          }
+        }
+        if (['cat', 'mo_dan', 'truot_ngang', 'zoom_xuyen'].includes(raw.transition_default)) out.transition_default = raw.transition_default;
+        if (raw.palette_custom && typeof raw.palette_custom === 'object') {
+          const pc = {};
+          for (const k of ['skyTop', 'skyBot', 'soil', 'soilDeep', 'accent']) {
+            if (hexOk(raw.palette_custom[k])) pc[k] = String(raw.palette_custom[k]).trim();
+          }
+          if (Object.keys(pc).length) out.palette_custom = pc;
+        }
+        if (raw.grade && typeof raw.grade === 'object') {
+          out.grade = {
+            contrast: num(raw.grade.contrast, 0.9, 1.2, 1.0),
+            saturation: num(raw.grade.saturation, 0.8, 1.3, 1.0),
+            warmth: num(raw.grade.warmth, -0.15, 0.15, 0.0),
+          };
+        }
+        return Object.keys(out).length ? out : null;
+      }
       if (p === '/api/kp/tao' && req.method === 'POST') {
-        const { script, khung, voice, nhac, nhac_vol, subs, sub_style, foley, depth_25d, tighten, papercraft_3d } = await req.json();
+        const { script, khung, voice, nhac, nhac_vol, subs, sub_style, foley, depth_25d, tighten, papercraft_3d, render_dna, style_override } = await req.json();
         if (!script || script.trim().length < 20) return err('Kịch bản quá ngắn.');
         if (script.length > 45000) return err('Kịch bản quá dài.');
         const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-        const job = JSON.stringify({
+        const dna = cleanRenderDna(render_dna);
+        const jobObj = {
           id,
           script,
           khung: ['doc', 'ngang', 'ca_hai'].includes(khung) ? khung : 'doc',
@@ -674,7 +714,11 @@ export default {
           papercraft_3d: Boolean(papercraft_3d),
           foley: foley !== false,
           tighten: tighten !== false,
-        });
+        };
+        if (dna) jobObj.render_dna = dna;
+        const stOv = String(style_override || '').trim().slice(0, 600);
+        if (stOv) jobObj.style_override = stOv;
+        const job = JSON.stringify(jobObj);
         const r = await gh(env, `/actions/workflows/${KP_WF}/dispatches`, {
           method: 'POST', body: JSON.stringify({ ref: 'main', inputs: { job_id: id, job } }),
         });
@@ -950,6 +994,7 @@ export default {
           caption_rule: String(b.caption_rule || '').trim().slice(0, 300),
           palette,
           prompt_addon: String(b.prompt_addon || '').trim().slice(0, 400),
+          render_dna: cleanRenderDna(b.render_dna),
         };
         const cur = await ghJson(env, '/contents/engine/style_presets.json');
         let list = [];
@@ -1043,6 +1088,7 @@ export default {
           motion_score: i.motion_score || 0,
           recommended_mode: i.recommended_mode || 'kham_pha',
           palette: i.palette || [],
+          render_dna: i.render_dna || null,
           hook_3s: i.hook_3s || '',
           has_sheet: !!i.has_sheet,
           has_txt: !!i.has_txt,
@@ -1096,13 +1142,14 @@ export default {
       }
       // ---------- HOẠT HÌNH MẶT CẮT 2D LAI (VECTOR + MUSE + 3 TẦNG) ----------
       if (p === '/api/mc/tao' && req.method === 'POST') {
-        const { script, khung, sub_style, palette, day, voice, nhac, nhac_vol, tighten, use_muse, foley } = await req.json();
+        const { script, khung, sub_style, palette, day, voice, nhac, nhac_vol, tighten, use_muse, foley, render_dna, style_override } = await req.json();
         if (!script || script.trim().length < 20) return err('Kịch bản quá ngắn.');
         if (script.length > 45000) return err('Kịch bản quá dài.');
         const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
         const validPals = ['tan_hoa', 'sa_mac', 'dai_duong', 'dong_que', 'khoa_hoc'];
         const validDays = ['dat', 'bien', 'co_the', 'ky_thuat', 'hoc_duong'];
-        const job = JSON.stringify({
+        const dna = cleanRenderDna(render_dna);
+        const jobObj = {
           id, script,
           khung: ['doc', 'ngang', 'ca_hai'].includes(khung) ? khung : 'doc',
           sub_style: ['viral', 'pop', 'off'].includes(sub_style) ? sub_style : 'viral',
@@ -1114,7 +1161,11 @@ export default {
           tighten: tighten !== false,
           use_muse: use_muse !== false,
           foley: foley !== false,
-        });
+        };
+        if (dna) jobObj.render_dna = dna;
+        const stOv = String(style_override || '').trim().slice(0, 600);
+        if (stOv) jobObj.style_override = stOv;
+        const job = JSON.stringify(jobObj);
         const r = await gh(env, `/actions/workflows/${MC_WF}/dispatches`, {
           method: 'POST', body: JSON.stringify({ ref: 'main', inputs: { job_id: id, job } }),
         });

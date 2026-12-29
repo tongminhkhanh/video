@@ -1253,7 +1253,7 @@
   }
 
   // Kinetic staggered word title pop
-  function drawSceneTitle(w, h, title, color, prog, sceneDur) {
+  function drawSceneTitle(w, h, title, color, prog, sceneDur, titleYRatio) {
     if (!title) return;
     const portrait = h > w;
     const fs = portrait ? 74 : 56;
@@ -1261,7 +1261,9 @@
     g.save();
     g.font = `900 ${fs}px McMont, sans-serif`;
     const lines = wrapLines(title.toUpperCase(), w * (portrait ? 0.88 : 0.72), 2);
-    const cx = w * 0.5, topY = portrait ? 188 : 92, strokeW = portrait ? 14 : 11;
+    const cx = w * 0.5;
+    const topY = titleYRatio != null ? Math.round(h * clamp(Number(titleYRatio), 0.05, 0.22)) : (portrait ? 188 : 92);
+    const strokeW = portrait ? 14 : 11;
     const spaceW = g.measureText(' ').width;
     let wiGlobal = 0;
 
@@ -1290,10 +1292,13 @@
     g.restore();
   }
 
-  function drawSubtitles(w, h, groundY, sub) {
+  function drawSubtitles(w, h, groundY, sub, subYRatio, activeCol, isFull) {
     if (!sub || (!sub.text && !(sub.words && sub.words.length))) return;
     const portrait = h > w, bandH = h - groundY;
-    const cy = groundY + bandH * (portrait ? 0.34 : 0.42);
+    const cy = subYRatio != null
+      ? Math.round(h * clamp(Number(subYRatio), 0.62, 0.90))
+      : (isFull ? Math.round(h * (portrait ? 0.80 : 0.82)) : (groundY + bandH * (portrait ? 0.34 : 0.42)));
+    const hiCol = (activeCol && /^#[0-9a-fA-F]{6}$/.test(activeCol)) ? activeCol : '#ffd43b';
     const fs = portrait ? (sub.mode === 'pop' ? 76 : 60) : (sub.mode === 'pop' ? 60 : 48);
     const strokeW = portrait ? 12 : 9;
     g.save(); g.translate(w * 0.5, cy); g.scale(sub.scale || 1.0, sub.scale || 1.0);
@@ -1308,11 +1313,11 @@
         const cx = x + widths[idx] / 2;
         g.save(); g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
         g.lineWidth = strokeW; g.strokeStyle = INK; g.fillStyle = INK; g.strokeText(wd, cx, 4); g.fillText(wd, cx, 4); g.restore();
-        drawOutlinedText(wd, cx, 0, idx <= activeIdx ? '#ffd43b' : '#ffffff', strokeW);
+        drawOutlinedText(wd, cx, 0, idx <= activeIdx ? hiCol : '#ffffff', strokeW);
         x += widths[idx] + gap;
       });
     } else {
-      drawOutlinedText(sub.text, 0, 0, sub.accent ? '#ffd43b' : '#ffffff', strokeW);
+      drawOutlinedText(sub.text, 0, 0, sub.accent ? hiCol : '#ffffff', strokeW);
     }
     g.restore();
   }
@@ -1412,9 +1417,14 @@
     dw *= scale; dh *= scale;
     g.save();
     g.beginPath(); g.rect(0, 0, w, groundY); g.clip();
+    const grd = (CFG.dna && CFG.dna.grade) || null;
+    if (grd && (Math.abs((grd.contrast || 1) - 1) > 0.01 || Math.abs((grd.saturation || 1) - 1) > 0.01)) {
+      g.filter = `contrast(${clamp(Number(grd.contrast || 1), 0.9, 1.2)}) saturate(${clamp(Number(grd.saturation || 1), 0.8, 1.3)})`;
+    }
     g.translate(w * 0.5 + dx, groundY * 0.5 + dy);
     if (rot) g.rotate(rot);
     g.drawImage(img, -dw / 2, -dh / 2, dw, dh);
+    g.filter = 'none';
     g.restore();
   }
 
@@ -1489,14 +1499,25 @@
   window.renderFrame = (state) => {
     const w = CFG.w, h = CFG.h;
     const portrait = h > w;
-    const pal = PALETTES[CFG.palette] || PALETTES.tan_hoa;
+    const dna = (CFG.dna && typeof CFG.dna === 'object') ? CFG.dna : {};
+    const basePal = PALETTES[CFG.palette] || PALETTES.tan_hoa;
+    const pal = { ...basePal };
+    if (dna.palette_custom && typeof dna.palette_custom === 'object') {
+      for (const k of ['skyTop', 'skyBot', 'soil', 'soilDeep', 'accent']) {
+        const hv = String(dna.palette_custom[k] || '').trim();
+        if (/^#[0-9a-fA-F]{6}$/.test(hv)) pal[k] = hv;
+      }
+    }
+    const isFull = dna.layout === 'fullscreen' || Number(dna.ground_y_ratio || 0) >= 0.96;
+    const groundY = isFull
+      ? h
+      : Math.round(h * clamp(Number(dna.ground_y_ratio || (portrait ? 0.72 : 0.78)), 0.62, 0.90));
     const scene = state.scene || {};
     const si = state.scene_idx || 0;
     const t = state.t || 0;
     const prog = clamp(state.prog || 0);
     const sceneDur = Math.max(0.5, Number(state.scene_dur || 4.0));
     const hideChrome = !!state.hide_chrome;
-    const groundY = Math.round(h * (portrait ? 0.72 : 0.78));
     const stageTopY = Math.round(h * (portrait ? 0.25 : 0.22));
     const waterObj = getWaterLevel(scene, prog, groundY, stageTopY);
     const dayType = scene.day || CFG.day || 'dat';
@@ -1518,15 +1539,15 @@
 
     g.clearRect(0, 0, w, h);
 
-    // 1. Background + bottom cutaway + module
+    // 1. Background + bottom cutaway (skipped in fullscreen DNA mode) + module
     if (scene.module === 'muse' && museImg) {
       drawMuseBackdrop(museImg, w, groundY, scene.cam || 'zoom_in', prog, scene.co || 'toan_canh', t, scene.callouts);
-      drawBottomCutaway(w, h, groundY, dayType, pal, t);
+      if (!isFull) drawBottomCutaway(w, h, groundY, dayType, pal, t);
       if (subImg) drawCutoutSubject(subImg, w, h, groundY, scene.sub_motion || 'noi_nuoc', prog, t, waterObj);
       if (waterObj) drawWaterLayer(w, groundY, waterObj.y, pal, t);
     } else {
       drawSkyAndHills(w, h, groundY, pal, t, si % 2);
-      drawBottomCutaway(w, h, groundY, dayType, pal, t);
+      if (!isFull) drawBottomCutaway(w, h, groundY, dayType, pal, t);
       const m = scene.module;
       if (m === 'hang_dong') drawModuleHangDong(w, h, groundY, pal, scene, prog, t, waterObj);
       else if (m === 'to_moi') drawModuleToMoi(w, h, groundY, pal, scene, prog, t, waterObj);
@@ -1550,12 +1571,21 @@
     });
     drawStickers(w, h, scene.stickers || [], t, prog);
 
+    // Soft readability scrim at bottom when fullscreen DNA omits bottom cutaway
+    if (isFull && !hideChrome) {
+      const scrim = g.createLinearGradient(0, h * 0.66, 0, h);
+      scrim.addColorStop(0, 'rgba(0,0,0,0)');
+      scrim.addColorStop(1, 'rgba(0,0,0,0.58)');
+      g.fillStyle = scrim;
+      g.fillRect(0, h * 0.66, w, h * 0.34);
+    }
+
     // 4. Title, counter badge, callouts, subtitles
     const titleCol = pickTitleColor(scene.heading || '', scene.title_color, pal, si);
-    if (!hideChrome) drawSceneTitle(w, h, scene.heading || '', titleCol, prog, sceneDur);
+    if (!hideChrome && dna.show_title !== false) drawSceneTitle(w, h, scene.heading || '', titleCol, prog, sceneDur, dna.title_y_ratio);
     if (!hideChrome && scene.counter) drawCounterBadge(w, h, scene.counter, prog);
     drawCallouts(w, h, scene.callouts || [], prog, t, sketchy);
-    if (!hideChrome) drawSubtitles(w, h, groundY, state.sub);
+    if (!hideChrome) drawSubtitles(w, h, groundY, state.sub, dna.sub_y_ratio, dna.sub_active_color, isFull);
 
     // 5. Chapter progress bar + brand pill
     if (!hideChrome) {

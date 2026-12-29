@@ -256,7 +256,37 @@ def wrap_words(text, max_words):
     return chunks
 
 
-def render_sub_overlay(words, active_idx, w, h):
+def _parse_hex_rgb(hx, fallback):
+    s = str(hx or '').strip().lstrip('#')
+    if len(s) != 6:
+        return fallback
+    try:
+        return (int(s[0:2], 16), int(s[2:4], 16), int(s[4:6], 16))
+    except ValueError:
+        return fallback
+
+
+def _apply_color_grade_bgr(bgr, grade):
+    """Chỉnh nhẹ tương phản / bão hòa / độ ấm theo render_dna.grade (chỉ chạy 1 lần mỗi ảnh)."""
+    if not isinstance(grade, dict):
+        return bgr
+    contrast = max(0.90, min(1.20, float(grade.get('contrast', 1.0) or 1.0)))
+    sat = max(0.80, min(1.30, float(grade.get('saturation', 1.0) or 1.0)))
+    warm = max(-0.15, min(0.15, float(grade.get('warmth', 0.0) or 0.0)))
+    if abs(contrast - 1.0) <= 0.01 and abs(sat - 1.0) <= 0.01 and abs(warm) <= 0.01:
+        return bgr
+    out = bgr.astype(np.float32)
+    out = (out - 127.5) * contrast + 127.5
+    if abs(sat - 1.0) > 0.01:
+        gray = (0.114 * out[:, :, 0] + 0.587 * out[:, :, 1] + 0.299 * out[:, :, 2])[:, :, None]
+        out = gray + (out - gray) * sat
+    if abs(warm) > 0.01:
+        out[:, :, 2] *= (1.0 + warm)
+        out[:, :, 0] *= (1.0 - warm)
+    return np.clip(out, 0, 255).astype(np.uint8)
+
+
+def render_sub_overlay(words, active_idx, w, h, sub_y_ratio=None, active_rgb=None):
     """Vẽ thanh phụ đề karaoke RGBA rõ nét ở 1/3 dưới khung hình."""
     portrait = h > w
     fs = 48 if portrait else 44
@@ -293,7 +323,8 @@ def render_sub_overlay(words, active_idx, w, h):
         x = (box_w - lw) / 2.0
         for idx, word, ww in ln:
             if idx == active_idx:
-                d.rounded_rectangle((x - 8, y - 4, x + ww + 8, y + fs + 8), radius=10, fill=(255, 206, 48, 240))
+                hi = active_rgb if active_rgb else (255, 206, 48)
+                d.rounded_rectangle((x - 8, y - 4, x + ww + 8, y + fs + 8), radius=10, fill=(hi[0], hi[1], hi[2], 240))
                 d.text((x, y), word, font=f, fill=(20, 20, 24, 255))
             else:
                 d.text((x + 2, y + 2), word, font=f, fill=(0, 0, 0, 170))
@@ -305,12 +336,13 @@ def render_sub_overlay(words, active_idx, w, h):
     bgr = arr[:, :, [2, 1, 0]].astype(np.float32)
     alpha = (arr[:, :, 3:4].astype(np.float32)) / 255.0
     x_pos = (w - box_w) // 2
-    y_pos = int(h * (0.76 if portrait else 0.81)) - box_h // 2
+    y_ratio = max(0.62, min(0.90, float(sub_y_ratio))) if sub_y_ratio is not None else (0.76 if portrait else 0.81)
+    y_pos = int(h * y_ratio) - box_h // 2
     y_pos = max(20, min(h - box_h - 24, y_pos))
     return bgr, alpha, x_pos, y_pos
 
 
-def render_sub_viral(words, accent, w, h):
+def render_sub_viral(words, accent, w, h, sub_y_ratio=None, active_rgb=None):
     """Phụ đề kiểu caloc.mp4: 1–3 chữ to đậm, viền đen dày, trắng nhấn vàng, không hộp nền."""
     portrait = h > w
     text = ' '.join(words).strip()
@@ -334,14 +366,16 @@ def render_sub_viral(words, accent, w, h):
     d = ImageDraw.Draw(ov)
     tx = (bw - tw) // 2 - bb[0]
     ty = (bh - th) // 2 - bb[1]
-    fill = (255, 225, 53, 255) if accent else (255, 255, 255, 255)
+    hi = active_rgb if active_rgb else (255, 225, 53)
+    fill = (hi[0], hi[1], hi[2], 255) if accent else (255, 255, 255, 255)
     d.text((tx + 4, ty + 7), text, font=f, fill=(0, 0, 0, 175), stroke_width=stroke_w, stroke_fill=(0, 0, 0, 175))
     d.text((tx, ty), text, font=f, fill=fill, stroke_width=stroke_w, stroke_fill=(12, 12, 14, 255))
     arr = np.asarray(ov)
     bgr = arr[:, :, [2, 1, 0]].astype(np.float32)
     alpha = (arr[:, :, 3:4].astype(np.float32)) / 255.0
     x_pos = (w - bw) // 2
-    y_pos = int(h * (0.70 if portrait else 0.78)) - bh // 2
+    y_ratio = max(0.62, min(0.90, float(sub_y_ratio))) if sub_y_ratio is not None else (0.70 if portrait else 0.78)
+    y_pos = int(h * y_ratio) - bh // 2
     y_pos = max(20, min(h - bh - 24, y_pos))
     return bgr, alpha, x_pos, y_pos
 
@@ -880,15 +914,22 @@ def depth_parallax_frame(bgr_hi, depth_hi, base_x, base_y, w, h, progress, mode)
     return cv2.remap(bgr_hi, map_x, map_y, interpolation=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
 
 
-def render_variant(raw_imgs, scenes, timeline, total_sec, wav_path, title, want_subs, out_mp4, out_cover, w, h, sub_style='viral', word_timings=None, depth_maps=None):
+def render_variant(raw_imgs, scenes, timeline, total_sec, wav_path, title, want_subs, out_mp4, out_cover, w, h, sub_style='viral', word_timings=None, depth_maps=None, render_dna=None):
     """Dựng 1 bản video (dọc hoặc ngang) từ danh sách ảnh cảnh + timeline + audio."""
+    dna = render_dna if isinstance(render_dna, dict) else {}
+    dna_sub_y = dna.get('sub_y_ratio')
+    dna_active_rgb = _parse_hex_rgb(dna.get('sub_active_color'), None) if dna.get('sub_active_color') else None
+    dna_grade = dna.get('grade')
     use_25d = bool(depth_maps) and len(depth_maps) == len(raw_imgs)
-    log(f'Dựng bản {w}x{h} ({total_sec:.1f}s, {len(scenes)} cảnh, phụ đề={sub_style}, chuyển động={"2.5D" if use_25d else "KenBurns"})...')
+    log(f'Dựng bản {w}x{h} ({total_sec:.1f}s, {len(scenes)} cảnh, phụ đề={sub_style}, dna={bool(dna)}, chuyển động={"2.5D" if use_25d else "KenBurns"})...')
     hi_w, hi_h = int(round(w * 1.14)), int(round(h * 1.14))
     bgr_imgs = []
     for im in raw_imgs:
         rgb = np.asarray(fit_cover(im, hi_w, hi_h))
-        bgr_imgs.append(cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR))
+        bgr = cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR)
+        if dna_grade:
+            bgr = _apply_color_grade_bgr(bgr, dna_grade)
+        bgr_imgs.append(bgr)
 
     depth_hi_list = None
     base_x = base_y = None
@@ -1017,11 +1058,11 @@ def render_variant(raw_imgs, scenes, timeline, total_sec, wav_path, title, want_
                             if ckey not in sub_cache:
                                 joined = ' '.join(chunks[ci])
                                 accent = bool(re.search(r'[?!\d]', joined) or (len(chunks) > 1 and ci == len(chunks) - 1))
-                                sub_cache[ckey] = render_sub_viral(chunks[ci], accent, w, h)
+                                sub_cache[ckey] = render_sub_viral(chunks[ci], accent, w, h, sub_y_ratio=dna_sub_y, active_rgb=dna_active_rgb)
                         else:
                             ckey = (idx, ci, ai)
                             if ckey not in sub_cache:
-                                sub_cache[ckey] = render_sub_overlay(chunks[ci], ai, w, h)
+                                sub_cache[ckey] = render_sub_overlay(chunks[ci], ai, w, h, sub_y_ratio=dna_sub_y, active_rgb=dna_active_rgb)
                         blend_overlay(frame, sub_cache[ckey], 1.0)
 
             proc.stdin.write(frame.tobytes())
@@ -1046,8 +1087,11 @@ def run(job, out_dir):
     if not scenes:
         raise RuntimeError('Kịch bản trống hoặc chưa có câu kể nào.')
 
+    dna = job.get('render_dna') if isinstance(job.get('render_dna'), dict) else {}
+    style_override = str(job.get('style_override') or '').strip()
     title = d['title'] or 'Khám phá'
-    style = (d['style'] or job.get('style') or '').strip()
+    style = (d['style'] or job.get('style') or style_override or '').strip()
+    tts_rate = str(dna.get('tts_rate') or '+0%')
     khung = job.get('khung') or d.get('khung') or 'doc'
     if khung not in ('doc', 'ngang', 'ca_hai'):
         khung = 'doc'
@@ -1066,7 +1110,7 @@ def run(job, out_dir):
 
     with tempfile.TemporaryDirectory() as work:
         say_txt = [LV.clean_say(sc['say']) for sc in scenes]
-        wavs = LV.tts_all(say_txt, voice, work)
+        wavs = LV.tts_all(say_txt, voice, work, rate=tts_rate)
         used_voice = LV.USED_VOICE[0] or voice
         clips = [LV.trim(LV.read_wav(w)) for w in wavs]
         if want_tighten:
@@ -1167,14 +1211,14 @@ def run(job, out_dir):
                 render_variant(
                     raw_imgs, scenes, timeline, total_sec, wav_path, title, want_subs,
                     os.path.join(out_dir, file_doc), os.path.join(out_dir, 'bia.jpg'),
-                    1080, 1920, sub_style=sub_style, word_timings=word_timings, depth_maps=depth_maps,
+                    1080, 1920, sub_style=sub_style, word_timings=word_timings, depth_maps=depth_maps, render_dna=dna,
                 )
             if khung in ('ngang', 'ca_hai'):
                 file_ngang = base + '_ngang_16x9.mp4'
                 render_variant(
                     raw_imgs, scenes, timeline, total_sec, wav_path, title, want_subs,
                     os.path.join(out_dir, file_ngang), os.path.join(out_dir, 'bia_ngang.jpg'),
-                    1920, 1080, sub_style=sub_style, word_timings=word_timings, depth_maps=depth_maps,
+                    1920, 1080, sub_style=sub_style, word_timings=word_timings, depth_maps=depth_maps, render_dna=dna,
                 )
 
         primary = os.path.join(out_dir, file_doc or file_ngang)
@@ -1195,6 +1239,7 @@ def run(job, out_dir):
             'khung': khung,
             'sub_style': sub_style,
             'sub_sync': sub_sync,
+            'used_dna': bool(dna),
             'motion': motion_mode,
             'webgl': webgl_used,
             'tighten': bool(want_tighten),

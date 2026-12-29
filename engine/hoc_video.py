@@ -495,7 +495,149 @@ def recommend_mode(target_mode, full_text, avg_shot_sec):
     return 'kham_pha' if avg_shot_sec >= 2.0 else 'dau_dau'
 
 
-def build_analysis_prompt(meta, stats, transcript, palette, rec_mode, new_topic='', source_url=''):
+def _hex_to_rgb(hx):
+    s = str(hx or '').strip().lstrip('#')
+    if len(s) != 6:
+        return (128, 128, 128)
+    return (int(s[0:2], 16), int(s[2:4], 16), int(s[4:6], 16))
+
+
+def _rgb_luma_sat(rgb):
+    r, g, b = [c / 255.0 for c in rgb]
+    mx, mn = max(r, g, b), min(r, g, b)
+    lum = 0.299 * r + 0.587 * g + 0.114 * b
+    sat = 0.0 if mx <= 1e-6 else (mx - mn) / mx
+    return lum, sat
+
+
+def extract_render_dna(frames, key_imgs, palette, stats, transcript, meta):
+    """Tự đo bộ tham số render_dna (layout, ground_y, sub_y, màu, grade, tts_rate, chuyển cảnh)."""
+    h_ratio_default = 0.72 if (meta or {}).get('aspect') != '16:9' else 0.78
+    layout = 'fullscreen'
+    ground_y_ratio = 1.0
+    sub_y_ratio = 0.76
+    show_title = True
+
+    if frames:
+        arr = np.stack([f.astype(np.float32) for f in frames], axis=0)  # (N, H, W, 3)
+        lum = 0.299 * arr[..., 0] + 0.587 * arr[..., 1] + 0.114 * arr[..., 2]
+        n_f, hf, _wf = lum.shape
+        row_std = np.mean(np.std(lum, axis=2), axis=0)
+        # Median gradient theo chiều ngang để bắt đúng đường chân trời toàn khung, miễn nhiễm chữ phụ đề ở giữa
+        row_med_grad = np.zeros(hf, dtype=np.float32)
+        row_med_grad[1:] = np.median(np.abs(lum[:, 1:, :] - lum[:, :-1, :]), axis=(0, 2))
+        mid_a, mid_b = int(hf * 0.25), max(int(hf * 0.25) + 1, int(hf * 0.64))
+        med_grad_base = float(np.median(row_med_grad[mid_a:mid_b])) + 1e-4
+        mid_std = float(np.mean(row_std[mid_a:mid_b])) + 1e-4
+        scan_a, scan_b = int(hf * 0.64), max(int(hf * 0.64) + 1, int(hf * 0.84))
+        peak_rel = int(np.argmax(row_med_grad[scan_a:scan_b]))
+        peak_y = scan_a + peak_rel
+        peak_med_grad = float(row_med_grad[peak_y])
+        bot_a = min(hf - 2, peak_y + 2)
+        bot_b = max(bot_a + 1, int(hf * 0.92))
+        bot_std_med = float(np.median(row_std[bot_a:bot_b]))
+
+        if (peak_med_grad / med_grad_base) >= 1.55 and bot_std_med < mid_std * 0.72:
+            layout = 'cutaway_3tier'
+            ground_y_ratio = round(max(0.66, min(0.84, peak_y / float(hf))), 2)
+            sub_y_ratio = 0.81
+        else:
+            layout = 'fullscreen'
+            ground_y_ratio = 1.0
+            sub_y_ratio = 0.76
+
+        if n_f >= 2:
+            tdiff = np.mean(np.abs(lum[1:] - lum[:-1]), axis=(0, 2))
+            if tdiff.size >= 10:
+                sm = np.convolve(tdiff, np.array([0.25, 0.5, 0.25], dtype=np.float32), mode='same')
+                sa_frac = (ground_y_ratio + 0.03) if layout == 'cutaway_3tier' else 0.62
+                sa = int(hf * min(0.88, sa_frac))
+                sb = max(sa + 1, int(hf * 0.92))
+                seg = sm[sa:sb]
+                if seg.size and float(seg.max()) > float(np.median(seg)) * 1.18 + 0.5:
+                    sub_y_ratio = round(max(0.66, min(0.88, (sa + int(np.argmax(seg))) / float(hf))), 2)
+
+    if key_imgs:
+        edge_ratios = []
+        r_vals, b_vals, lums, sats = [], [], [], []
+        for im in key_imgs[:8]:
+            sm = np.asarray(im.resize((120, 212) if im.height >= im.width else (212, 120), Image.BILINEAR), dtype=np.float32)
+            lm = 0.299 * sm[..., 0] + 0.587 * sm[..., 1] + 0.114 * sm[..., 2]
+            top_a, top_b = int(lm.shape[0] * 0.06), max(int(lm.shape[0] * 0.06) + 1, int(lm.shape[0] * 0.22))
+            dx = np.abs(lm[top_a:top_b, 1:] - lm[top_a:top_b, :-1])
+            edge_ratios.append(float(np.mean(dx > 28.0)))
+            mx = sm.max(axis=2)
+            mn = sm.min(axis=2)
+            sat = np.where(mx > 1.0, (mx - mn) / np.maximum(mx, 1.0), 0.0)
+            lums.append(float(np.std(lm)))
+            sats.append(float(np.mean(sat)))
+            r_vals.append(float(np.mean(sm[..., 0])))
+            b_vals.append(float(np.mean(sm[..., 2])))
+        show_title = (float(np.mean(edge_ratios)) >= 0.055) if edge_ratios else True
+        grade = {
+            'contrast': round(max(0.92, min(1.15, float(np.mean(lums)) / 62.0)), 2),
+            'saturation': round(max(0.88, min(1.22, float(np.mean(sats)) / 0.36)), 2),
+            'warmth': round(max(-0.10, min(0.10, (float(np.mean(r_vals)) - float(np.mean(b_vals))) / 255.0 * 0.35)), 2),
+        }
+    else:
+        grade = {'contrast': 1.0, 'saturation': 1.0, 'warmth': 0.0}
+
+    valid_pal = [c for c in (palette or []) if re.match(r'^#[0-9a-fA-F]{6}$', str(c))]
+    if not valid_pal:
+        valid_pal = ['#2e211d', '#5e4333', '#74c0fc', '#d9eee6', '#ffd43b']
+    scored_lum = sorted(valid_pal, key=lambda hx: _rgb_luma_sat(_hex_to_rgb(hx))[0])
+    vibrant = sorted(
+        valid_pal,
+        key=lambda hx: (
+            _rgb_luma_sat(_hex_to_rgb(hx))[1] * 0.72
+            + (0.35 if _rgb_luma_sat(_hex_to_rgb(hx))[0] > 0.42 else 0.0)
+            + _rgb_luma_sat(_hex_to_rgb(hx))[0] * 0.15
+        ),
+        reverse=True,
+    )
+    accent = vibrant[0] if _rgb_luma_sat(_hex_to_rgb(vibrant[0]))[1] >= 0.25 else '#ffd43b'
+    soil_deep = scored_lum[0]
+    soil = scored_lum[1] if len(scored_lum) > 1 else soil_deep
+    sky_bot = scored_lum[-1]
+    sky_top = scored_lum[-2] if len(scored_lum) > 1 else sky_bot
+
+    wps = float((stats or {}).get('words_per_sec') or 0.0)
+    pct = int(round(max(-18, min(28, (wps / 3.25 - 1.0) * 85.0)))) if wps > 0.5 else 0
+    tts_rate = f'{pct:+d}%'
+
+    avg_shot = float((stats or {}).get('avg_shot_sec') or 3.5)
+    if avg_shot <= 2.6:
+        sub_mode, trans = 'pop', 'cat'
+    elif avg_shot <= 4.2:
+        sub_mode, trans = 'viral', 'cat'
+    else:
+        sub_mode, trans = 'viral', 'mo_dan'
+
+    if layout == 'cutaway_3tier' and ground_y_ratio < 0.66:
+        ground_y_ratio = h_ratio_default
+
+    return {
+        'layout': layout,
+        'ground_y_ratio': ground_y_ratio,
+        'title_y_ratio': 0.10,
+        'show_title': bool(show_title),
+        'sub_y_ratio': sub_y_ratio,
+        'sub_active_color': accent,
+        'sub_mode': sub_mode,
+        'tts_rate': tts_rate,
+        'transition_default': trans,
+        'palette_custom': {
+            'skyTop': sky_top,
+            'skyBot': sky_bot,
+            'soil': soil,
+            'soilDeep': soil_deep,
+            'accent': accent,
+        },
+        'grade': grade,
+    }
+
+
+def build_analysis_prompt(meta, stats, transcript, palette, rec_mode, new_topic='', source_url='', render_dna=None):
     mode_label, mode_fmt = MODE_RULES.get(rec_mode, MODE_RULES['kham_pha'])
     seg_lines = []
     for s in (transcript.get('segments') or [])[:40]:
@@ -503,6 +645,7 @@ def build_analysis_prompt(meta, stats, transcript, palette, rec_mode, new_topic=
     tr_block = '\n'.join(seg_lines) if seg_lines else '(Video không có lời thoại rõ hoặc chỉ có nhạc nền — hãy đọc kỹ ảnh lưới 12 khung.)'
     topic_line = f'CHỦ ĐỀ MỚI MUỐN VIẾT LẠI: {new_topic.strip()}' if (new_topic or '').strip() else 'CHỦ ĐỀ MỚI: tự gợi ý 1 chủ đề mới nguyên bản cùng ngách (không sao chép nội dung gốc).'
     src_line = f'Nguồn tham khảo: {source_url}' if source_url else 'Nguồn tham khảo: file .mp4 tải lên'
+    dna_json = json.dumps(render_dna, ensure_ascii=False) if render_dna else 'null'
 
     return (
         f"Bạn là đạo diễn biên kịch video ngắn triệu view. Hãy giải phẫu DNA của video đối thủ bên dưới (đính kèm ảnh lưới 12 khung hình contact_sheet.jpg) để HỌC CÔNG THỨC nhịp điệu/hình ảnh, KHÔNG sao chép nội dung gốc.\n\n"
@@ -518,7 +661,7 @@ def build_analysis_prompt(meta, stats, transcript, palette, rec_mode, new_topic=
         f"{mode_fmt}\n"
         f"{topic_line}\n\n"
         f"HÃY TRẢ VỀ ĐÚNG 2 PHẦN:\n"
-        f"PHẦN 1 — KHỐI JSON CÔNG THỨC (bọc trong ```json ... ``` để tôi dán 1 chạm vào Kho Công Thức trên /hoc-video):\n"
+        f"PHẦN 1 — KHỐI JSON CÔNG THỨC (bọc trong ```json ... ``` để tôi dán 1 chạm vào Kho Công Thức trên /hoc-video — GIỮ NGUYÊN trường render_dna đo tự động bên dưới):\n"
         f"{{\n"
         f'  "name": "<Tên công thức ngắn dễ nhớ>",\n'
         f'  "mode": "{rec_mode}",\n'
@@ -528,7 +671,8 @@ def build_analysis_prompt(meta, stats, transcript, palette, rec_mode, new_topic=
         f'  "camera_rule": "<Quy luật luân phiên góc máy / bố cục>",\n'
         f'  "caption_rule": "<Vị trí & kiểu phụ đề / thẻ số liệu>",\n'
         f'  "palette": {json.dumps(palette)},\n'
-        f'  "prompt_addon": "<Lưu ý cú twist / mồi bình luận>"\n'
+        f'  "prompt_addon": "<Lưu ý cú twist / mồi bình luận>",\n'
+        f'  "render_dna": {dna_json}\n'
         f"}}\n\n"
         f"PHẦN 2 — KỊCH BẢN MỚI 100% ÁP ĐÚNG CÔNG THỨC TRÊN:\n"
         f"Viết đúng cú pháp của chế độ {mode_label} (không markdown **, mọi con số trong lời đọc viết bằng chữ)."
@@ -561,7 +705,8 @@ def analyze_video(mp4_path, out_dir, target_mode='auto', new_topic='', source_ur
         'avg_words_per_shot': awps,
     }
     rec_mode = recommend_mode(target_mode, tr['full_text'], avg_shot_sec)
-    analysis_prompt = build_analysis_prompt(meta, stats, tr, palette, rec_mode, new_topic=new_topic, source_url=source_url)
+    render_dna = extract_render_dna(frames, key_imgs, palette, stats, tr, meta)
+    analysis_prompt = build_analysis_prompt(meta, stats, tr, palette, rec_mode, new_topic=new_topic, source_url=source_url, render_dna=render_dna)
 
     txt_path = os.path.join(out_dir, 'phan_tich.txt')
     report_lines = [
@@ -571,6 +716,7 @@ def analyze_video(mp4_path, out_dir, target_mode='auto', new_topic='', source_ur
         f"Số cảnh ước tính: {scene_count} | TB {avg_shot_sec}s/cảnh | Chuyển động: {motion_score}/100",
         f"Lời thoại: {tr['word_count']} từ ({wps} chữ/giây, TB {awps} chữ/cảnh) | Ngôn ngữ: {tr['language'] or 'chưa rõ'}",
         f"Bảng 5 màu: {', '.join(palette)}",
+        f"Khuôn DNA tự động: layout={render_dna['layout']} | ground_y={render_dna['ground_y_ratio']} | sub_y={render_dna['sub_y_ratio']} | tts_rate={render_dna['tts_rate']} | accent={render_dna['sub_active_color']} | trans={render_dna['transition_default']}",
         f"Gợi ý chế độ xưởng: {rec_mode}",
         '',
         '--- LỜI THOẠI THEO MỐC GIÂY ---',
@@ -604,6 +750,7 @@ def analyze_video(mp4_path, out_dir, target_mode='auto', new_topic='', source_ur
         'hook_3s': tr['hook_3s'],
         'segments': tr['segments'][:80],
         'palette': palette,
+        'render_dna': render_dna,
         'recommended_mode': rec_mode,
         'has_sheet': bool(has_sheet),
         'has_txt': True,

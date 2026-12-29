@@ -104,10 +104,12 @@
       <div id="locStatus"></div>
       <div id="locPreview" class="hide">
         <div id="locPalette" class="swatches"></div>
+        <div id="locDnaInfo" class="muted" style="margin:4px 0"></div>
         <img id="locSheetImg" class="sheet" alt="Lưới 12 khung hình" onclick="window.xemTo&&window.xemTo(this.src)">
         <div class="row" style="margin-top:12px">
           <button class="btn or" type="button" onclick="downloadLocalSheet()">Tải ảnh lưới 12 khung (.jpg)</button>
           <button class="btn" type="button" onclick="copyLocalPrompt(this)">Chép Lệnh Giải Phẫu &amp; Viết lại Prompt</button>
+          <button class="btn gr" type="button" onclick="saveDnaFromLocal()">Lưu nhanh Khuôn DNA vào Kho</button>
         </div>
       </div>
       <p id="locPromptOnly" style="margin-top:12px"><button class="btn ghost" type="button" onclick="copyLocalPrompt(this)">Chép Lệnh Giải Phẫu (kể cả chưa chọn file)</button></p>
@@ -210,6 +212,10 @@
           <input type="text" id="prPal" placeholder="#2e211d, #f8f6f2, #ffd23a">
         </div>
       </div>
+      <details style="margin-top:10px">
+        <summary class="muted" style="cursor:pointer">Khuôn DNA kỹ thuật tự động (<code>render_dna</code> — áp thẳng vào /mat-cat &amp; /kham-pha)</summary>
+        <textarea id="prDna" style="min-height:92px;margin-top:6px" placeholder='{"layout":"cutaway_3tier","ground_y_ratio":0.72,"sub_y_ratio":0.81,"tts_rate":"+10%"}'></textarea>
+      </details>
       <input type="hidden" id="prId">
       <p class="row" style="margin-top:14px">
         <button class="btn gr" id="prSaveBtn" type="button" onclick="savePreset()">Lưu vào Kho Công Thức</button>
@@ -239,7 +245,7 @@ const MODE_MAP = {
   mat_cat: { label: 'Mặt cắt 2D (3 tầng)', href: '/mat-cat', fmt: 'TÊN: / BẢNG MÀU: tan_hoa|sa_mac|dai_duong|dong_que|khoa_hoc / TIÊU ĐỀ: / MÔ HÌNH: nha_phao|hang_dong|to_moi|gieng_nuoc|ruong_bac_thang|de_song|muse / NƯỚC: / HIỆU ỨNG: / CHÚ THÍCH: / KỂ:.' }
 };
 
-let LOCAL_SHEET_DATA = '', LOCAL_PALETTE = [], LOCAL_DUR = 0, LOCAL_RES = '';
+let LOCAL_SHEET_DATA = '', LOCAL_PALETTE = [], LOCAL_DUR = 0, LOCAL_RES = '', LOCAL_DNA = null;
 let PRESETS = [], POLL = null;
 
 async function api(p, opt = {}) {
@@ -303,6 +309,96 @@ function extractPaletteFromPixels(pxs, k = 5) {
   return counts.map(x => rgbToHex(centers[x.c][0], centers[x.c][1], centers[x.c][2]));
 }
 
+function dnaSummaryText(dna) {
+  if (!dna || typeof dna !== 'object') return '';
+  const lay = dna.layout === 'cutaway_3tier' ? `3 tầng (đáy ${Math.round((dna.ground_y_ratio || 0.72) * 100)}%)` : 'Full-screen';
+  return `DNA: ${lay} · chữ ${Math.round((dna.sub_y_ratio || 0.78) * 100)}% · giọng ${dna.tts_rate || '+0%'} · màu nhấn ${dna.sub_active_color || '#ffd43b'} · chuyển ${dna.transition_default || 'cat'}`;
+}
+function hexLumaSat(hx) {
+  const s = String(hx || '').replace('#', '');
+  if (s.length !== 6) return { lum: 0.5, sat: 0 };
+  const r = parseInt(s.slice(0, 2), 16) / 255, g = parseInt(s.slice(2, 4), 16) / 255, b = parseInt(s.slice(4, 6), 16) / 255;
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+  return { lum: 0.299 * r + 0.587 * g + 0.114 * b, sat: mx > 1e-5 ? (mx - mn) / mx : 0 };
+}
+function computeLocalDna(lums, h, palette, showTitle, grade) {
+  const nF = lums.length, hf = h;
+  let layout = 'fullscreen', groundY = 1.0, subY = 0.76;
+  if (nF) {
+    const rowStd = new Float32Array(hf), rowMedGrad = new Float32Array(hf);
+    const w = lums[0].length / hf;
+    for (let y = 0; y < hf; y++) {
+      let sumStd = 0;
+      const gSamples = [];
+      for (let f = 0; f < nF; f++) {
+        const L = lums[f];
+        let mu = 0;
+        for (let x = 0; x < w; x++) mu += L[y * w + x];
+        mu /= w;
+        let v = 0;
+        for (let x = 0; x < w; x++) {
+          const val = L[y * w + x];
+          v += (val - mu) * (val - mu);
+          if (y > 0) gSamples.push(Math.abs(val - L[(y - 1) * w + x]));
+        }
+        sumStd += Math.sqrt(v / w);
+      }
+      rowStd[y] = sumStd / nF;
+      if (gSamples.length) {
+        gSamples.sort((a, b) => a - b);
+        rowMedGrad[y] = gSamples[Math.floor(gSamples.length / 2)];
+      }
+    }
+    const midA = Math.floor(hf * 0.25), midB = Math.max(midA + 1, Math.floor(hf * 0.64));
+    const scanA = Math.floor(hf * 0.64), scanB = Math.max(scanA + 1, Math.floor(hf * 0.84));
+    const gradsMid = [...rowMedGrad.slice(midA, midB)].sort((a, b) => a - b);
+    const medGrad = (gradsMid[Math.floor(gradsMid.length / 2)] || 0) + 1e-4;
+    let midStd = 0, peakY = scanA, peakG = 0;
+    for (let y = midA; y < midB; y++) midStd += rowStd[y];
+    midStd = midStd / (midB - midA) + 1e-4;
+    for (let y = scanA; y < scanB; y++) if (rowMedGrad[y] > peakG) { peakG = rowMedGrad[y]; peakY = y; }
+    const botA = Math.min(hf - 2, peakY + 2), botB = Math.max(botA + 1, Math.floor(hf * 0.92));
+    const botStds = [...rowStd.slice(botA, botB)].sort((a, b) => a - b);
+    const botStdMed = botStds[Math.floor(botStds.length / 2)] || 0;
+    if ((peakG / medGrad) >= 1.55 && botStdMed < midStd * 0.72) {
+      layout = 'cutaway_3tier';
+      groundY = Math.round(Math.max(0.66, Math.min(0.84, peakY / hf)) * 100) / 100;
+      subY = 0.81;
+    }
+  }
+  const vp = (palette || []).filter(c => /^#[0-9a-fA-F]{6}$/.test(c));
+  const byLum = [...vp].sort((a, b) => hexLumaSat(a).lum - hexLumaSat(b).lum);
+  const byVib = [...vp].sort((a, b) => {
+    const A = hexLumaSat(a), B = hexLumaSat(b);
+    return (B.sat * 0.72 + (B.lum > 0.42 ? 0.35 : 0) + B.lum * 0.15) - (A.sat * 0.72 + (A.lum > 0.42 ? 0.35 : 0) + A.lum * 0.15);
+  });
+  const accent = (byVib[0] && hexLumaSat(byVib[0]).sat >= 0.25) ? byVib[0] : '#ffd43b';
+  return {
+    layout, ground_y_ratio: groundY, title_y_ratio: 0.10, show_title: !!showTitle,
+    sub_y_ratio: subY, sub_active_color: accent, sub_mode: 'viral', tts_rate: '+0%', transition_default: 'cat',
+    palette_custom: { skyTop: byLum[Math.max(0, byLum.length - 2)] || '#74c0fc', skyBot: byLum[byLum.length - 1] || '#d9eee6', soil: byLum[1] || '#5e4333', soilDeep: byLum[0] || '#2e211d', accent },
+    grade,
+  };
+}
+function applyDnaToForm(mode, palette, dna, name) {
+  setTab(3);
+  $('prId').value = '';
+  if (name) $('prName').value = name;
+  $('prMode').value = MODE_MAP[mode] ? mode : 'kham_pha';
+  $('prPal').value = Array.isArray(palette) ? palette.join(', ') : '';
+  $('prDna').value = dna ? JSON.stringify(dna, null, 2) : '';
+  $('prMsg').textContent = 'Đã nạp Khuôn DNA! Bổ sung tên/chuỗi Muse rồi bấm Lưu vào Kho.';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+function saveDnaFromLocal() {
+  applyDnaToForm($('locMode').value, LOCAL_PALETTE, LOCAL_DNA, $('locTopic').value.trim() || 'Khuôn đối thủ (cục bộ)');
+}
+function saveDnaFromHv(id) {
+  const it = window._hvItems && window._hvItems[id];
+  if (!it) return;
+  applyDnaToForm(it.recommended_mode, it.palette, it.render_dna, (it.title || 'Khuôn đối thủ').slice(0, 60));
+}
+
 async function onLocalFile() {
   const f = $('localFile').files[0];
   if (!f) return;
@@ -328,9 +424,10 @@ async function onLocalFile() {
     ctx.fillRect(0, 0, cv.width, cv.height);
 
     const sampCv = document.createElement('canvas');
-    sampCv.width = 48; sampCv.height = 48;
+    sampCv.width = 48; sampCv.height = 84;
     const sCtx = sampCv.getContext('2d');
-    const pixels = [];
+    const pixels = [], lums = [], edgeRatios = [];
+    let rSum = 0, bSum = 0, sSum = 0, lSum = 0, lSq = 0, pxN = 0;
 
     for (let i = 0; i < count; i++) {
       const t = Math.min(dur - 0.05, Math.max(0.05, ((i + 0.5) / count) * dur));
@@ -341,9 +438,23 @@ async function onLocalFile() {
       const r = Math.floor(i / cols), c = i % cols;
       const x = pad + c * (cellW + pad), y = pad + r * (cellH + pad);
       ctx.drawImage(v, x, y, cellW, cellH);
-      sCtx.drawImage(v, 0, 0, 48, 48);
-      const idata = sCtx.getImageData(0, 0, 48, 48).data;
-      for (let p = 0; p < idata.length; p += 16) pixels.push([idata[p], idata[p + 1], idata[p + 2]]);
+      sCtx.drawImage(v, 0, 0, 48, 84);
+      const idata = sCtx.getImageData(0, 0, 48, 84).data;
+      const lm = new Float32Array(48 * 84);
+      for (let pi = 0; pi < 48 * 84; pi++) {
+        const rr = idata[pi * 4], gg = idata[pi * 4 + 1], bb = idata[pi * 4 + 2];
+        const lval = 0.299 * rr + 0.587 * gg + 0.114 * bb;
+        lm[pi] = lval;
+        if (pi % 4 === 0) pixels.push([rr, gg, bb]);
+        const mx = Math.max(rr, gg, bb), mn = Math.min(rr, gg, bb);
+        rSum += rr; bSum += bb; sSum += mx > 1 ? (mx - mn) / mx : 0; lSum += lval; lSq += lval * lval; pxN++;
+      }
+      lums.push(lm);
+      let edges = 0, tot = 0;
+      for (let yy = Math.floor(84 * 0.06); yy < Math.floor(84 * 0.22); yy++) {
+        for (let xx = 1; xx < 48; xx++) { if (Math.abs(lm[yy * 48 + xx] - lm[yy * 48 + xx - 1]) > 28) edges++; tot++; }
+      }
+      edgeRatios.push(tot ? edges / tot : 0);
       const mm = String(Math.floor(Math.round(t) / 60)).padStart(2, '0');
       const ss = String(Math.round(t) % 60).padStart(2, '0');
       ctx.fillStyle = 'rgba(15,12,10,0.82)';
@@ -355,9 +466,19 @@ async function onLocalFile() {
 
     LOCAL_SHEET_DATA = cv.toDataURL('image/jpeg', 0.88);
     LOCAL_PALETTE = extractPaletteFromPixels(pixels, 5);
+    const meanLum = pxN ? lSum / pxN : 128;
+    const stdLum = pxN ? Math.sqrt(Math.max(0, lSq / pxN - meanLum * meanLum)) : 62;
+    const grade = {
+      contrast: Math.round(Math.max(0.92, Math.min(1.15, stdLum / 62)) * 100) / 100,
+      saturation: Math.round(Math.max(0.88, Math.min(1.22, (pxN ? sSum / pxN : 0.36) / 0.36)) * 100) / 100,
+      warmth: Math.round(Math.max(-0.10, Math.min(0.10, (pxN ? (rSum - bSum) / pxN : 0) / 255 * 0.35)) * 100) / 100,
+    };
+    const showTitle = (edgeRatios.reduce((a, b) => a + b, 0) / Math.max(1, edgeRatios.length)) >= 0.055;
+    LOCAL_DNA = computeLocalDna(lums, 84, LOCAL_PALETTE, showTitle, grade);
     $('locSheetImg').src = LOCAL_SHEET_DATA;
     $('locPalette').innerHTML = `<span class="muted">Thời lượng <b>${LOCAL_DUR}s</b> (${LOCAL_RES}) · Bảng màu:</span>` + renderSwatches(LOCAL_PALETTE);
-    $('locStatus').innerHTML = '<div class="ok">Đã cắt xong 12 khung hình &amp; bảng 5 màu ngay trên máy.</div>';
+    $('locDnaInfo').textContent = dnaSummaryText(LOCAL_DNA);
+    $('locStatus').innerHTML = '<div class="ok">Đã cắt xong 12 khung hình, bảng 5 màu &amp; Khuôn DNA kỹ thuật ngay trên máy.</div>';
     $('locPreview').classList.remove('hide');
   } catch (e) {
     $('locStatus').innerHTML = `<div class="warn">${escH(e.message)}</div>`;
@@ -382,7 +503,8 @@ function copyLocalPrompt(btn) {
   const pal = LOCAL_PALETTE.length ? LOCAL_PALETTE : ['#2e211d', '#f5ecd8', '#38bdf8', '#fde047', '#d97706'];
   const infoLine = LOCAL_DUR ? `Thời lượng đo được: ${LOCAL_DUR}s | Độ phân giải: ${LOCAL_RES} | Bảng 5 màu: ${pal.join(', ')}\n` : '';
   const trBlock = tr ? `\nLỜI THOẠI GỐC:\n${tr}\n` : '\n(Tôi sẽ đính kèm file .mp4 hoặc ảnh lưới 12 khung hình để bạn tự quan sát hình ảnh + nghe lời thoại.)\n';
-  const prompt = `Bạn là đạo diễn biên kịch video ngắn triệu view. Hãy giải phẫu DNA của video đối thủ đính kèm để HỌC CÔNG THỨC nhịp điệu/hình ảnh, KHÔNG sao chép nội dung gốc.\n\n${infoLine}${trBlock}\nCHẾ ĐỘ XƯỞNG ĐÍCH: ${mm.label}\n${mm.fmt}\n${topic ? 'CHỦ ĐỀ MỚI MUỐN VIẾT LẠI: ' + topic : 'CHỦ ĐỀ MỚI: tự gợi ý 1 chủ đề mới nguyên bản cùng ngách.'}\n\nHÃY TRẢ VỀ ĐÚNG 2 PHẦN:\nPHẦN 1 — KHỐI JSON CÔNG THỨC (bọc trong \`\`\`json ... \`\`\` để tôi dán 1 chạm vào Kho Công Thức trên /hoc-video):\n{\n  "name": "<Tên công thức ngắn dễ nhớ>",\n  "mode": "${mk}",\n  "hook_rule": "<Công thức Hook 3s học được>",\n  "pacing_rule": "<Nhịp cắt cảnh & độ dài câu theo giây>",\n  "visual_style": "<Chuỗi phong cách tiếng Anh chuẩn cho Muse, no text, no numbers, no watermark>",\n  "camera_rule": "<Quy luật luân phiên góc máy / bố cục>",\n  "caption_rule": "<Vị trí & kiểu phụ đề / thẻ số liệu>",\n  "palette": ${JSON.stringify(pal)},\n  "prompt_addon": "<Lưu ý cú twist / mồi bình luận>"\n}\n\nPHẦN 2 — KỊCH BẢN MỚI 100% ÁP ĐÚNG CÔNG THỨC TRÊN:\nViết đúng cú pháp của chế độ ${mm.label} (không markdown **, mọi con số trong lời đọc viết bằng chữ).`;
+  const dnaTxt = LOCAL_DNA ? JSON.stringify(LOCAL_DNA) : 'null';
+  const prompt = `Bạn là đạo diễn biên kịch video ngắn triệu view. Hãy giải phẫu DNA của video đối thủ đính kèm để HỌC CÔNG THỨC nhịp điệu/hình ảnh, KHÔNG sao chép nội dung gốc.\n\n${infoLine}${trBlock}\nCHẾ ĐỘ XƯỞNG ĐÍCH: ${mm.label}\n${mm.fmt}\n${topic ? 'CHỦ ĐỀ MỚI MUỐN VIẾT LẠI: ' + topic : 'CHỦ ĐỀ MỚI: tự gợi ý 1 chủ đề mới nguyên bản cùng ngách.'}\n\nHÃY TRẢ VỀ ĐÚNG 2 PHẦN:\nPHẦN 1 — KHỐI JSON CÔNG THỨC (bọc trong \`\`\`json ... \`\`\` để tôi dán 1 chạm vào Kho Công Thức trên /hoc-video — GIỮ NGUYÊN trường render_dna đo tự động bên dưới):\n{\n  "name": "<Tên công thức ngắn dễ nhớ>",\n  "mode": "${mk}",\n  "hook_rule": "<Công thức Hook 3s học được>",\n  "pacing_rule": "<Nhịp cắt cảnh & độ dài câu theo giây>",\n  "visual_style": "<Chuỗi phong cách tiếng Anh chuẩn cho Muse, no text, no numbers, no watermark>",\n  "camera_rule": "<Quy luật luân phiên góc máy / bố cục>",\n  "caption_rule": "<Vị trí & kiểu phụ đề / thẻ số liệu>",\n  "palette": ${JSON.stringify(pal)},\n  "prompt_addon": "<Lưu ý cú twist / mồi bình luận>",\n  "render_dna": ${dnaTxt}\n}\n\nPHẦN 2 — KỊCH BẢN MỚI 100% ÁP ĐÚNG CÔNG THỨC TRÊN:\nViết đúng cú pháp của chế độ ${mm.label} (không markdown **, mọi con số trong lời đọc viết bằng chữ).`;
   copyTxt(prompt, btn, 'Đã chép Lệnh Giải Phẫu!');
 }
 
@@ -406,16 +528,19 @@ function renderHvResult(id, info) {
     <div class="metric"><b>${info.words_per_sec || 0}</b><small>Chữ / giây</small></div>
     <div class="metric"><b>${info.motion_score || 0}/100</b><small>Độ chuyển động</small></div>
   </div>`;
+  window._hvItems = window._hvItems || {}; window._hvItems[id] = info;
   html += `<div class="row" style="margin:6px 0"><span class="muted">Gợi ý chế độ: <b>${escH(mm.label)}</b></span>${renderSwatches(info.palette)}</div>`;
+  if (info.render_dna) html += `<p class="muted" style="margin:4px 0"><span class="badge">80% DNA</span> ${escH(dnaSummaryText(info.render_dna))}</p>`;
   if (info.hook_3s) html += `<p class="muted" style="margin:6px 0"><b>Hook 3s đầu:</b> "${escH(info.hook_3s)}"</p>`;
   if (info.has_sheet) html += `<img class="sheet" src="/hv/v/${id}/sheet" alt="Lưới 12 khung hình" onclick="window.xemTo&&window.xemTo('/hv/v/${id}/sheet')">`;
   html += `<label>Lệnh Giải Phẫu &amp; Viết lại Prompt (đã nhồi sẵn số liệu thật + lời thoại + mốc giây)</label>`;
   html += `<textarea id="${promptId}" readonly style="min-height:170px">${escH(info.analysis_prompt || '')}</textarea>`;
   html += `<p class="row" style="margin-top:8px">
     <button class="btn" type="button" onclick="copyTxt($('${promptId}').value, this, 'Đã chép Lệnh Giải Phẫu!')">Chép Lệnh Giải Phẫu</button>
+    <button class="btn gr sm" type="button" onclick="saveDnaFromHv('${escH(id)}')">Lưu nhanh Khuôn DNA vào Kho</button>
     ${info.has_sheet ? `<a class="btn or sm" href="/hv/v/${id}/sheet">Xem lưới 12 khung</a>` : ''}
     ${info.has_txt ? `<a class="btn ghost sm" href="/hv/v/${id}/txt" target="_blank">Mở báo cáo .txt</a>` : ''}
-    <button class="btn gr sm" type="button" onclick="setTab(3)">Sang Kho Công Thức</button>
+    <button class="btn ghost sm" type="button" onclick="setTab(3)">Sang Kho Công Thức</button>
   </p>`;
   return html;
 }
@@ -507,19 +632,26 @@ function parsePresetJson() {
     $('prCap').value = o.caption_rule || '';
     $('prAddon').value = o.prompt_addon || '';
     $('prPal').value = Array.isArray(o.palette) ? o.palette.join(', ') : '';
+    $('prDna').value = o.render_dna && typeof o.render_dna === 'object' ? JSON.stringify(o.render_dna, null, 2) : '';
     $('prJsonMsg').textContent = 'Đã tự điền biểu mẫu! Bấm Lưu để thêm vào kho.';
   } catch (e) {
     $('prJsonMsg').textContent = 'JSON lỗi cú pháp: ' + e.message;
   }
 }
 function clearPresetForm() {
-  ['prId', 'prName', 'prHook', 'prPace', 'prVisual', 'prCam', 'prCap', 'prAddon', 'prPal', 'prJson'].forEach(k => $(k).value = '');
+  ['prId', 'prName', 'prHook', 'prPace', 'prVisual', 'prCam', 'prCap', 'prAddon', 'prPal', 'prDna', 'prJson'].forEach(k => $(k).value = '');
   $('prJsonMsg').textContent = ''; $('prMsg').textContent = '';
 }
 async function savePreset() {
   const name = $('prName').value.trim();
   if (name.length < 2) return alert('Nhập tên công thức.');
   const palette = $('prPal').value.split(/[,\s]+/).map(s => s.trim()).filter(s => /^#[0-9a-fA-F]{6}$/.test(s)).slice(0, 5);
+  let render_dna = null;
+  const dnaRaw = $('prDna').value.trim();
+  if (dnaRaw) {
+    try { render_dna = JSON.parse(dnaRaw); }
+    catch (e) { return alert('Khuôn render_dna JSON lỗi cú pháp: ' + e.message); }
+  }
   $('prSaveBtn').disabled = true; $('prMsg').textContent = 'Đang lưu...';
   try {
     const d = await api('/api/presets', {
@@ -535,6 +667,7 @@ async function savePreset() {
         caption_rule: $('prCap').value.trim(),
         prompt_addon: $('prAddon').value.trim(),
         palette,
+        render_dna,
       }),
     });
     PRESETS = d.items || [];
@@ -563,6 +696,7 @@ function editPreset(id) {
   $('prCap').value = pr.caption_rule || '';
   $('prAddon').value = pr.prompt_addon || '';
   $('prPal').value = (pr.palette || []).join(', ');
+  $('prDna').value = pr.render_dna ? JSON.stringify(pr.render_dna, null, 2) : '';
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 async function delPreset(id) {
@@ -575,8 +709,9 @@ function renderPresets() {
   $('prList').innerHTML = PRESETS.length ? PRESETS.map(pr => {
     const mm = MODE_MAP[pr.mode] || MODE_MAP.kham_pha;
     return `<div class="item">
-      <div><b>${escH(pr.name)}</b> <span class="badge">${escH(mm.label)}</span></div>
+      <div><b>${escH(pr.name)}</b> <span class="badge">${escH(mm.label)}</span>${pr.render_dna ? ' <span class="badge fb">80% DNA</span>' : ''}</div>
       <div class="muted" style="margin:4px 0"><b>Hook:</b> ${escH(pr.hook_rule || '-')} · <b>Nhịp:</b> ${escH(pr.pacing_rule || '-')}</div>
+      ${pr.render_dna ? `<div class="muted" style="font-size:12.5px;margin:2px 0">${escH(dnaSummaryText(pr.render_dna))}</div>` : ''}
       <div class="swatches">${renderSwatches(pr.palette)}</div>
       <div class="row" style="margin-top:6px">
         <button class="btn sm" type="button" onclick="copyPresetPrompt('${escH(pr.id)}', this)">Chép Prompt</button>
