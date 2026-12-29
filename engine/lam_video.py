@@ -16,6 +16,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import stroke
 import kichban as KB
+import muse as MUSE
 
 A = os.path.join(HERE, 'assets') + '/'
 W, H, FPS = 1080, 1920, 30
@@ -1051,8 +1052,37 @@ def make(job, outdir):
     blocks = [b for b in blocks if not b['cta']] + [cta]           # ô kết luôn ở cuối
     used = []
     school = d.get('school') or job.get('school') or ''
+    want_muse_auto = bool(job.get('muse_auto'))
+    muse_ok = MUSE.available()
+    muse_auto_n, muse_exp_n = 0, 0
     for b in blocks:
-        b['image'] = '' if (b['cta'] and b.get('img') == 'logo') else ('@' + b['kind'] if b.get('kind') else KB.pick_image(b, used, school))
+        if b.get('muse') and muse_ok and muse_exp_n < 12:
+            try:
+                key = MUSE.generate_to_kho(b['muse'], name=b['big'] or b['muse'][:40], context=b['say'][:160])
+                log('Muse (@muse):', b['big'], '->', key)
+                b['image'] = key
+                KB._INDEX = None
+                muse_exp_n += 1
+            except Exception as e:
+                log('Muse lỗi (@muse), dùng hình kho:', e)
+                b['image'] = KB.pick_image(b, used, school)
+        elif b['cta'] and b.get('img') == 'logo':
+            b['image'] = ''
+        elif b.get('kind'):
+            b['image'] = '@' + b['kind']
+        else:
+            img, sc = KB.pick_image_scored(b, used, school)
+            if want_muse_auto and muse_ok and muse_auto_n < 6 and not b.get('img') and not img.startswith('truong/') and sc < 1.5:
+                try:
+                    desc = f"{b['big']} {b['small']}".strip() or b['say'][:60]
+                    key = MUSE.generate_to_kho(desc, name=b['big'] or desc[:40], context=b['say'][:160])
+                    log(f'Muse (auto, score={sc:.2f}):', b['big'], '->', key)
+                    img = key
+                    KB._INDEX = None
+                    muse_auto_n += 1
+                except Exception as e:
+                    log('Muse lỗi (auto), giữ hình kho:', e)
+            b['image'] = img
         used.append(b['image'])
     if school:                                                     # ảnh thật chưa dùng: đặt vào các ô chưa có ảnh trường
         rest = [p['file'] for p in KB.school_photos(school).values() if p['file'] not in used and not p['logo']]
