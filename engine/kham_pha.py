@@ -1,0 +1,609 @@
+# -*- coding: utf-8 -*-
+"""Khám phá – dựng video tài liệu / thiên nhiên / kiến thức đa chủ đề bằng Muse + FFmpeg.
+Ảnh tràn khung (không vẽ tay, không tách nền), chuyển động Ken Burns mượt, chuyển cảnh crossfade,
+giọng đọc VieNeu-TTS, phụ đề karaoke tiếng Việt và nhạc nền. Hỗ trợ dọc 9:16, ngang 16:9, hoặc cả hai.
+
+Chạy: python engine/kham_pha.py job.json out_dir
+"""
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import unicodedata
+import wave
+
+import cv2
+import imageio_ffmpeg
+import numpy as np
+from PIL import Image, ImageDraw, ImageFont
+
+import lam_video as LV
+import muse as MUSE
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+A = os.path.join(HERE, 'assets') + os.sep
+FF = imageio_ffmpeg.get_ffmpeg_exe()
+
+FPS = 24
+LEAD = 0.35
+GAP = 0.45
+TAIL = 0.65
+XFADE = 0.45
+MAX_SCENES = 20
+
+META = {
+    'ten': 'title',
+    'tieu de': 'title',
+    'phong cach': 'style',
+    'chu de': 'style',
+    'khung': 'khung',
+    'giong': 'voice',
+    'nhac': 'nhac',
+}
+
+
+def log(*a):
+    print(*a, flush=True)
+
+
+def khong_dau(s):
+    s = unicodedata.normalize('NFD', (s or '').replace('đ', 'd').replace('Đ', 'D'))
+    return ''.join(c for c in s if unicodedata.category(c) != 'Mn').lower()
+
+
+def slug(s):
+    return re.sub(r'[^a-z0-9]+', '_', khong_dau(s)).strip('_')[:48] or 'kham_pha'
+
+
+def parse_script(text):
+    """Đọc kịch bản dạng CẢNH:/KỂ: hoặc các đoạn văn cách nhau 1 dòng trống."""
+    text = (text or '').replace('\r\n', '\n').replace('\r', '\n')
+    text = re.sub(r'[\u2060\ufffc\u200b\ufeff]', '', text)
+    text = re.sub(r'(?m)^[ \t]*```.*$', '', text).replace('**', '')
+    out = {'title': '', 'style': '', 'khung': '', 'voice': '', 'nhac': '', 'scenes': []}
+    cur = None
+    plain_buf = []
+
+    def flush_plain():
+        nonlocal plain_buf
+        if not plain_buf:
+            return
+        txt = ' '.join(plain_buf).strip()
+        plain_buf = []
+        if txt:
+            out['scenes'].append({'scene': txt, 'say': txt})
+
+    def flush_cur():
+        nonlocal cur
+        if not cur:
+            return
+        sc = (cur.get('scene') or '').strip()
+        sy = ' '.join(cur.get('says') or []).strip()
+        if sc or sy:
+            out['scenes'].append({'scene': sc or sy, 'say': sy or sc})
+        cur = None
+
+    for raw in text.split('\n'):
+        line = raw.strip()
+        if not line or re.fullmatch(r'-{3,}', line):
+            flush_plain()
+            continue
+        m = re.match(r'^([^:]{2,16}):\s*(.*)$', line)
+        if m:
+            key = khong_dau(m.group(1)).strip()
+            val = m.group(2).strip()
+            if key in META and not out['scenes'] and cur is None and not plain_buf:
+                out[META[key]] = val
+                continue
+            if key in ('canh', 'hinh', 'anh', 'mo ta', 'scene'):
+                flush_plain()
+                flush_cur()
+                cur = {'scene': val, 'says': []}
+                continue
+            if key in ('ke', 'loi', 'doc', 'thuyet minh', 'voice', 'narration'):
+                flush_plain()
+                if cur is None:
+                    cur = {'scene': '', 'says': []}
+                if val:
+                    cur['says'].append(val)
+                continue
+        if cur is not None:
+            cur['says'].append(line)
+        else:
+            plain_buf.append(line)
+
+    flush_plain()
+    flush_cur()
+    out['scenes'] = [s for s in out['scenes'] if s['say']][:MAX_SCENES]
+    if not out['title'] and out['scenes']:
+        out['title'] = ' '.join(out['scenes'][0]['say'].split()[:8])
+    return out
+
+
+def font_load(sz, weight='Bold'):
+    f = ImageFont.truetype(A + 'fonts/Montserrat.ttf', sz)
+    try:
+        f.set_variation_by_name(weight)
+    except Exception:
+        pass
+    return f
+
+
+def fit_cover(im, tw, th):
+    """Cắt giữa & phóng đúng kích thước (tw, th), không méo, không viền đen."""
+    im = im.convert('RGB')
+    iw, ih = im.size
+    scale = max(tw / iw, th / ih)
+    nw, nh = max(tw, int(round(iw * scale))), max(th, int(round(ih * scale)))
+    im = im.resize((nw, nh), Image.LANCZOS)
+    x0 = (nw - tw) // 2
+    y0 = (nh - th) // 2
+    return im.crop((x0, y0, x0 + tw, y0 + th))
+
+
+def fallback_image(idx, tw, th):
+    """Ảnh nền chuyển sắc dự phòng nếu 1 cảnh Muse bị lỗi mạng."""
+    palettes = [
+        ((18, 42, 34), (48, 96, 68)),
+        ((20, 36, 56), (52, 92, 126)),
+        ((42, 32, 24), (104, 78, 48)),
+        ((24, 44, 52), (62, 108, 102)),
+    ]
+    c1, c2 = palettes[idx % len(palettes)]
+    y = np.linspace(0, 1, th, dtype=np.float32)[:, None, None]
+    arr = (np.array(c1, np.float32) * (1 - y) + np.array(c2, np.float32) * y)
+    arr = np.broadcast_to(arr, (th, tw, 3)).astype(np.uint8).copy()
+    return Image.fromarray(arr, mode='RGB')
+
+
+def ken_burns_frame(bgr_hi, w, h, progress, mode):
+    """Cắt khung (w, h) mượt dưới-pixel từ ảnh nguồn lớn hơn (~1.14x)."""
+    sh, sw = bgr_hi.shape[:2]
+    t = max(0.0, min(1.0, float(progress)))
+    e = t * t * (3.0 - 2.0 * t)
+    m = mode % 4
+    if m == 0:
+        zoom = 1.0 + 0.11 * e
+        cx, cy = sw * 0.5, sh * 0.5
+    elif m == 1:
+        zoom = 1.11 - 0.11 * e
+        cx, cy = sw * 0.5, sh * 0.5
+    elif m == 2:
+        zoom = 1.09
+        span = max(0.0, sw - sw / zoom) * 0.85
+        cx, cy = sw * 0.5 - span * 0.5 + span * e, sh * 0.5
+    else:
+        zoom = 1.09
+        span = max(0.0, sw - sw / zoom) * 0.85
+        cx, cy = sw * 0.5 + span * 0.5 - span * e, sh * 0.5
+
+    vis_w = sw / zoom
+    vis_h = vis_w * (h / w)
+    if vis_h > sh:
+        vis_h = sh
+        vis_w = vis_h * (w / h)
+    x0 = max(0.0, min(sw - vis_w, cx - vis_w * 0.5))
+    y0 = max(0.0, min(sh - vis_h, cy - vis_h * 0.5))
+    sx = w / vis_w
+    sy = h / vis_h
+    M = np.array([[sx, 0.0, -x0 * sx], [0.0, sy, -y0 * sy]], dtype=np.float32)
+    return cv2.warpAffine(bgr_hi, M, (w, h), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+
+
+def wrap_words(text, max_words):
+    words = text.split()
+    chunks, cur = [], []
+    for w in words:
+        cur.append(w)
+        if len(cur) >= max_words or (re.search(r'[.,:;?!]$', w) and len(cur) >= max(3, max_words - 3)):
+            chunks.append(cur)
+            cur = []
+    if cur:
+        if chunks and len(cur) <= 2:
+            chunks[-1] += cur
+        else:
+            chunks.append(cur)
+    return chunks
+
+
+def render_sub_overlay(words, active_idx, w, h):
+    """Vẽ thanh phụ đề karaoke RGBA rõ nét ở 1/3 dưới khung hình."""
+    portrait = h > w
+    fs = 48 if portrait else 44
+    f = font_load(fs, 'Bold')
+    pad_x, pad_y = 28, 18
+    max_line_w = int(w * (0.86 if portrait else 0.74))
+    tmp = ImageDraw.Draw(Image.new('RGBA', (10, 10)))
+    space_w = tmp.textlength(' ', font=f)
+
+    lines = [[]]
+    line_w = 0.0
+    for idx, word in enumerate(words):
+        ww = tmp.textlength(word, font=f)
+        add = ww + (space_w if lines[-1] else 0)
+        if lines[-1] and line_w + add > max_line_w:
+            lines.append([(idx, word, ww)])
+            line_w = ww
+        else:
+            lines[-1].append((idx, word, ww))
+            line_w += add
+
+    line_h = int(fs * 1.38)
+    box_w = int(max(sum(x[2] for x in ln) + space_w * max(0, len(ln) - 1) for ln in lines)) + pad_x * 2
+    box_h = line_h * len(lines) + pad_y * 2
+    box_w = min(w - 40, max(160, box_w))
+
+    ov = Image.new('RGBA', (box_w, box_h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(ov)
+    d.rounded_rectangle((0, 0, box_w - 1, box_h - 1), radius=24, fill=(14, 18, 24, 185))
+
+    y = pad_y
+    for ln in lines:
+        lw = sum(x[2] for x in ln) + space_w * max(0, len(ln) - 1)
+        x = (box_w - lw) / 2.0
+        for idx, word, ww in ln:
+            if idx == active_idx:
+                d.rounded_rectangle((x - 8, y - 4, x + ww + 8, y + fs + 8), radius=10, fill=(255, 206, 48, 240))
+                d.text((x, y), word, font=f, fill=(20, 20, 24, 255))
+            else:
+                d.text((x + 2, y + 2), word, font=f, fill=(0, 0, 0, 170))
+                d.text((x, y), word, font=f, fill=(255, 255, 255, 255))
+            x += ww + space_w
+        y += line_h
+
+    arr = np.asarray(ov)
+    bgr = arr[:, :, [2, 1, 0]].astype(np.float32)
+    alpha = (arr[:, :, 3:4].astype(np.float32)) / 255.0
+    x_pos = (w - box_w) // 2
+    y_pos = int(h * (0.76 if portrait else 0.81)) - box_h // 2
+    y_pos = max(20, min(h - box_h - 24, y_pos))
+    return bgr, alpha, x_pos, y_pos
+
+
+def render_title_overlay(title, w, h):
+    """Dải tiêu đề mở đầu tinh gọn (tự mờ dần sau 2.6 giây)."""
+    if not title:
+        return None
+    portrait = h > w
+    fs = 54 if portrait else 58
+    f = font_load(fs, 'ExtraBold')
+    max_w = int(w * (0.84 if portrait else 0.72))
+    tmp = ImageDraw.Draw(Image.new('RGBA', (10, 10)))
+    words = title.strip().split()
+    lines, cur = [], []
+    for word in words:
+        cand = ' '.join(cur + [word])
+        if cur and tmp.textlength(cand, font=f) > max_w:
+            lines.append(' '.join(cur))
+            cur = [word]
+        else:
+            cur.append(word)
+    if cur:
+        lines.append(' '.join(cur))
+    lines = lines[:3]
+
+    line_h = int(fs * 1.32)
+    pad_x, pad_y = 38, 26
+    bw = int(max(tmp.textlength(ln, font=f) for ln in lines)) + pad_x * 2
+    bh = line_h * len(lines) + pad_y * 2
+    ov = Image.new('RGBA', (bw, bh), (0, 0, 0, 0))
+    d = ImageDraw.Draw(ov)
+    d.rounded_rectangle((0, 0, bw - 1, bh - 1), radius=26, fill=(10, 14, 20, 175))
+    y = pad_y
+    for ln in lines:
+        lw = tmp.textlength(ln, font=f)
+        x = (bw - lw) / 2.0
+        d.text((x + 2, y + 3), ln, font=f, fill=(0, 0, 0, 180))
+        d.text((x, y), ln, font=f, fill=(255, 255, 255, 255))
+        y += line_h
+    arr = np.asarray(ov)
+    bgr = arr[:, :, [2, 1, 0]].astype(np.float32)
+    alpha = (arr[:, :, 3:4].astype(np.float32)) / 255.0
+    x_pos = (w - bw) // 2
+    y_pos = int(h * (0.14 if portrait else 0.12))
+    return bgr, alpha, x_pos, y_pos
+
+
+def blend_overlay(frame_bgr, ov, opacity=1.0):
+    if ov is None or opacity <= 0.01:
+        return frame_bgr
+    bgr, alpha, x, y = ov
+    oh, ow = bgr.shape[:2]
+    a = alpha * opacity
+    roi = frame_bgr[y:y + oh, x:x + ow].astype(np.float32)
+    frame_bgr[y:y + oh, x:x + ow] = np.clip(roi * (1.0 - a) + bgr * a, 0, 255).astype(np.uint8)
+    return frame_bgr
+
+
+def mix_audio(clips, nhac, nhac_vol, work, sr=44100):
+    """Ghép lời đọc + nhạc nền, trả về (wav_path, timeline, total_sec)."""
+    parts = [np.zeros(int(LEAD * sr), np.float32)]
+    t = LEAD
+    timeline = []
+    for idx, c in enumerate(clips):
+        dur = len(c) / sr
+        min_dur = max(dur, 2.2)
+        start = t
+        parts.append(c)
+        if min_dur > dur:
+            parts.append(np.zeros(int((min_dur - dur) * sr), np.float32))
+        end = start + min_dur
+        timeline.append((idx, start, end, dur))
+        t = end
+        if idx < len(clips) - 1:
+            parts.append(np.zeros(int(GAP * sr), np.float32))
+            t += GAP
+    parts.append(np.zeros(int(TAIL * sr), np.float32))
+    total = t + TAIL
+    voice_sig = np.concatenate(parts)
+
+    bgm_path = None
+    if nhac and nhac != 'tat':
+        cand = os.path.join(A, 'nhac', nhac + '.m4a')
+        if os.path.exists(cand):
+            bgm_path = cand
+
+    if bgm_path and nhac_vol > 0:
+        bgm_wav = os.path.join(work, 'bgm.wav')
+        subprocess.run([FF, '-v', 'error', '-y', '-i', bgm_path, '-ac', '1', '-ar', str(sr), '-sample_fmt', 's16', bgm_wav], check=True)
+        with wave.open(bgm_wav) as wv:
+            bgm = np.frombuffer(wv.readframes(wv.getnframes()), np.int16).astype(np.float32) / 32768.0
+        os.remove(bgm_wav)
+        if len(bgm) > 0:
+            reps = int(np.ceil(len(voice_sig) / len(bgm)))
+            bgm = np.tile(bgm, reps)[:len(voice_sig)]
+            fi = min(len(bgm), sr)
+            fo = min(len(bgm), sr * 2)
+            bgm[:fi] *= np.linspace(0, 1, fi, dtype=np.float32)
+            bgm[-fo:] *= np.linspace(1, 0, fo, dtype=np.float32)
+            gain = 0.14 * (max(0.0, min(100.0, float(nhac_vol))) / 50.0)
+            mix = voice_sig + bgm * gain
+        else:
+            mix = voice_sig
+    else:
+        mix = voice_sig
+
+    peak = float(np.abs(mix).max()) if len(mix) else 1.0
+    if peak > 0.96:
+        mix = mix * (0.96 / peak)
+
+    wav_out = os.path.join(work, 'audio.wav')
+    pcm = (np.clip(mix, -1.0, 1.0) * 32767.0).astype(np.int16)
+    with wave.open(wav_out, 'wb') as wv:
+        wv.setnchannels(1)
+        wv.setsampwidth(2)
+        wv.setframerate(sr)
+        wv.writeframes(pcm.tobytes())
+    return wav_out, timeline, len(mix) / sr
+
+
+def make_cover(pil_img, title, out_path, w, h):
+    """Ảnh bìa tràn khung với nền tối nhẹ ở đáy và tiêu đề rõ nét."""
+    im = fit_cover(pil_img, w, h).convert('RGBA')
+    portrait = h > w
+    g = np.zeros((h, w, 4), np.uint8)
+    g[:, :, :3] = (10, 16, 22)
+    y_start = int(h * 0.48)
+    al = np.zeros(h, np.float32)
+    al[y_start:] = np.linspace(0.0, 0.84, h - y_start)
+    g[:, :, 3] = (al[:, None] * 255).astype(np.uint8)
+    im.alpha_composite(Image.fromarray(g))
+
+    if title:
+        d = ImageDraw.Draw(im)
+        fs = 82 if portrait else 86
+        f = font_load(fs, 'ExtraBold')
+        max_w = int(w * 0.86)
+        words = title.strip().split()
+        lines, cur = [], []
+        for word in words:
+            cand = ' '.join(cur + [word])
+            if cur and d.textlength(cand, font=f) > max_w:
+                lines.append(' '.join(cur))
+                cur = [word]
+            else:
+                cur.append(word)
+        if cur:
+            lines.append(' '.join(cur))
+        lines = lines[:4]
+        lh = int(fs * 1.24)
+        total_h = lh * len(lines)
+        y = int(h * (0.72 if portrait else 0.76)) - total_h // 2
+        for ln in lines:
+            lw = d.textlength(ln, font=f)
+            x = (w - lw) / 2.0
+            d.text((x + 4, y + 4), ln, font=f, fill=(0, 0, 0, 210))
+            d.text((x, y), ln, font=f, fill=(255, 255, 255, 255))
+            y += lh
+
+    im.convert('RGB').save(out_path, quality=92)
+
+
+def render_variant(raw_imgs, scenes, timeline, total_sec, wav_path, title, want_subs, out_mp4, out_cover, w, h):
+    """Dựng 1 bản video (dọc hoặc ngang) từ danh sách ảnh cảnh + timeline + audio."""
+    log(f'Dựng bản {w}x{h} ({total_sec:.1f}s, {len(scenes)} cảnh)...')
+    hi_w, hi_h = int(round(w * 1.14)), int(round(h * 1.14))
+    bgr_imgs = []
+    for im in raw_imgs:
+        rgb = np.asarray(fit_cover(im, hi_w, hi_h))
+        bgr_imgs.append(cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR))
+
+    make_cover(raw_imgs[0], title, out_cover, w, h)
+
+    max_w_chunk = 7 if h > w else 10
+    scene_chunks = [wrap_words(sc['say'], max_w_chunk) for sc in scenes]
+    sub_cache = {}
+    title_ov = render_title_overlay(title, w, h)
+
+    n = len(timeline)
+    spans = []
+    for i, (idx, st, en, say_dur) in enumerate(timeline):
+        v_start = 0.0 if i == 0 else st - GAP * 0.5
+        v_end = total_sec if i == n - 1 else en + GAP * 0.5
+        spans.append((idx, v_start, v_end, st, st + say_dur))
+
+    cmd = [
+        FF, '-y', '-v', 'error',
+        '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', f'{w}x{h}', '-r', str(FPS), '-i', '-',
+        '-i', wav_path,
+        '-map', '0:v:0', '-map', '1:a:0',
+        '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '21', '-pix_fmt', 'yuv420p',
+        '-c:a', 'aac', '-b:a', '160k', '-shortest', '-movflags', '+faststart',
+        out_mp4,
+    ]
+    proc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
+    total_frames = int(round(total_sec * FPS))
+    cur_i = 0
+
+    try:
+        for fi in range(total_frames):
+            t = fi / FPS
+            while cur_i + 1 < n and t >= spans[cur_i][2]:
+                cur_i += 1
+            idx, v_start, v_end, say_st, say_en = spans[cur_i]
+            dur_v = max(0.1, v_end - v_start)
+            p = (t - v_start) / dur_v
+            frame = ken_burns_frame(bgr_imgs[idx], w, h, p, idx)
+
+            if cur_i + 1 < n:
+                rem = v_end - t
+                if 0.0 < rem < XFADE:
+                    n_idx, n_st, n_en, _, _ = spans[cur_i + 1]
+                    np_prog = max(0.0, (t - (v_end - XFADE)) / max(0.1, (n_en - n_st)))
+                    nxt = ken_burns_frame(bgr_imgs[n_idx], w, h, np_prog, n_idx)
+                    alpha = 1.0 - (rem / XFADE)
+                    frame = cv2.addWeighted(frame, 1.0 - alpha, nxt, alpha, 0.0)
+
+            if title_ov is not None and t < 2.8:
+                op = min(1.0, t / 0.35) if t < 0.35 else (max(0.0, (2.8 - t) / 0.5) if t > 2.3 else 1.0)
+                blend_overlay(frame, title_ov, op)
+
+            if want_subs and say_st - 0.05 <= t <= say_en + 0.15:
+                chunks = scene_chunks[idx]
+                if chunks:
+                    all_words = sum(len(c) for c in chunks)
+                    rel = max(0.0, min(0.999, (t - say_st) / max(0.1, say_en - say_st)))
+                    w_pos = int(rel * all_words)
+                    acc = 0
+                    ci, ai = 0, 0
+                    for k, ch in enumerate(chunks):
+                        if w_pos < acc + len(ch):
+                            ci, ai = k, w_pos - acc
+                            break
+                        acc += len(ch)
+                    ckey = (idx, ci, ai)
+                    if ckey not in sub_cache:
+                        sub_cache[ckey] = render_sub_overlay(chunks[ci], ai, w, h)
+                    blend_overlay(frame, sub_cache[ckey], 1.0)
+
+            proc.stdin.write(frame.tobytes())
+    finally:
+        proc.stdin.close()
+        ret = proc.wait()
+        if ret != 0:
+            raise RuntimeError(f'FFmpeg lỗi khi xuất video {w}x{h} (exit {ret}).')
+
+
+def run(job, out_dir):
+    os.makedirs(out_dir, exist_ok=True)
+    d = parse_script(job.get('script', ''))
+    scenes = d['scenes']
+    if not scenes:
+        raise RuntimeError('Kịch bản trống hoặc chưa có câu kể nào.')
+
+    title = d['title'] or 'Khám phá'
+    style = (d['style'] or job.get('style') or '').strip()
+    khung = job.get('khung') or d.get('khung') or 'doc'
+    if khung not in ('doc', 'ngang', 'ca_hai'):
+        khung = 'doc'
+    voice = job.get('voice') or d.get('voice') or 'auto:nam'
+    nhac = job.get('nhac') if 'nhac' in job else (d.get('nhac') or 'nhe_nhang')
+    nhac_vol = job.get('nhac_vol', 45)
+    want_subs = job.get('subs', True)
+
+    log(f'Khám phá: "{title}" | {len(scenes)} cảnh | khung={khung} | giọng={voice}')
+
+    with tempfile.TemporaryDirectory() as work:
+        say_txt = [LV.clean_say(sc['say']) for sc in scenes]
+        wavs = LV.tts_all(say_txt, voice, work)
+        clips = [LV.trim(LV.read_wav(w)) for w in wavs]
+        wav_path, timeline, total_sec = mix_audio(clips, nhac, nhac_vol, work)
+
+        raw_imgs = []
+        muse_ok, muse_fail = 0, 0
+        fb_w, fb_h = (1080, 1920) if khung == 'doc' else ((1920, 1080) if khung == 'ngang' else (1080, 1080))
+        can_muse = MUSE.available()
+        if not can_muse:
+            log('Cảnh báo: chưa cấu hình MUSE_URL / MUSE_KEY, dùng ảnh nền dự phòng.')
+        for i, sc in enumerate(scenes):
+            if can_muse:
+                try:
+                    im = MUSE.call_muse_scene(sc['scene'], style=style, aspect=khung, timeout=120)
+                    raw_imgs.append(im)
+                    muse_ok += 1
+                    log(f'Muse cảnh {i + 1}/{len(scenes)}: OK ({im.size[0]}x{im.size[1]})')
+                    continue
+                except Exception as e:
+                    muse_fail += 1
+                    log(f'Muse cảnh {i + 1}/{len(scenes)} lỗi ({e}), dùng nền dự phòng.')
+            raw_imgs.append(fallback_image(i, fb_w, fb_h))
+
+        if can_muse and muse_ok == 0:
+            raise RuntimeError('Không gọi được API Muse cho cảnh nào. Kiểm tra lại MUSE_URL / MUSE_KEY hoặc trạng thái server Muse.')
+
+        base = slug(title)
+        file_doc, file_ngang = '', ''
+        if khung in ('doc', 'ca_hai'):
+            file_doc = base + '.mp4'
+            render_variant(
+                raw_imgs, scenes, timeline, total_sec, wav_path, title, want_subs,
+                os.path.join(out_dir, file_doc), os.path.join(out_dir, 'bia.jpg'),
+                1080, 1920,
+            )
+        if khung in ('ngang', 'ca_hai'):
+            file_ngang = base + '_ngang_16x9.mp4'
+            render_variant(
+                raw_imgs, scenes, timeline, total_sec, wav_path, title, want_subs,
+                os.path.join(out_dir, file_ngang), os.path.join(out_dir, 'bia_ngang.jpg'),
+                1920, 1080,
+            )
+
+        info = {
+            'ok': True,
+            'id': job.get('id', ''),
+            'title': title,
+            'file': file_doc,
+            'file_ngang': file_ngang,
+            'khung': khung,
+            'seconds': round(total_sec, 1),
+            'scenes': len(scenes),
+            'muse_ok': muse_ok,
+            'muse_fail': muse_fail,
+            'voice': LV.USED_VOICE[0] or voice,
+            'script': job.get('script', ''),
+        }
+        with open(os.path.join(out_dir, 'info.json'), 'w', encoding='utf-8') as f:
+            json.dump(info, f, ensure_ascii=False, indent=1)
+        log('HOÀN TẤT:', file_doc or '-', '|', file_ngang or '-', f'| {total_sec:.1f}s')
+
+
+def main():
+    if len(sys.argv) < 3:
+        print('Cách dùng: python engine/kham_pha.py job.json out_dir')
+        sys.exit(2)
+    job = json.load(open(sys.argv[1], encoding='utf-8'))
+    out_dir = sys.argv[2]
+    os.makedirs(out_dir, exist_ok=True)
+    try:
+        run(job, out_dir)
+    except Exception as e:
+        log('LỖI:', e)
+        with open(os.path.join(out_dir, 'info.json'), 'w', encoding='utf-8') as f:
+            json.dump({'ok': False, 'error': str(e)}, f, ensure_ascii=False)
+        sys.exit(1)
+
+
+if __name__ == '__main__':
+    main()
