@@ -60,7 +60,7 @@ jobs:
       - name: Cai trinh ve Playwright
         run: |
           ~/venv/bin/python -c "import playwright" 2>/dev/null || ~/venv/bin/pip install -q playwright
-          ~/venv/bin/playwright install --with-deps chromium-headless-shell || ~/venv/bin/playwright install chromium
+          ~/venv/bin/playwright install --with-deps chromium
 
       - name: Dung phim dau dau
         env:

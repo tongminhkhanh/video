@@ -1,13 +1,14 @@
 # -*- coding: utf-8 -*-
-"""Đầu Đậu 2.5D – Hoạt hình nhân vật Đầu Đậu (2D Canvas bean cast) diễn trên nền Muse
-với chuyển động máy quay liên tục, nhép miệng theo giọng đọc, phụ đề Pop từng từ kiểu Ricks Clips.
+"""Đầu Đậu 3D Toon-Inked – Nhân vật Đầu Đậu (2D Canvas bean cast) trên sân khấu 3D Three.js
+với đạo diễn góc máy tự động, diễn hoạt sống động, phụ đề Pop an toàn và render song song 4 luồng.
 Chạy: python engine/dau_dau.py job.json out_dir
 """
 import base64
-import functools
 import http.server
 import io
 import json
+import math
+import multiprocessing
 import os
 import re
 import shutil
@@ -18,7 +19,7 @@ import threading
 import wave
 
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path:
@@ -35,10 +36,11 @@ FONT_FILE = os.path.join(HERE, 'assets', 'fonts', 'Montserrat.ttf')
 
 FPS = 30
 LEAD = 0.25
-GAP = 0.18
+GAP = 0.16
 TAIL = 0.65
 MAX_BEATS = 24
 
+VALID_WORLDS = ('lop_hoc', 'san_truong', 'phong_nha', 'dau_truong', 'cong_vien', 'lai_muse')
 VALID_EXPRS = {
     'neutral', 'grin', 'beam', 'smile', 'smugsmile', 'smirk', 'sly',
     'bored', 'sleepy', 'stern', 'angry', 'shock', 'nervous', 'think',
@@ -62,7 +64,55 @@ VALID_PROPS = {
     'scroll', 'phone', 'book', 'magnifier', 'coffee', 'coin',
     'bang_diem', 'sach_vo', 'dien_thoai', 'loa_tay',
 }
-CAM_ROT = ('zoom_in', 'pan_right', 'orbit', 'pan_left', 'punch_in', 'zoom_out')
+SHOT_ALIASES = {
+    'toan_canh': 'wide', 'wide': 'wide', 'zoom_out': 'wide',
+    'can_mat': 'closeup', 'closeup': 'closeup', 'zoom_in': 'closeup',
+    'qua_vai': 'ots', 'ots': 'ots', 'pan_left': 'ots', 'pan_right': 'ots',
+    'nghieng': 'dutch_punch', 'dutch': 'dutch_punch', 'dutch_punch': 'dutch_punch', 'punch_in': 'dutch_punch',
+    'goc_thap': 'low_angle', 'low_angle': 'low_angle', 'low': 'low_angle',
+    'hai_nguoi': 'two_shot', 'two_shot': 'two_shot', 'orbit': 'two_shot',
+}
+CAM_ROT = ('closeup', 'ots', 'two_shot', 'low_angle', 'closeup', 'two_shot')
+
+# Chuyển biểu cảm pha 2 cho các lượt dài >= 1.8s (micro-acting)
+EXPR_PHASE2 = {
+    'smugsmile': 'wink',
+    'grin': 'beam',
+    'shock': 'nervous',
+    'think': 'smirk',
+    'laugh': 'grin',
+    'sly': 'smugsmile',
+    'smile': 'beam',
+    'nervous': 'shock',
+    'beam': 'laugh',
+    'stern': 'angry',
+    'angry': 'stern',
+    'sleepy': 'bored',
+    'bored': 'think',
+    'smirk': 'sly',
+}
+
+# Chuỗi 3 động tác tay mượt theo cảm xúc (nội suy bằng {a, b, t})
+ARM_SEQS_SPK = {
+    'shock': [('hang', 'up', 'up'), ('mouth', 'up', 'up'), ('up', 'mouth', 'hip')],
+    'laugh': [('hip', 'wave', 'hip'), ('wave', 'hip', 'wave'), ('hip', 'up', 'hip')],
+    'angry': [('hip', 'point', 'hip'), ('cross', 'point', 'up'), ('hip', 'point', 'cross')],
+    'nervous': [('mouth', 'hang', 'chin'), ('hang', 'mouth', 'hip'), ('chin', 'mouth', 'hang')],
+    'think': [('chin', 'hang', 'point'), ('hang', 'chin', 'up'), ('chin', 'hip', 'point')],
+    'smugsmile': [('cross', 'thumb', 'point'), ('hip', 'point', 'thumb'), ('cross', 'hip', 'thumb')],
+    'smirk': [('cross', 'chin', 'point'), ('hip', 'point', 'thumb')],
+    'sly': [('chin', 'point', 'thumb'), ('cross', 'point', 'wave')],
+    'beam': [('wave', 'thumb', 'up'), ('up', 'wave', 'thumb'), ('hip', 'up', 'wave')],
+    'wink': [('hip', 'thumb', 'wave'), ('cross', 'thumb', 'point')],
+    'default': [('hang', 'point', 'thumb'), ('hip', 'point', 'wave'), ('hang', 'wave', 'point')],
+}
+ARM_SEQS_LISTEN = {
+    'shock': [('hang', 'up', 'mouth'), ('mouth', 'up', 'mouth')],
+    'nervous': [('hang', 'chin', 'mouth'), ('mouth', 'hang', 'chin')],
+    'laugh': [('hang', 'wave', 'hip'), ('hip', 'wave', 'hip')],
+    'smugsmile': [('hang', 'cross', 'hip'), ('hip', 'cross', 'thumb')],
+    'default': [('hang', 'hip', 'hang'), ('hip', 'hang', 'chin')],
+}
 
 
 def log(*a):
@@ -71,6 +121,49 @@ def log(*a):
 
 def _norm_key(s):
     return re.sub(r'[^a-z0-9_]+', '_', KP.khong_dau(s or '')).strip('_')
+
+
+def _smoothstep(x):
+    x = max(0.0, min(1.0, float(x)))
+    return x * x * (3.0 - 2.0 * x)
+
+
+def _lerp(a, b, t):
+    return a + (b - a) * t
+
+
+def _lerp3(a, b, t):
+    return [_lerp(a[i], b[i], t) for i in range(3)]
+
+
+def detect_world_preset(backgrounds, title='', explicit_stage='auto', use_muse=True):
+    """Chọn sân khấu 3D phù hợp: ưu tiên chỉ định tường minh, sau đó khớp từ khóa bối cảnh."""
+    exp = _norm_key(explicit_stage)
+    if exp in VALID_WORLDS:
+        return exp
+    alias_map = {
+        'class': 'lop_hoc', 'classroom': 'lop_hoc', 'lop': 'lop_hoc',
+        'schoolyard': 'san_truong', 'street': 'san_truong', 'pho': 'san_truong', 'san': 'san_truong',
+        'home': 'phong_nha', 'room': 'phong_nha', 'nha': 'phong_nha', 'phong_hoc': 'phong_nha',
+        'arena': 'dau_truong', 'quiz': 'dau_truong', 'stage': 'dau_truong', 'san_khau': 'dau_truong',
+        'park': 'cong_vien', 'bridge': 'cong_vien', 'river': 'cong_vien', 'cau': 'cong_vien',
+        'muse': 'lai_muse', 'hybrid': 'lai_muse',
+    }
+    if exp in alias_map:
+        return alias_map[exp]
+
+    blob = _norm_key(' '.join(backgrounds or []) + ' ' + (title or ''))
+    rules = [
+        ('dau_truong', ('dau_truong', 'arena', 'quiz', 'san_khau', 'cuoc_thi', 'gameshow', 'thi_dau', 'bang_vang', 'stage')),
+        ('cong_vien', ('cong_vien', 'park', 'bridge', 'cau_go', 'bo_song', 'river', 'lake', 'forest', 'rung', 'vuon', 'garden')),
+        ('san_truong', ('san_truong', 'schoolyard', 'street', 'pho_phuong', 'duong_pho', 'via_he', 'ngoai_troi', 'city', 'courtyard', 'outdoor', 'cho', 'market')),
+        ('phong_nha', ('phong_ngu', 'phong_khach', 'goc_hoc', 'study_room', 'study_corner', 'bedroom', 'living_room', 'kitchen', 'bep', 'o_nha', 'at_home', 'bookshelf', 'home')),
+        ('lop_hoc', ('lop_hoc', 'classroom', 'chalkboard', 'bang_den', 'bang_xanh', 'tieu_hoc', 'school', 'desk', 'giao_vien', 'teacher', 'student', 'hoc_sinh', 'bai_kiem_tra')),
+    ]
+    for world_id, kws in rules:
+        if any(kw in blob for kw in kws):
+            return world_id
+    return 'lai_muse' if use_muse else 'lop_hoc'
 
 
 def _default_cast():
@@ -108,7 +201,6 @@ def _default_cast():
 
 
 def _parse_char_line(line):
-    """Đọc dòng khai báo: '- Minh | trang_phuc: dong_phuc_hs | mau: #2563eb | mu: mu_luoi_trai | tre_em: co | giong: ...'"""
     s = re.sub(r'^[-*•]\s*', '', line.strip())
     parts = [p.strip() for p in s.split('|') if p.strip()]
     if not parts:
@@ -176,13 +268,13 @@ def _parse_char_line(line):
 
 def _infer_expr(text):
     low = (text or '').lower()
-    if any(k in low for k in ('sốc', 'trời ơi', 'bất ngờ', 'không thể tin', 'ối', 'hả?!', 'thật á')):
+    if any(k in low for k in ('sốc', 'trời ơi', 'bất ngờ', 'không thể tin', 'ối', 'hả?!', 'thật á', 'ơ!')):
         return 'shock'
     if any(k in low for k in ('cười', 'haha', 'hihi', 'buồn cười', 'hài', 'đúng luôn')):
         return 'laugh'
     if any(k in low for k in ('bực', 'giận', 'tức', 'quát', 'sai bét')):
         return 'angry'
-    if any(k in low for k in ('lo', 'sợ', 'run', 'chết rồi', 'tiêu rồi', 'nguy')):
+    if any(k in low for k in ('lo', 'sợ', 'run', 'chết rồi', 'tiêu rồi', 'nguy', 'oan')):
         return 'nervous'
     if any(k in low for k in ('mẹo', 'bí mật', 'chiêu', 'đỉnh', 'thật ra', 'hóa ra', 'bẫy')):
         return 'smugsmile'
@@ -193,34 +285,17 @@ def _infer_expr(text):
     return 'grin'
 
 
-def _infer_arms(expr, speaking):
-    if expr == 'shock':
-        return 'up', 'up'
-    if expr == 'laugh':
-        return 'hip', 'wave'
-    if expr == 'angry':
-        return 'hip', 'point'
-    if expr == 'nervous':
-        return 'mouth', 'hang'
-    if expr == 'think':
-        return 'chin', 'hang'
-    if expr == 'smugsmile':
-        return 'cross', 'thumb' if speaking else 'cross'
-    if expr == 'beam':
-        return 'wave', 'thumb'
-    if speaking:
-        return 'hang', 'point'
-    return 'hang', 'hip'
-
-
 def _parse_directing(raw_dir, cast_map):
-    """Đọc dòng DIỄN: Nam [bieu_cam: shock, tay: up] | Cô Lan [bieu_cam: smugsmile] | cam: punch_in | nhan: BẪY!"""
-    out = {'actors': {}, 'cam': '', 'placard': '', 'shake': False}
+    out = {'actors': {}, 'cam': '', 'shot': '', 'placard': '', 'shake': False}
     if not raw_dir:
         return out
     for part in raw_dir.split('|'):
         seg = part.strip()
         if not seg:
+            continue
+        mg = re.match(r'^(goc|shot|co_canh)\s*:\s*(.+)$', seg, re.I)
+        if mg:
+            out['shot'] = _norm_key(mg.group(2))
             continue
         mc = re.match(r'^(cam|may|camera)\s*:\s*(.+)$', seg, re.I)
         if mc:
@@ -237,7 +312,6 @@ def _parse_directing(raw_dir, cast_map):
         if ma:
             cname = _norm_key(ma.group(1))
             if cname not in cast_map:
-                # Cho phép khớp tên gần (vd: "Lan" -> "co_lan")
                 found = next((k for k in cast_map if cname and (cname in k or k in cname)), None)
                 if found:
                     cname = found
@@ -279,6 +353,7 @@ def parse_script(text):
     res = {
         'title': '',
         'style': '',
+        'stage_3d': '',
         'khung': '',
         'voice': '',
         'nhac': '',
@@ -323,6 +398,9 @@ def parse_script(text):
             if kn in ('phong_cach', 'style'):
                 res['style'] = val
                 continue
+            if kn in ('san_khau', 'world', 'stage', 'stage_3d'):
+                res['stage_3d'] = val
+                continue
             if kn == 'khung':
                 res['khung'] = val
                 continue
@@ -362,11 +440,7 @@ def parse_script(text):
                     })
                     cur_dir = ''
                 continue
-            # Kiểm tra tên nhân vật nói trực tiếp: "Minh: câu thoại"
             matched = next((c for c in res['cast'] if c['key'] == kn or _norm_key(c['name']) == kn), None)
-            if not matched and not res['cast'] and len(key_raw.split()) <= 3 and kn not in ('so', 'anh', 'cau', 'dap_an', 'giai_thich'):
-                # Tự tạo nhân vật khi kịch bản không khai báo khối NHÂN VẬT:
-                pass
             if matched and val:
                 res['beats'].append({
                     'speaker': matched['key'],
@@ -377,7 +451,6 @@ def parse_script(text):
                 cur_dir = ''
                 continue
 
-        # Dòng văn tự do -> thành 1 beat kể chuyện
         if len(line) >= 3:
             res['beats'].append({
                 'speaker': '',
@@ -396,10 +469,7 @@ def parse_script(text):
     cast_map = {c['key']: c for c in res['cast']}
     for idx, bt in enumerate(res['beats']):
         bt['dir'] = _parse_directing(bt.pop('dir_raw', ''), cast_map)
-        if not bt['dir']['cam']:
-            bt['dir']['cam'] = CAM_ROT[idx % len(CAM_ROT)]
         if not bt['speaker'] and res['cast']:
-            # Người kể chung vẫn cho nhân vật đầu làm trọng tâm, luân phiên khi có nhiều lượt
             bt['speaker'] = res['cast'][0]['key'] if len(res['cast']) == 1 else res['cast'][idx % min(2, len(res['cast']))]['key']
     if not res['title'] and res['beats']:
         first_words = VT.strip_display_tags(res['beats'][0]['say']).split()[:9]
@@ -408,7 +478,6 @@ def parse_script(text):
 
 
 def compute_mouth_env(sig, total_sec, fps=30, sr=44100):
-    """Tính biên độ giọng đọc theo từng frame (0..1) để nhép miệng nhân vật."""
     n_frames = max(1, int(round(total_sec * fps)))
     hop = max(1, int(round(sr / fps)))
     env = np.zeros(n_frames, dtype=np.float32)
@@ -421,28 +490,493 @@ def compute_mouth_env(sig, total_sec, fps=30, sr=44100):
     p95 = float(np.percentile(env, 95)) if len(env) else 1.0
     if p95 < 1e-4:
         return np.zeros(n_frames, dtype=np.float32)
-    norm = np.clip((env / p95 - 0.14) / 0.86, 0.0, 1.0)
-    return norm
+    return np.clip((env / p95 - 0.14) / 0.86, 0.0, 1.0)
 
 
-def build_stage_layout(cast_list, portrait=True):
+def build_stage_layout_3d(cast_list, portrait=True):
+    """Tọa độ sàn 3D (x, z, scale, flip) nằm gọn trong vùng an toàn trống đồ vật."""
     n = min(3, max(1, len(cast_list)))
     if portrait:
         if n == 1:
-            return [(0.50, 0.90, 0.82, 1)]
+            return [(0.0, 0.35, 1.06, 1)]
         if n == 2:
-            return [(0.27, 0.90, 0.72, 1), (0.73, 0.90, 0.72, -1)]
-        return [(0.20, 0.90, 0.60, 1), (0.50, 0.88, 0.66, 1), (0.80, 0.90, 0.60, -1)]
+            return [(-0.72, 0.38, 1.02, 1), (0.72, 0.24, 1.02, -1)]
+        return [(-0.92, 0.42, 0.94, 1), (0.0, 0.08, 0.98, 1), (0.92, 0.42, 0.94, -1)]
     else:
         if n == 1:
-            return [(0.50, 0.91, 0.78, 1)]
+            return [(0.0, 0.32, 1.05, 1)]
         if n == 2:
-            return [(0.31, 0.91, 0.74, 1), (0.69, 0.91, 0.74, -1)]
-        return [(0.22, 0.91, 0.66, 1), (0.50, 0.89, 0.70, 1), (0.78, 0.91, 0.66, -1)]
+            return [(-0.98, 0.36, 1.02, 1), (0.98, 0.26, 1.02, -1)]
+        return [(-1.24, 0.40, 0.96, 1), (0.0, 0.08, 1.0, 1), (1.24, 0.40, 0.96, -1)]
+
+
+def _actor_head_y(ch, scale):
+    return (1.12 if ch.get('kid') else 1.48) * scale
+
+
+def compute_arm_pose(expr, speaking, beat_prog, beat_age, ov_l, ov_r, seed=0):
+    """Nội suy tư thế tay 3 pha bằng dict {a, b, t} gốc của bean.js để tay cử động mượt liên tục."""
+    bank = ARM_SEQS_SPK if speaking else ARM_SEQS_LISTEN
+    seqs = bank.get(expr, bank['default'])
+    seq = seqs[seed % len(seqs)]
+
+    if speaking:
+        p0, p1, p2 = seq
+        if beat_prog < 0.24:
+            t_b = _smoothstep(beat_prog / 0.24)
+            r_dyn = {'a': p0, 'b': p1, 't': round(t_b, 3)}
+            l_dyn = {'a': 'hang', 'b': 'hip', 't': round(t_b, 3)} if expr not in ('shock', 'beam') else {'a': 'hang', 'b': 'up', 't': round(t_b, 3)}
+        elif beat_prog < 0.62:
+            t_b = _smoothstep((beat_prog - 0.24) / 0.38)
+            r_dyn = {'a': p1, 'b': p2, 't': round(t_b, 3)}
+            l_dyn = 'hip' if expr not in ('shock', 'beam', 'smugsmile') else ('up' if expr == 'shock' else 'cross')
+        else:
+            t_b = _smoothstep((beat_prog - 0.62) / 0.38)
+            r_dyn = {'a': p2, 'b': p1, 't': round(t_b, 3)}
+            l_dyn = {'a': 'hip', 'b': 'hang', 't': round(t_b, 3)}
+    else:
+        p0, p1, p2 = seq
+        if beat_prog < 0.34:
+            r_dyn = p0
+            l_dyn = 'hang'
+        elif beat_prog < 0.72:
+            t_b = _smoothstep((beat_prog - 0.34) / 0.38)
+            r_dyn = {'a': p0, 'b': p1, 't': round(t_b, 3)}
+            l_dyn = {'a': 'hang', 'b': 'hip', 't': round(t_b, 3)} if expr in ('shock', 'nervous', 'smugsmile') else 'hang'
+        else:
+            t_b = _smoothstep((beat_prog - 0.72) / 0.28)
+            r_dyn = {'a': p1, 'b': p2, 't': round(t_b, 3)}
+            l_dyn = 'hip' if expr in ('smugsmile', 'laugh') else 'hang'
+
+    if ov_r:
+        if beat_prog < 0.20:
+            arm_r = {'a': 'hang', 'b': ov_r, 't': round(_smoothstep(beat_prog / 0.20), 3)}
+        elif beat_prog > 0.72 and speaking:
+            alt = 'wave' if ov_r in ('thumb', 'up') else ('point' if ov_r == 'chin' else 'hip')
+            arm_r = {'a': ov_r, 'b': alt, 't': round(_smoothstep((beat_prog - 0.72) / 0.28) * 0.65, 3)}
+        else:
+            arm_r = ov_r
+    else:
+        arm_r = r_dyn
+
+    if ov_l:
+        arm_l = {'a': 'hang', 'b': ov_l, 't': round(_smoothstep(beat_age / 0.24), 3)} if beat_age < 0.24 else ov_l
+    else:
+        arm_l = l_dyn
+    return arm_l, arm_r
+
+
+def _resolve_shot(bt, bi, n_beats, n_cast, prev_shot, spk_expr):
+    dr = bt['dir']
+    explicit = SHOT_ALIASES.get(dr.get('shot', ''))
+    if explicit:
+        return explicit if n_cast >= 2 or explicit != 'ots' else 'closeup'
+    legacy = SHOT_ALIASES.get(dr.get('cam', ''))
+
+    if bi == 0:
+        return 'wide_intro'
+    if bi == n_beats - 1 and n_cast >= 2:
+        return 'two_shot_out' if prev_shot != 'two_shot_out' else 'wide'
+    if spk_expr in ('shock', 'angry') or dr.get('shake') or legacy == 'dutch_punch':
+        return 'dutch_punch' if prev_shot != 'dutch_punch' else 'closeup'
+    if spk_expr in ('smugsmile', 'sly', 'beam'):
+        cand = 'low_angle' if prev_shot != 'low_angle' else 'closeup'
+        return cand
+    if legacy in ('closeup', 'ots', 'two_shot', 'wide') and legacy != prev_shot:
+        if legacy == 'ots' and n_cast < 2:
+            return 'closeup'
+        return legacy
+    # Tự động xoay vòng không lặp 2 cảnh liền kề
+    pool = ['closeup', 'ots', 'two_shot', 'low_angle'] if n_cast >= 2 else ['closeup', 'low_angle', 'wide']
+    for offset in range(len(pool)):
+        cand = pool[(bi + offset) % len(pool)]
+        if cand != prev_shot:
+            return cand
+    return 'closeup'
+
+
+def _camera_keys_for_shot(shot_type, bi, spk_pos, lis_pos, spk_hy, lis_hy, portrait):
+    sx, sz, sfl = spk_pos
+    lx, lz, _lfl = lis_pos
+    if shot_type == 'wide_intro':
+        if portrait:
+            return (
+                [0.0, 1.38, 6.05], [0.0, 0.98, 0.28], 42.0, 0.0,
+                [0.08 * sfl, 1.34, 5.15], [0.08 * sfl, 0.98, 0.28], 40.0, 0.0,
+            )
+        return (
+            [0.0, 1.48, 4.75], [0.0, 1.02, 0.28], 42.0, 0.0,
+            [0.10 * sfl, 1.42, 4.05], [0.06 * sfl, 1.02, 0.28], 40.0, 0.0,
+        )
+    if shot_type == 'two_shot_out' or shot_type == 'two_shot' or shot_type == 'wide':
+        z0, z1 = (5.45, 4.95) if portrait else (4.25, 3.85)
+        fov0, fov1 = (42.0, 40.0) if portrait else (40.0, 38.0)
+        if shot_type == 'two_shot_out':
+            z0, z1 = (4.85, 5.55) if portrait else (3.75, 4.45)
+        drift = 0.22 if bi % 2 == 0 else -0.22
+        return (
+            [-drift, 1.36, z0], [0.0, 0.98, 0.28], fov0, -0.6 if bi % 2 == 0 else 0.6,
+            [drift, 1.34, z1], [0.0, 0.98, 0.28], fov1, 0.6 if bi % 2 == 0 else -0.6,
+        )
+    if shot_type == 'dutch_punch':
+        dist0, dist1 = (2.75, 2.25) if portrait else (2.75, 2.28)
+        roll = 4.6 if sfl > 0 else -4.6
+        return (
+            [sx + 0.10 * sfl, spk_hy + 0.04, sz + dist0], [sx, spk_hy - 0.14, sz], 34.0, roll * 0.6,
+            [sx + 0.04 * sfl, spk_hy + 0.02, sz + dist1], [sx, spk_hy - 0.14, sz], 32.0, roll,
+        )
+    if shot_type == 'low_angle':
+        dist0, dist1 = (2.95, 2.52) if portrait else (2.85, 2.48)
+        cam_y = max(0.58, spk_hy - 0.56)
+        return (
+            [sx + 0.28 * sfl, cam_y, sz + dist0], [sx, spk_hy - 0.06, sz], 37.0, -1.6 * sfl,
+            [sx + 0.14 * sfl, cam_y + 0.06, sz + dist1], [sx, spk_hy - 0.08, sz], 35.0, 0.6 * sfl,
+        )
+    if shot_type == 'ots':
+        side = 1.0 if lx >= sx else -1.0
+        cx0 = lx + side * (0.36 if portrait else 0.55)
+        cx1 = lx + side * (0.28 if portrait else 0.44)
+        cz0 = lz + (2.72 if portrait else 2.25)
+        cz1 = lz + (2.42 if portrait else 1.98)
+        look_x = sx * (0.32 if portrait else 0.48)
+        return (
+            [cx0, lis_hy + 0.06, cz0], [look_x, spk_hy - 0.12, sz], 40.0 if portrait else 38.0, 0.0,
+            [cx1, lis_hy + 0.02, cz1], [sx * (0.48 if portrait else 0.58), spk_hy - 0.12, sz], 38.0 if portrait else 36.0, 0.0,
+        )
+    # closeup mặc định: gương mặt chiếm ~55-70% màn hình, nằm gọn giữa 25%-52%
+    dist0, dist1 = (3.00, 2.55) if portrait else (2.92, 2.48)
+    return (
+        [sx + 0.16 * sfl, spk_hy + 0.06, sz + dist0], [sx, spk_hy - 0.15, sz], 35.0, 0.0,
+        [sx + 0.05 * sfl, spk_hy + 0.03, sz + dist1], [sx, spk_hy - 0.15, sz], 33.0, 0.0,
+    )
+
+
+def plan_choreography(parsed, timeline, portrait=True):
+    """Lập kế hoạch góc máy 3D & diễn hoạt từng lượt thoại, đảm bảo không lặp cỡ cảnh liên tiếp."""
+    cast = parsed['cast'][:3]
+    layout = build_stage_layout_3d(cast, portrait=portrait)
+    beats = parsed['beats']
+    shot_plan = []
+    prev_shot = ''
+
+    for bi, _st, _en in timeline:
+        bt = beats[bi]
+        dr = bt['dir']
+        spk_i = next((i for i, c in enumerate(cast) if c['key'] == bt['speaker']), 0)
+        lis_i = next((i for i in range(len(cast)) if i != spk_i), spk_i)
+        ov_spk = dr['actors'].get(cast[spk_i]['key'], {})
+        spk_expr = ov_spk.get('expr') or _infer_expr(bt['say'])
+        if spk_expr not in VALID_EXPRS:
+            spk_expr = 'neutral'
+
+        shot_type = _resolve_shot(bt, bi, len(beats), len(cast), prev_shot, spk_expr)
+        prev_shot = shot_type
+
+        spk_x, spk_z, spk_sc, spk_fl = layout[spk_i]
+        lis_x, lis_z, lis_sc, lis_fl = layout[lis_i]
+        spk_hy = _actor_head_y(cast[spk_i], spk_sc)
+        lis_hy = _actor_head_y(cast[lis_i], lis_sc)
+        # Đặt nhẹ người nói lên trước và người nghe hơi chếch trong góc OTS để có chiều sâu 3D
+        sz_eff = spk_z - 0.18 if shot_type == 'ots' else spk_z
+        lz_eff = lis_z + 0.36 if shot_type == 'ots' else lis_z
+
+        p0, l0, f0, r0, p1, l1, f1, r1 = _camera_keys_for_shot(
+            shot_type, bi, (spk_x, sz_eff, spk_fl), (lis_x, lz_eff, lis_fl), spk_hy, lis_hy, portrait,
+        )
+        shot_plan.append({
+            'bi': bi,
+            'shot': shot_type,
+            'spk_i': spk_i,
+            'lis_i': lis_i,
+            'spk_expr': spk_expr,
+            'p0': p0, 'l0': l0, 'f0': f0, 'r0': r0,
+            'p1': p1, 'l1': l1, 'f1': f1, 'r1': r1,
+            'sz_eff': sz_eff,
+            'lz_eff': lz_eff,
+            'dramatic': shot_type == 'dutch_punch' or bool(dr.get('shake')) or spk_expr in ('shock', 'angry'),
+        })
+    return layout, shot_plan
+
+
+def build_frame_states(parsed, timeline, mouth_env, word_timings, total_sec, sub_mode, portrait=True):
+    """Sinh trước toàn bộ danh sách state JSON cho mọi frame + 1 frame ảnh bìa sạch."""
+    cast = parsed['cast'][:3]
+    beats = parsed['beats']
+    layout, shot_plan = plan_choreography(parsed, timeline, portrait=portrait)
+    beat_words = [VT.strip_display_tags(b['say']).split() for b in beats]
+    beat_chunks = [KP.wrap_words(b['say'], 3) for b in beats]
+
+    total_frames = max(1, int(round(total_sec * FPS)))
+    frames = []
+    cur_i = 0
+    n_t = len(timeline)
+
+    for fi in range(total_frames):
+        t = fi / FPS
+        while cur_i + 1 < n_t and t >= timeline[cur_i][2] + GAP * 0.5:
+            cur_i += 1
+        bi, st, en = timeline[cur_i]
+        bt = beats[bi]
+        dr = bt['dir']
+        sp = shot_plan[cur_i]
+        dur_b = max(0.25, en - st)
+        prog = max(0.0, min(1.0, (t - st) / dur_b))
+        beat_age = max(0.0, t - st)
+        ease_p = _smoothstep(prog)
+
+        talk_amp = float(mouth_env[min(fi, len(mouth_env) - 1)]) if (st <= t <= en) else 0.0
+        shake = max(0.0, 1.0 - beat_age / 0.36) if (dr.get('shake') or sp['shot'] == 'dutch_punch') else 0.0
+        flash = max(0.0, (1.0 - beat_age / 0.14) * 0.38) if (sp['shot'] == 'dutch_punch' and bi > 0) else 0.0
+        speedlines = max(0.0, 1.0 - beat_age / 0.95) if sp['dramatic'] and (sp['shot'] == 'dutch_punch' or sp['spk_expr'] == 'shock') else 0.0
+
+        # Camera keyframe interpolation + handheld breathing + impact kick
+        pos = _lerp3(sp['p0'], sp['p1'], ease_p)
+        look = _lerp3(sp['l0'], sp['l1'], ease_p)
+        fov = _lerp(sp['f0'], sp['f1'], ease_p)
+        roll = _lerp(sp['r0'], sp['r1'], ease_p)
+        pos[0] += 0.028 * math.sin(t * 1.9) + 0.014 * math.cos(t * 3.1)
+        pos[1] += 0.020 * math.cos(t * 1.6)
+        if shake > 0.01:
+            pos[0] += shake * 0.08 * math.sin(t * 54.0)
+            pos[1] += shake * 0.06 * math.cos(t * 62.0)
+            roll += shake * 3.4 * math.sin(t * 48.0)
+
+        actors_state = []
+        for ci, ch in enumerate(cast):
+            bx, bz, sc, fl = layout[ci]
+            is_spk = (ci == sp['spk_i']) and (st - 0.05 <= t <= en + 0.08)
+            ov = dr['actors'].get(ch['key'], {})
+            base_expr = ov.get('expr') or (_infer_expr(bt['say']) if ci == sp['spk_i'] else 'smile')
+            if base_expr not in VALID_EXPRS:
+                base_expr = 'neutral'
+            if ci != sp['spk_i'] and sp['spk_expr'] == 'shock' and 'expr' not in ov:
+                base_expr = 'shock'
+
+            # Micro-acting 2 pha biểu cảm trong câu dài >= 1.8s (áp dụng cả khi kịch bản ghi bieu_cam)
+            fx_age = beat_age
+            if ci == sp['spk_i'] and dur_b >= 1.8 and prog >= 0.56:
+                expr = EXPR_PHASE2.get(base_expr, base_expr)
+                fx_age = max(0.0, (prog - 0.56) * dur_b)
+            elif ci != sp['spk_i'] and prog >= 0.32 and 'expr' not in ov:
+                if sp['spk_expr'] in ('smugsmile', 'sly'):
+                    expr = 'think'
+                elif sp['spk_expr'] == 'laugh':
+                    expr = 'laugh'
+                elif sp['spk_expr'] == 'angry':
+                    expr = 'nervous'
+                elif sp['spk_expr'] == 'shock':
+                    expr = 'shock'
+                else:
+                    expr = 'grin' if base_expr == 'smile' else base_expr
+                fx_age = max(0.0, (prog - 0.32) * dur_b)
+            else:
+                expr = base_expr
+
+            # Blocking 3D: Walk-in, tiến tới thách đố, giật lùi khi sốc, nhảy nhún khi cười
+            ax = bx
+            az = sp['sz_eff'] if ci == sp['spk_i'] else sp['lz_eff']
+            walk_ph = None
+            jump_y = 0.0
+
+            if bi == 0 and ci == sp['spk_i'] and beat_age < 0.78:
+                wt_in = _smoothstep(beat_age / 0.78)
+                ax = _lerp(bx - 1.15 * fl, bx, wt_in)
+                walk_ph = round((t * 2.35) % 1.0, 3)
+            elif is_spk and expr in ('smugsmile', 'sly', 'angry', 'beam'):
+                az += 0.24 * _smoothstep(min(1.0, beat_age / 0.35))
+
+            if expr in ('shock', 'nervous'):
+                recoil = _smoothstep(min(1.0, beat_age / 0.28))
+                az -= 0.32 * recoil
+                ax -= 0.16 * fl * recoil
+                if beat_age < 0.28:
+                    u = beat_age / 0.28
+                    jump_y = 0.18 * (4.0 * u * (1.0 - u))
+            elif expr in ('laugh', 'beam') and (is_spk or prog > 0.32):
+                jump_y = abs(math.sin(t * 8.6 + ci * 1.1)) * 0.095
+            elif is_spk:
+                jump_y = talk_amp * 0.032
+
+            # Cánh tay chuyển mượt {a, b, t} qua 3 dáng trong mỗi câu
+            arm_l, arm_r = compute_arm_pose(expr, is_spk, prog, beat_age, ov.get('L'), ov.get('R') or ov.get('arm'), seed=bi + ci)
+
+            # Đảo mắt tự nhiên: nhìn đối phương, liếc thẳng ra ống kính ở câu khôn/punchline
+            if expr in ('smugsmile', 'sly', 'wink') and prog >= 0.42:
+                look_dir = 0.0
+            elif is_spk:
+                look_dir = 0.42 * fl + 0.12 * math.sin(t * 2.4 + ci)
+            else:
+                look_dir = -0.35 * fl
+
+            breath = 0.016 * math.sin(t * 2.8 + ci * 1.5)
+            voice_sq = talk_amp * 0.045 if is_spk else 0.0
+            entry_sq = 0.075 * max(0.0, 1.0 - beat_age / 0.16) if is_spk else 0.0
+            squash = voice_sq + entry_sq
+            blink = ((fi + ci * 47) % 102) in (0, 1, 2)
+            head_tilt = (5.5 * math.sin(t * 3.6 + ci) + talk_amp * 2.5) if is_spk else (2.8 * math.sin(t * 1.9 + ci))
+
+            actors_state.append({
+                'name': ch['name'],
+                'kid': bool(ch.get('kid')),
+                'outfit': ch.get('outfit') or 'tee',
+                'top': ch.get('top'),
+                'pants': ch.get('pants'),
+                'hat': ch.get('hat'),
+                'hatCol': ch.get('hatCol'),
+                'hair': ch.get('hair'),
+                'hairStyle': ch.get('hairStyle'),
+                'glasses': ch.get('glasses'),
+                'x': round(ax, 4),
+                'z': round(az, 4),
+                'jumpY': round(jump_y, 4),
+                'scale': round(sc * (1.03 if is_spk else 0.97) + breath * 0.25, 4),
+                'flip': fl,
+                'expr': expr,
+                'look': round(look_dir, 3),
+                'L': arm_l,
+                'R': arm_r,
+                'propR': ov.get('propR') or ch.get('propR'),
+                'talk': round(talk_amp, 2) if is_spk else 0.0,
+                'walk': walk_ph,
+                'blink': blink,
+                'headTilt': round(head_tilt, 2),
+                'squash': round(squash, 3),
+                'speaking': is_spk,
+                'showFX': is_spk or expr in ('shock', 'angry', 'laugh', 'nervous', 'think', 'beam'),
+                'fxAge': round(fx_age, 3),
+                'showName': len(cast) > 1 and t < 4.5,
+            })
+
+        sub_obj = None
+        if sub_mode != 'off' and (st - 0.04 <= t <= en + 0.12):
+            words = beat_words[bi]
+            wt = word_timings[bi] if (word_timings and bi < len(word_timings)) else None
+            rel_t = max(0.0, t - st)
+            if sub_mode == 'pop':
+                pick = SK.select_pop_word_state(words, wt, rel_t, dur_b)
+                if pick is not None:
+                    wi, w_sc = pick
+                    w_txt = words[wi]
+                    accent = bool(re.search(r'[?!\d]', w_txt) or (wi % 5 == 4))
+                    sub_obj = {'mode': 'pop', 'text': w_txt, 'accent': accent, 'scale': w_sc}
+            else:
+                chunks = beat_chunks[bi]
+                if chunks:
+                    all_w = sum(len(c) for c in chunks)
+                    if wt and len(wt) == all_w:
+                        w_pos = 0
+                        for j, (ws, _we) in enumerate(wt):
+                            if ws <= rel_t:
+                                w_pos = j
+                            else:
+                                break
+                    else:
+                        w_pos = int(max(0.0, min(0.999, rel_t / dur_b)) * all_w)
+                    acc, ci_c = 0, 0
+                    for k, ch_w in enumerate(chunks):
+                        if w_pos < acc + len(ch_w):
+                            ci_c = k
+                            break
+                        acc += len(ch_w)
+                    txt = ' '.join(chunks[ci_c])
+                    sub_obj = {'mode': 'viral', 'text': txt, 'accent': bool(re.search(r'[?!\d]', txt)), 'scale': 1.0}
+
+        frames.append({
+            't': round(t, 3),
+            'beatAge': round(beat_age, 3),
+            'overall': round(fi / max(1, total_frames - 1), 4),
+            'mood': 'dramatic' if sp['dramatic'] else None,
+            'cam3d': {
+                'pos': [round(v, 4) for v in pos],
+                'look': [round(v, 4) for v in look],
+                'fov': round(fov, 3),
+                'roll': round(roll, 3),
+            },
+            'flash': round(flash, 3),
+            'speedlines': round(speedlines, 3),
+            'placard': dr.get('placard') or '',
+            'placardAge': round(beat_age, 3),
+            'title': parsed['title'] if t < 2.2 else '',
+            'actors': actors_state,
+            'sub': sub_obj,
+            'isThumb': False,
+            'quality': 0.88,
+        })
+
+    # Dựng 1 state ảnh bìa sạch (TẮT hoàn toàn phụ đề, tiêu đề nhỏ và thanh tiến trình)
+    hero_actors = []
+    for ci, ch in enumerate(cast):
+        bx, bz, sc, fl = layout[ci]
+        if ci == 0:
+            ex, ar_l, ar_r = 'smugsmile', 'hip', 'point'
+        elif ci == 1:
+            ex, ar_l, ar_r = 'shock', 'up', 'up'
+        else:
+            ex, ar_l, ar_r = 'laugh', 'wave', 'hip'
+        hero_actors.append({
+            'name': ch['name'],
+            'kid': bool(ch.get('kid')),
+            'outfit': ch.get('outfit') or 'tee',
+            'top': ch.get('top'),
+            'pants': ch.get('pants'),
+            'hat': ch.get('hat'),
+            'hatCol': ch.get('hatCol'),
+            'hair': ch.get('hair'),
+            'hairStyle': ch.get('hairStyle'),
+            'glasses': ch.get('glasses'),
+            'x': round(bx * 0.90, 4),
+            'z': round(bz, 4),
+            'jumpY': 0.0,
+            'scale': round(sc * 1.06, 4),
+            'flip': fl,
+            'expr': ex,
+            'look': 0.0,
+            'L': ar_l,
+            'R': ar_r,
+            'propR': ch.get('propR'),
+            'talk': 0.0,
+            'walk': None,
+            'blink': False,
+            'headTilt': -4.0 if ci == 0 else 4.0,
+            'squash': 0.0,
+            'speaking': ci == 0,
+            'showFX': True,
+            'fxAge': 0.35,
+            'showName': False,
+        })
+    thumb_state = {
+        't': 1.5,
+        'beatAge': 0.35,
+        'overall': 0.0,
+        'mood': None,
+        'cam3d': {
+            'pos': [0.0, 1.38, 4.35 if portrait else 3.35],
+            'look': [0.0, 1.06, 0.30],
+            'fov': 41.0 if portrait else 38.0,
+            'roll': -1.2,
+        },
+        'flash': 0.0,
+        'speedlines': 0.35,
+        'placard': '',
+        'placardAge': 0.0,
+        'title': '',
+        'actors': hero_actors,
+        'sub': None,
+        'isThumb': True,
+        'quality': 0.94,
+    }
+    return frames, thumb_state, shot_plan
 
 
 def start_local_server(stage_dir):
     class QuietHandler(http.server.SimpleHTTPRequestHandler):
+        extensions_map = {
+            **http.server.SimpleHTTPRequestHandler.extensions_map,
+            '.js': 'application/javascript',
+            '.mjs': 'application/javascript',
+            '.ttf': 'font/ttf',
+        }
+
         def __init__(self, *args, **kwargs):
             super().__init__(*args, directory=stage_dir, **kwargs)
 
@@ -474,179 +1008,119 @@ def make_cartoon_bg_fallback(idx, w, h):
     return im
 
 
-def render_dau_dau_variant(parsed, bg_files, clips, timeline, voice_sig, word_timings, wav_path, total_sec, sub_mode, out_mp4, out_cover, w, h, stage_dir):
+def _render_chunk_worker(args):
+    """Worker độc lập mở Chromium SwiftShader riêng để dựng song song 1 đoạn frame."""
+    wi, port, w, h, world_id, bg_urls, states_slice, out_chunk_mp4, thumb_state, thumb_path = args
     from playwright.sync_api import sync_playwright
 
-    portrait = h > w
-    cast = parsed['cast'][:3]
-    layout = build_stage_layout(cast, portrait=portrait)
-    beats = parsed['beats']
-    mouth_env = compute_mouth_env(voice_sig, total_sec, fps=FPS, sr=44100)
-    beat_words = [VT.strip_display_tags(b['say']).split() for b in beats]
-    beat_chunks = [KP.wrap_words(b['say'], 3) for b in beats]
-
-    srv, port = start_local_server(stage_dir)
-    bg_urls = [f'http://127.0.0.1:{port}/{os.path.basename(p)}' for p in bg_files]
-
+    ff = shutil.which('ffmpeg') or KP.FF
     cmd = [
-        KP.FF, '-y', '-v', 'error',
+        ff, '-y', '-v', 'error',
         '-f', 'image2pipe', '-vcodec', 'mjpeg', '-r', str(FPS), '-i', '-',
-        '-i', wav_path,
-        '-map', '0:v:0', '-map', '1:a:0',
         '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-pix_fmt', 'yuv420p',
-        '-c:a', 'aac', '-b:a', '160k', '-shortest', '-movflags', '+faststart',
-        out_mp4,
+        '-r', str(FPS), '-g', str(FPS), '-keyint_min', str(FPS),
+        '-video_track_timescale', '15360',
+        out_chunk_mp4,
     ]
-    total_frames = max(1, int(round(total_sec * FPS)))
-    thumb_frame_idx = int(total_frames * 0.28)
-    for bi, st, en in timeline:
-        expr_hint = (beats[bi]['dir']['actors'].get(beats[bi]['speaker'], {}).get('expr') or _infer_expr(beats[bi]['say']))
-        if expr_hint in ('shock', 'laugh', 'angry'):
-            thumb_frame_idx = min(total_frames - 1, int(round((st + min(0.8, (en - st) * 0.5)) * FPS)))
-            break
-    thumb_pil = None
-
     proc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
-    cur_i = 0
-    n_t = len(timeline)
-    log(f'Dựng Đầu Đậu {w}x{h} ({total_sec:.1f}s, {len(beats)} cảnh, {len(cast)} nhân vật, phụ đề={sub_mode})...')
-
+    webgl_flag = False
     try:
         with sync_playwright() as p:
             browser = p.chromium.launch(
                 headless=True,
-                args=['--no-sandbox', '--disable-dev-shm-usage'],
+                args=[
+                    '--no-sandbox',
+                    '--disable-dev-shm-usage',
+                    '--use-angle=swiftshader',
+                    '--enable-unsafe-swiftshader',
+                    '--ignore-gpu-blocklist',
+                ],
             )
             page = browser.new_page(viewport={'width': w, 'height': h})
+            page.on('console', lambda m: print(f'[W{wi} {m.type}] {m.text}', flush=True) if m.type in ('error', 'warning') else None)
+            page.on('pageerror', lambda e: print(f'[W{wi} PAGEERR] {e}', flush=True))
             page.goto(f'http://127.0.0.1:{port}/stage.html', wait_until='domcontentloaded')
-            page.evaluate('cfg => window.initStage(cfg)', {'w': w, 'h': h, 'bgs': bg_urls})
-            page.wait_for_function('() => window.ready === true', timeout=30000)
+            init_res = page.evaluate('cfg => window.initStage(cfg)', {'w': w, 'h': h, 'world': world_id, 'bgs': bg_urls})
+            webgl_flag = bool(isinstance(init_res, dict) and init_res.get('webgl'))
+            page.wait_for_function('() => window.ready === true', timeout=45000)
 
-            for fi in range(total_frames):
-                t = fi / FPS
-                while cur_i + 1 < n_t and t >= timeline[cur_i][2] + GAP * 0.5:
-                    cur_i += 1
-                bi, st, en = timeline[cur_i]
-                bt = beats[bi]
-                dr = bt['dir']
-                dur_b = max(0.25, en - st)
-                prog = max(0.0, min(1.0, (t - st) / dur_b))
-                beat_age = max(0.0, t - st)
+            for st in states_slice:
+                data_url = page.evaluate('s => window.renderFrame(s)', st)
+                proc.stdin.write(base64.b64decode(data_url.split(',', 1)[1]))
 
-                talk_amp = float(mouth_env[min(fi, len(mouth_env) - 1)]) if (st <= t <= en) else 0.0
-                shake = max(0.0, 1.0 - beat_age / 0.35) if dr.get('shake') else 0.0
-
-                actors_state = []
-                for ci, ch in enumerate(cast):
-                    lx, ly, sc, fl = layout[ci]
-                    is_spk = (ch['key'] == bt['speaker']) and (st - 0.05 <= t <= en + 0.05)
-                    ov = dr['actors'].get(ch['key'], {})
-                    expr = ov.get('expr') or (_infer_expr(bt['say']) if is_spk else 'smile')
-                    if expr not in VALID_EXPRS:
-                        expr = 'neutral'
-                    def_l, def_r = _infer_arms(expr, is_spk)
-                    arm_l = ov.get('L') or def_l
-                    arm_r = ov.get('R') or ov.get('arm') or def_r
-                    if not is_spk and dr['actors'].get(bt['speaker'], {}).get('expr') == 'shock' and 'expr' not in ov:
-                        expr = 'shock'
-                    # Nhịp thở & nhún nhẹ khi vào cảnh
-                    breath = 0.015 * np.sin(t * 2.8 + ci * 1.4)
-                    squash = 0.06 * max(0.0, 1.0 - beat_age / 0.16) if is_spk else 0.0
-                    blink = ((fi + ci * 47) % 108) in (0, 1, 2)
-                    head_tilt = (0.06 * np.sin(t * 3.2 + ci)) if is_spk else (0.025 * np.sin(t * 1.8 + ci))
-                    actors_state.append({
-                        'name': ch['name'],
-                        'kid': bool(ch.get('kid')),
-                        'outfit': ch.get('outfit') or 'tee',
-                        'top': ch.get('top'),
-                        'pants': ch.get('pants'),
-                        'hat': ch.get('hat'),
-                        'hatCol': ch.get('hatCol'),
-                        'hair': ch.get('hair'),
-                        'hairStyle': ch.get('hairStyle'),
-                        'glasses': ch.get('glasses'),
-                        'x': lx,
-                        'y': ly,
-                        'scale': sc * (1.03 if is_spk else 0.96) + breath * 0.25,
-                        'flip': fl,
-                        'expr': expr,
-                        'look': 0.35 if (is_spk and fl > 0) else (-0.35 if is_spk else 0.0),
-                        'L': arm_l,
-                        'R': arm_r,
-                        'propR': ov.get('propR') or ch.get('propR'),
-                        'talk': round(talk_amp, 2) if is_spk else 0.0,
-                        'blink': blink,
-                        'headTilt': round(float(head_tilt), 3),
-                        'squash': round(float(squash), 3),
-                        'speaking': is_spk,
-                        'showFX': is_spk or expr in ('shock', 'angry', 'laugh'),
-                        'showName': len(cast) > 1 and t < 6.0,
-                    })
-
-                sub_obj = None
-                if sub_mode != 'off' and (st - 0.04 <= t <= en + 0.12):
-                    words = beat_words[bi]
-                    wt = word_timings[bi] if (word_timings and bi < len(word_timings)) else None
-                    rel_t = max(0.0, t - st)
-                    if sub_mode == 'pop':
-                        pick = SK.select_pop_word_state(words, wt, rel_t, dur_b)
-                        if pick is not None:
-                            wi, w_sc = pick
-                            w_txt = words[wi]
-                            accent = bool(re.search(r'[?!\d]', w_txt) or (wi % 5 == 4))
-                            sub_obj = {'mode': 'pop', 'text': w_txt, 'accent': accent, 'scale': w_sc}
-                    else:
-                        chunks = beat_chunks[bi]
-                        if chunks:
-                            all_w = sum(len(c) for c in chunks)
-                            if wt and len(wt) == all_w:
-                                w_pos = 0
-                                for j, (ws, _we) in enumerate(wt):
-                                    if ws <= rel_t:
-                                        w_pos = j
-                                    else:
-                                        break
-                            else:
-                                w_pos = int(max(0.0, min(0.999, rel_t / dur_b)) * all_w)
-                            acc, ci_c = 0, 0
-                            for k, ch_w in enumerate(chunks):
-                                if w_pos < acc + len(ch_w):
-                                    ci_c = k
-                                    break
-                                acc += len(ch_w)
-                            txt = ' '.join(chunks[ci_c])
-                            sub_obj = {'mode': 'viral', 'text': txt, 'accent': bool(re.search(r'[?!\d]', txt)), 'scale': 1.0}
-
-                state = {
-                    't': round(t, 3),
-                    'prog': round(prog, 4),
-                    'overall': round(fi / max(1, total_frames - 1), 4),
-                    'bgIdx': bt['bg_idx'],
-                    'cam': dr.get('cam') or 'orbit',
-                    'shake': round(float(shake), 3),
-                    'placard': dr.get('placard') or '',
-                    'placardAge': round(beat_age, 3),
-                    'title': parsed['title'] if t < 2.6 else '',
-                    'actors': actors_state,
-                    'sub': sub_obj,
-                    'quality': 0.90,
-                }
-                data_url = page.evaluate('s => window.renderFrame(s)', state)
-                jpg_bytes = base64.b64decode(data_url.split(',', 1)[1])
-                proc.stdin.write(jpg_bytes)
-                if fi == thumb_frame_idx or thumb_pil is None:
-                    thumb_pil = Image.open(io.BytesIO(jpg_bytes)).convert('RGB')
+            if thumb_state is not None and thumb_path:
+                data_url = page.evaluate('s => window.renderFrame(s)', thumb_state)
+                with open(thumb_path, 'wb') as tf:
+                    tf.write(base64.b64decode(data_url.split(',', 1)[1]))
 
             browser.close()
     finally:
         proc.stdin.close()
         ret = proc.wait()
-        srv.shutdown()
         if ret != 0:
-            raise RuntimeError(f'FFmpeg lỗi khi xuất Đầu Đậu {w}x{h} (exit {ret}).')
+            raise RuntimeError(f'Worker {wi} FFmpeg lỗi (exit {ret}).')
+    return {'wi': wi, 'frames': len(states_slice), 'webgl': webgl_flag}
 
-    # Tạo ảnh bìa Thumbnail 2 màu trắng / vàng #ffd23a nổi bật
-    if thumb_pil is None:
+
+def render_dau_dau_variant(parsed, world_id, bg_files, clips, timeline, voice_sig, word_timings, wav_path, total_sec, sub_mode, out_mp4, out_cover, w, h, stage_dir, work_dir):
+    portrait = h > w
+    mouth_env = compute_mouth_env(voice_sig, total_sec, fps=FPS, sr=44100)
+    frames, thumb_state, shot_plan = build_frame_states(parsed, timeline, mouth_env, word_timings, total_sec, sub_mode, portrait=portrait)
+    total_frames = len(frames)
+
+    srv, port = start_local_server(stage_dir)
+    bg_urls = [f'http://127.0.0.1:{port}/{os.path.basename(p)}' for p in bg_files]
+    thumb_clean_path = os.path.join(work_dir, f'thumb_clean_{w}x{h}.jpg')
+
+    n_workers = min(4, max(1, os.cpu_count() or 1)) if total_frames >= 60 else 1
+    chunk_size = int(math.ceil(total_frames / n_workers))
+    tasks = []
+    chunk_paths = []
+    for wi in range(n_workers):
+        a = wi * chunk_size
+        b = min(total_frames, a + chunk_size)
+        if a >= b:
+            continue
+        cp = os.path.join(work_dir, f'chunk_{w}x{h}_{wi}.mp4')
+        chunk_paths.append(cp)
+        tasks.append((
+            wi, port, w, h, world_id, bg_urls, frames[a:b], cp,
+            thumb_state if wi == 0 else None,
+            thumb_clean_path if wi == 0 else None,
+        ))
+
+    log(f'Dựng Đầu Đậu 3D [{world_id}] {w}x{h} ({total_sec:.1f}s, {total_frames} frame, {len(chunk_paths)} luồng song song, phụ đề={sub_mode})...')
+    try:
+        if len(chunk_paths) == 1:
+            results = [_render_chunk_worker(tasks[0])]
+        else:
+            ctx = multiprocessing.get_context('spawn')
+            with ctx.Pool(processes=len(chunk_paths)) as pool:
+                results = pool.map(_render_chunk_worker, tasks)
+    finally:
+        srv.shutdown()
+
+    webgl_used = all(r.get('webgl') for r in results)
+    log(f'Hoàn tất render {sum(r["frames"] for r in results)} frame (WebGL 3D={webgl_used}).')
+
+    concat_txt = os.path.join(work_dir, f'concat_{w}x{h}.txt')
+    with open(concat_txt, 'w', encoding='utf-8') as f:
+        for cp in chunk_paths:
+            safe_p = cp.replace('\\', '/')
+            f.write(f"file '{safe_p}'\n")
+    subprocess.run([
+        KP.FF, '-y', '-v', 'error',
+        '-f', 'concat', '-safe', '0', '-i', concat_txt,
+        '-i', wav_path,
+        '-map', '0:v:0', '-map', '1:a:0',
+        '-c:v', 'copy',
+        '-c:a', 'aac', '-b:a', '160k', '-shortest', '-movflags', '+faststart',
+        out_mp4,
+    ], check=True)
+
+    if os.path.exists(thumb_clean_path):
+        thumb_pil = Image.open(thumb_clean_path).convert('RGB')
+    else:
         thumb_pil = make_cartoon_bg_fallback(0, w, h)
     badge = SK.load_brand_kit()['name'] if SK._is_edu_thitong(parsed['title'] + ' ' + parsed['cta']) else ''
     SK.make_viral_thumbnail(
@@ -655,10 +1129,11 @@ def render_dau_dau_variant(parsed, bg_files, clips, timeline, voice_sig, word_ti
         out_cover,
         w,
         h,
-        punch_line='XEM NGAY CÚ TWIST!' if len(beats) >= 3 else '',
+        punch_line='XEM NGAY CÚ TWIST!' if len(parsed['beats']) >= 3 else '',
         badge=badge,
         font_loader=KP.font_load,
     )
+    return {'webgl': webgl_used, 'shots': [s['shot'] for s in shot_plan]}
 
 
 def run(job, out_dir):
@@ -682,11 +1157,12 @@ def run(job, out_dir):
     want_tighten = job.get('tighten', True)
     want_muse = job.get('use_muse', True)
     want_foley = job.get('foley', True)
+    explicit_stage = job.get('stage_3d') or parsed.get('stage_3d') or 'auto'
+    world_id = detect_world_preset(parsed['backgrounds'], parsed['title'], explicit_stage=explicit_stage, use_muse=want_muse)
 
-    log(f'Đầu Đậu 2.5D: "{parsed["title"]}" | {len(beats)} cảnh | {len(parsed["backgrounds"])} nền | {len(parsed["cast"])} nhân vật | khung={khung}')
+    log(f'Đầu Đậu 3D: "{parsed["title"]}" | sân khấu={world_id} | {len(beats)} lượt | {len(parsed["cast"])} nhân vật | khung={khung}')
 
     with tempfile.TemporaryDirectory() as work:
-        # Gom nhóm TTS theo từng giọng nhân vật
         cast_voice = {c['key']: (c.get('voice') or default_voice) for c in parsed['cast']}
         wavs = [None] * len(beats)
         by_voice = {}
@@ -713,14 +1189,12 @@ def run(job, out_dir):
         t = LEAD
         timeline = []
         whoosh_times, pop_times = [], []
-        prev_bg = -1
         for i, (bt, c) in enumerate(zip(beats, clips)):
-            if prev_bg != -1 and bt['bg_idx'] != prev_bg:
+            if i > 0:
                 whoosh_times.append(max(0.0, t - GAP * 0.5))
-            prev_bg = bt['bg_idx']
-            if bt['dir'].get('placard'):
-                pop_times.append(t + 0.05)
-            dur = max(0.85, len(c) / sr)
+            if bt['dir'].get('placard') or bt['dir'].get('shake'):
+                pop_times.append(t + 0.04)
+            dur = max(0.95, len(c) / sr)
             st = t
             parts.append(c)
             if dur > len(c) / sr:
@@ -748,7 +1222,6 @@ def run(job, out_dir):
                 fi, fo = min(len(bgm), sr), min(len(bgm), sr * 2)
                 bgm[:fi] *= np.linspace(0, 1, fi, dtype=np.float32)
                 bgm[-fo:] *= np.linspace(1, 0, fo, dtype=np.float32)
-                # ~ -20 dB dưới giọng đọc tại mức mặc định 50%
                 gain = 0.10 * (max(0.0, min(100.0, float(nhac_vol))) / 50.0)
                 mix = mix + bgm * gain
 
@@ -756,7 +1229,7 @@ def run(job, out_dir):
             whoosh = KP.synth_whoosh(sr=sr)
             pop = KP.synth_pop(sr=sr)
             for wt in whoosh_times:
-                KP.overlay_sfx(mix, whoosh, wt, 0.16, sr=sr)
+                KP.overlay_sfx(mix, whoosh, wt, 0.12, sr=sr)
             for pt in pop_times:
                 KP.overlay_sfx(mix, pop, pt, 0.24, sr=sr)
 
@@ -781,50 +1254,49 @@ def run(job, out_dir):
         else:
             word_timings, sub_sync = None, 'off'
 
-        # Chuẩn bị thư mục web cục bộ cho Playwright
+        # Đóng gói toàn bộ mã nguồn web 3D vào thư mục cục bộ cho HTTP server
         stage_dir = os.path.join(work, 'stage')
-        os.makedirs(stage_dir, exist_ok=True)
-        for fn in ('stage.html', 'bean.js', 'bean_extras.js', 'vn_cast.js'):
+        os.makedirs(os.path.join(stage_dir, 'lib'), exist_ok=True)
+        for fn in ('stage.html', 'stage3d.js', 'worlds3d.js', 'bean.js', 'bean_extras.js', 'vn_cast.js'):
             shutil.copyfile(os.path.join(WEB_DIR, fn), os.path.join(stage_dir, fn))
+        shutil.copyfile(os.path.join(WEB_DIR, 'lib', 'three.module.js'), os.path.join(stage_dir, 'lib', 'three.module.js'))
         if os.path.exists(FONT_FILE):
             shutil.copyfile(FONT_FILE, os.path.join(stage_dir, 'Montserrat.ttf'))
 
-        # Vẽ nền Muse (bắt buộc không có người/chữ để nhân vật Đầu Đậu nổi sạch)
-        style_base = parsed['style'] or 'warm hand-drawn 2D cartoon background illustration, soft inked outlines, cozy sunlit colors, storybook style'
-        style_full = f'{style_base}, no people, no human characters, empty foreground floor space, no text, no numbers, no watermark'
+        # Chỉ gọi Muse khi dùng chế độ lai_muse (làm mờ nhẹ DoF để không xung đột nét mực 3D)
         bg_files = []
         muse_ok = 0
-        can_muse = want_muse and MUSE.available()
-        fb_w, fb_h = (1080, 1920) if khung == 'doc' else (1920, 1080)
-        for i, desc in enumerate(parsed['backgrounds']):
-            bg_path = os.path.join(stage_dir, f'bg_{i}.jpg')
-            im = None
-            if can_muse:
-                try:
-                    im = MUSE.call_muse_scene(desc, style=style_full, aspect=khung, timeout=120)
-                    muse_ok += 1
-                    log(f'Muse nền {i + 1}/{len(parsed["backgrounds"])}: OK')
-                except Exception as e:
-                    log(f'Muse nền {i + 1} lỗi ({e}), dùng nền chuyển sắc hoạt hình.')
-            if im is None:
-                im = make_cartoon_bg_fallback(i, fb_w, fb_h)
-            im.convert('RGB').save(bg_path, quality=90)
-            bg_files.append(bg_path)
+        if world_id == 'lai_muse' and want_muse and MUSE.available():
+            style_base = parsed['style'] or 'warm hand-drawn 2D cartoon background illustration, soft gouache, storybook style'
+            style_full = f'{style_base}, no people, no human characters, empty foreground floor space, no text, no numbers, no watermark'
+            bg_path = os.path.join(stage_dir, 'bg_0.jpg')
+            try:
+                im = MUSE.call_muse_scene(parsed['backgrounds'][0], style=style_full, aspect='ngang', timeout=120)
+                im = im.convert('RGB').filter(ImageFilter.GaussianBlur(radius=4.5))
+                im.save(bg_path, quality=88)
+                bg_files.append(bg_path)
+                muse_ok = 1
+                log('Muse nền lai_muse: OK (đã làm mờ DoF 4.5px)')
+            except Exception as e:
+                log(f'Muse nền lỗi ({e}), dùng bầu trời ấm mặc định.')
 
         base = KP.slug(parsed['title'])
         file_doc, file_ngang = '', ''
+        meta_doc = None
         if khung in ('doc', 'ca_hai'):
             file_doc = base + '.mp4'
-            render_dau_dau_variant(
-                parsed, bg_files, clips, timeline, voice_sig, word_timings, wav_out, total_sec, sub_mode,
-                os.path.join(out_dir, file_doc), os.path.join(out_dir, 'bia.jpg'), 1080, 1920, stage_dir,
+            meta_doc = render_dau_dau_variant(
+                parsed, world_id, bg_files, clips, timeline, voice_sig, word_timings, wav_out, total_sec, sub_mode,
+                os.path.join(out_dir, file_doc), os.path.join(out_dir, 'bia.jpg'), 1080, 1920, stage_dir, work,
             )
         if khung in ('ngang', 'ca_hai'):
             file_ngang = base + '_ngang_16x9.mp4'
-            render_dau_dau_variant(
-                parsed, bg_files, clips, timeline, voice_sig, word_timings, wav_out, total_sec, sub_mode,
-                os.path.join(out_dir, file_ngang), os.path.join(out_dir, 'bia_ngang.jpg'), 1920, 1080, stage_dir,
+            meta_ng = render_dau_dau_variant(
+                parsed, world_id, bg_files, clips, timeline, voice_sig, word_timings, wav_out, total_sec, sub_mode,
+                os.path.join(out_dir, file_ngang), os.path.join(out_dir, 'bia_ngang.jpg'), 1920, 1080, stage_dir, work,
             )
+            if meta_doc is None:
+                meta_doc = meta_ng
 
         primary = os.path.join(out_dir, file_doc or file_ngang)
         sheet_path = os.path.join(out_dir, 'contact_sheet.jpg')
@@ -841,6 +1313,9 @@ def run(job, out_dir):
             'ok': True,
             'id': job.get('id', ''),
             'title': parsed['title'],
+            'world': world_id,
+            'webgl': bool(meta_doc and meta_doc.get('webgl')),
+            'shots': (meta_doc or {}).get('shots', []),
             'file': file_doc,
             'file_ngang': file_ngang,
             'khung': khung,
@@ -859,10 +1334,11 @@ def run(job, out_dir):
         }
         with open(os.path.join(out_dir, 'info.json'), 'w', encoding='utf-8') as f:
             json.dump(info, f, ensure_ascii=False, indent=1)
-        log('HOÀN TẤT ĐẦU ĐẬU:', file_doc or '-', '|', file_ngang or '-', f'| {total_sec:.1f}s | QA={qa_m["pass"]}')
+        log('HOÀN TẤT ĐẦU ĐẬU 3D:', file_doc or '-', '|', file_ngang or '-', f'| world={world_id} | webgl={info["webgl"]} | {total_sec:.1f}s | QA={qa_m["pass"]}')
 
 
 if __name__ == '__main__':
+    multiprocessing.freeze_support()
     job_data = json.load(open(sys.argv[1], encoding='utf-8'))
     out_d = sys.argv[2] if len(sys.argv) > 2 else 'out'
     try:

@@ -843,16 +843,18 @@ export default {
       }
       // ---------- ĐẦU ĐẬU 2.5D (nhân vật Đầu Đậu + nền Muse + Pop từng từ) ----------
       if (p === '/api/dd/tao' && req.method === 'POST') {
-        const { script, khung, voice, sub_style, nhac, nhac_vol, tighten, use_muse, foley } = await req.json();
+        const { script, khung, voice, sub_style, stage_3d, nhac, nhac_vol, tighten, use_muse, foley } = await req.json();
         if (!script || script.trim().length < 20) return err('Kịch bản quá ngắn.');
         if (script.length > 45000) return err('Kịch bản quá dài.');
         const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+        const VALID_STAGES = ['auto', 'lop_hoc', 'san_truong', 'phong_nha', 'dau_truong', 'cong_vien', 'lai_muse'];
         const job = JSON.stringify({
           id,
           script,
           khung: ['doc', 'ngang', 'ca_hai'].includes(khung) ? khung : 'doc',
           voice: String(voice || 'edge:vi-VN-HoaiMyNeural').slice(0, 60),
           sub_style: ['pop', 'viral', 'off'].includes(sub_style) ? sub_style : 'pop',
+          stage_3d: VALID_STAGES.includes(stage_3d) ? stage_3d : 'auto',
           nhac: String(nhac ?? 'nhe_nhang').replace(/[^a-z0-9_]/g, '').slice(0, 50) || 'tat',
           nhac_vol: Math.max(0, Math.min(100, Number(nhac_vol ?? 35) || 0)),
           tighten: tighten !== false,

@@ -54,8 +54,8 @@
 
   <section id="app" class="hide">
     <div class="card">
-      <h1>Đầu Đậu 2.5D – Hoạt hình kiểu Ricks Clips</h1>
-      <p class="muted">Nhân vật hoạt hình <b>Đầu Đậu</b> (đầu trắng viền đậm, 16 biểu cảm, 12 tư thế tay, khăn quàng đỏ/áo dài/nón lá) diễn hoạt trực tiếp trên <b>nền tranh Muse</b> với máy quay trôi liên tục, nhép miệng theo giọng đọc, <b>phụ đề Pop từng từ</b>, tự xuất ảnh lưới <b>Contact Sheet</b>, Thumbnail 2 màu và <b>Gói đăng kênh</b>.</p>
+      <h1>Đầu Đậu 3D Toon-Inked – Hoạt hình kiểu Ricks Clips</h1>
+      <p class="muted">Nhân vật hoạt hình <b>Đầu Đậu</b> (16 biểu cảm, tay chuyển mượt 3 pha, đi bộ/nhảy/giật lùi) diễn trực tiếp trong <b>sân khấu 3D Three.js viền mực đồng bộ</b> với <b>5 góc máy tự động</b> (Toàn cảnh · Cận mặt · Qua vai · Cực cận nghiêng · Góc thấp), hiệu ứng <code>Ha!</code>/<code>!</code>/<code>?</code> không bao giờ bị lật, <b>phụ đề Pop vùng an toàn</b>, ảnh bìa sạch chữ và render song song 4 luồng.</p>
     </div>
 
     <div class="card">
@@ -92,6 +92,7 @@
 
       <div class="row" style="margin-top:12px">
         <span class="muted">Mẫu thử sẵn:</span>
+        <button class="btn ghost sm" type="button" onclick="loadSample('can_sat')">Một cân sắt &amp; cân bông</button>
         <button class="btn ghost sm" type="button" onclick="loadSample('bay_de')">Bẫy đề thi thitong.io.vn</button>
         <button class="btn ghost sm" type="button" onclick="loadSample('tap_trung')">Mẹo tập trung 5 phút</button>
       </div>
@@ -99,9 +100,20 @@
 
     <div class="card">
       <h2>Bước 2. Kịch bản Đầu Đậu &amp; xuất video</h2>
-      <p class="muted">Hỗ trợ khai báo <code>NHÂN VẬT:</code> (<code>dong_phuc_hs</code>, <code>ao_dai</code>, <code>suit</code>, <code>hoodie</code>, <code>non_la</code>, <code>mu_luoi_trai</code>, <code>bang_diem</code>, <code>sach_vo</code>...), <code>CẢNH:</code> (nền Muse không người), <code>DIỄN:</code> (<code>bieu_cam: shock/laugh/think/smugsmile/angry/nervous</code>, <code>cam: punch_in/orbit</code>, <code>nhan: BẪY!</code>) và <code>TênNV: lời thoại</code>. Tối đa 24 lượt.</p>
+      <p class="muted">Hỗ trợ tùy chọn <code>SÂN KHẤU:</code> (<code>lop_hoc</code>, <code>san_truong</code>, <code>phong_nha</code>, <code>dau_truong</code>, <code>cong_vien</code>, <code>lai_muse</code>), <code>NHÂN VẬT:</code>, <code>CẢNH:</code>, <code>DIỄN:</code> (<code>bieu_cam: shock/laugh/think/smugsmile/angry/nervous</code>, <code>goc: toan_canh/can_mat/qua_vai/nghieng/goc_thap</code>, <code>nhan: BẪY!</code>) và <code>TênNV: lời thoại</code>. Tối đa 24 lượt.</p>
       <textarea id="script" oninput="onScript()" placeholder="TÊN: ...&#10;NHÂN VẬT:&#10;- Minh | trang_phuc: dong_phuc_hs | tre_em: co | giong: edge:vi-VN-NamMinhNeural&#10;- Cô Lan | trang_phuc: ao_dai | mau: #db2777 | giong: edge:vi-VN-HoaiMyNeural&#10;&#10;CẢNH: ...&#10;DIỄN: Minh [bieu_cam: shock] | cam: punch_in | nhan: BẪY!&#10;Minh: ..."></textarea>
       <p class="muted" id="stats" style="margin:6px 0 0"></p>
+
+      <label>Sân khấu 3D Toon-Inked</label>
+      <select id="stage3d" onchange="localStorage.setItem('dd_stage3d', this.value)">
+        <option value="auto" selected>Tự động chọn theo kịch bản (khuyên dùng)</option>
+        <option value="lop_hoc">Lớp học Tiểu học 3D (bảng xanh, bàn giáo viên, cờ, đồng hồ)</option>
+        <option value="san_truong">Sân trường &amp; Phố phường 3D (hàng cây, mây trôi, dãy nhà)</option>
+        <option value="phong_nha">Góc học tập ở nhà 3D (kệ sách, đèn bàn, thảm ấm)</option>
+        <option value="dau_truong">Sân khấu Đấu trường 3D (đèn rọi, màn hình quiz thitong.io.vn)</option>
+        <option value="cong_vien">Công viên &amp; Cầu gỗ 3D (dòng sông, đồi xanh, mây trôi)</option>
+        <option value="lai_muse">Lai 3D + Nền tranh Muse (cho cảnh đặc biệt: vũ trụ, cổ đại...)</option>
+      </select>
 
       <label>Khung hình</label>
       <div class="tabs3">
@@ -140,7 +152,7 @@
       </details>
 
       <label style="display:flex;gap:10px;align-items:center;font-weight:500"><input type="checkbox" id="tighten" checked onchange="localStorage.setItem('dd_tighten', this.checked?'1':'0')" style="width:auto"> Siết nhịp thoại Shorts (tự cắt khoảng lặng thừa &lt; -58 dB, giữ đệm 90 ms)</label>
-      <label style="display:flex;gap:10px;align-items:center;font-weight:500"><input type="checkbox" id="useMuse" checked onchange="localStorage.setItem('dd_muse', this.checked?'1':'0')" style="width:auto"> Vẽ nền tranh bằng Muse (tắt = nền màu hoạt hình siêu nhanh)</label>
+      <label style="display:flex;gap:10px;align-items:center;font-weight:500"><input type="checkbox" id="useMuse" checked onchange="localStorage.setItem('dd_muse', this.checked?'1':'0')" style="width:auto"> Cho phép gọi Muse khi dùng chế độ <b>Lai 3D + Nền Muse</b> (5 sân khấu 3D dựng sẵn tự chạy siêu nét không cần Muse)</label>
       <label style="display:flex;gap:10px;align-items:center;font-weight:500"><input type="checkbox" id="foley" checked onchange="localStorage.setItem('dd_foley', this.checked?'1':'0')" style="width:auto"> Hiệu ứng âm thanh Foley (whoosh chuyển cảnh, pop biển nhãn)</label>
 
       <p style="margin-top:16px"><button class="btn" id="go" onclick="make()">Tạo hoạt hình Đầu Đậu</button></p>
@@ -176,6 +188,34 @@ const TOPICS = {
 };
 
 const SAMPLES = {
+  can_sat: `TÊN: Một cân sắt đè bẹp Đầu Đậu
+SÂN KHẤU: lop_hoc
+CTA: thitong.io.vn
+NHÂN VẬT:
+- Đầu Đậu | trang_phuc: dong_phuc_hs | tre_em: co | giong: edge:vi-VN-NamMinhNeural
+- Cô giáo | trang_phuc: ao_dai | mau: #db2777 | kinh: round | giong: edge:vi-VN-HoaiMyNeural
+
+CẢNH: Cheerful Vietnamese elementary school classroom
+DIỄN: Đầu Đậu [bieu_cam: smugsmile, tay: point] | goc: toan_canh | nhan: THÁCH CÔ!
+Đầu Đậu: Em thách cô tìm được bao bông nặng hơn cục sắt này!
+
+DIỄN: Cô giáo [bieu_cam: smile, tay: up] | goc: qua_vai
+Cô giáo: Thế một cân sắt và một cân bông, cái nào nặng hơn?
+
+DIỄN: Đầu Đậu [bieu_cam: grin, tay: thumb] | goc: can_mat | nhan: QUÁ DỄ!
+Đầu Đậu: Sắt chứ cô! Hôm qua sắt rơi vào chân, em nhảy tưng tưng. Bông thì có đau đâu!
+
+DIỄN: Cô giáo [bieu_cam: smirk, tay: point] | Đầu Đậu [bieu_cam: nervous] | goc: qua_vai
+Cô giáo: Khoan đã... Nhìn cái cân đi! Cả hai đều nặng đúng một ki-lô-gam cơ mà!
+
+DIỄN: Đầu Đậu [bieu_cam: shock, tay: mouth] | goc: nghieng | rung | nhan: NẶNG BẰNG NHAU!
+Đầu Đậu: Ơ! Thế cái chân em đau oan à?
+
+DIỄN: Cô giáo [bieu_cam: laugh, tay: up] | goc: can_mat
+Cô giáo: Đau thật, nhưng suy luận sai! Về luyện thêm đề trên thitong.io.vn nhé!
+
+DIỄN: Đầu Đậu [bieu_cam: sly, tay: point] | Cô giáo [bieu_cam: shock] | goc: hai_nguoi | rung | nhan: THỬ KHÔNG CÔ?
+Đầu Đậu: Vậy cô thử thả một cân bông với một cân sắt vào chân xem!`,
   bay_de: `TÊN: Bẫy đề Toán 90% học sinh vẫn khoanh nhầm!
 PHONG CÁCH: warm sunlit Vietnamese elementary classroom cartoon background, wooden desks, green chalkboard, soft inked storybook style
 CTA: thitong.io.vn
@@ -251,25 +291,25 @@ QUY TẮC TRIPLE-HOOK BẮT BUỘC:
 2) Câu 1 (Hook 3 giây, <= 16 chữ): hành động hoặc nghịch lý gây tò mò ngay lập tức.
 3) Cấu trúc: Hook -> Bối cảnh -> Nhân vật tự tin quá đà -> Câu "Khoan đã..." / biến cố -> Cú twist bất ngờ -> Hình ảnh chốt hài hước.
 4) Mỗi câu thoại ngắn gọn, dễ diễn biểu cảm, con số viết bằng chữ.
-5) Dùng ĐÚNG 1–2 bối cảnh CẢNH: bằng tiếng Anh KHÔNG có người, KHÔNG có chữ/số/watermark.
+5) Chọn sân khấu 3D tùy chọn ở đầu kịch bản: SÂN KHẤU: lop_hoc | san_truong | phong_nha | dau_truong | cong_vien | lai_muse (nếu chọn lai_muse mới cần mô tả CẢNH: bằng tiếng Anh không người, không chữ).
 6) Trên dòng DIỄN:, chỉ dùng:
    - bieu_cam: neutral, grin, beam, smile, smugsmile, smirk, sly, bored, sleepy, stern, angry, shock, nervous, think, laugh, wink
    - tay: hang, hip, wave, up, point, hold, chin, mouth, cross, thumb
-   - cam: zoom_in, zoom_out, pan_left, pan_right, orbit, punch_in (thêm "| rung" ở khoảnh khắc sốc)
+   - goc: toan_canh, can_mat, qua_vai, nghieng, goc_thap, hai_nguoi (thêm "| rung" ở khoảnh khắc sốc)
    - nhan: chữ cực ngắn trên biển vàng (VD: "BẪY!", "3 GIÂY!")
 
 ĐỊNH DẠNG BẮT BUỘC (không markdown, không **):
 TÊN: <Tiêu đề gây tò mò dưới 58 ký tự>
-PHONG CÁCH: warm sunlit cartoon background illustration, soft inked storybook style
+SÂN KHẤU: lop_hoc
 NHÂN VẬT:
 - <Tên 1> | trang_phuc: dong_phuc_hs | tre_em: co | giong: edge:vi-VN-NamMinhNeural
 - <Tên 2> | trang_phuc: ao_dai | mau: #db2777 | kinh: round | giong: edge:vi-VN-HoaiMyNeural
 
-CẢNH: <mô tả nền tiếng Anh không người, không chữ>
-DIỄN: <Tên 1> [bieu_cam: smugsmile, tay: thumb] | cam: zoom_in | nhan: <Nhãn ngắn>
+CẢNH: <mô tả bối cảnh ngắn>
+DIỄN: <Tên 1> [bieu_cam: smugsmile, tay: thumb] | goc: toan_canh | nhan: <Nhãn ngắn>
 <Tên 1>: <Lời thoại>
 
-DIỄN: <Tên 2> [bieu_cam: smirk, tay: chin] | <Tên 1> [bieu_cam: shock] | cam: punch_in | rung
+DIỄN: <Tên 2> [bieu_cam: smirk, tay: chin] | <Tên 1> [bieu_cam: shock] | goc: nghieng | rung
 <Tên 2>: <Lời thoại>`;
   copyTxt(prompt, btn, 'Đã chép lệnh viết phim Đầu Đậu!');
 }
@@ -316,9 +356,9 @@ function onScript() {
   const t = $('script').value;
   localStorage.setItem('dd_script', t);
   const bgs = (t.match(/^(?:CẢNH|CANH|NỀN|NEN|BỐI CẢNH)\s*:/gim) || []).length || 1;
-  const lines = t.split('\n').filter(l => /^[^:]{2,24}:\s*\S/.test(l.trim()) && !/^(TÊN|TIÊU ĐỀ|PHONG CÁCH|KHUNG|GIỌNG|NHẠC|CTA|NHÂN VẬT|CẢNH|BỐI CẢNH|NỀN|DIỄN|NHÃN)\s*:/i.test(l.trim())).length;
+  const lines = t.split('\n').filter(l => /^[^:]{2,24}:\s*\S/.test(l.trim()) && !/^(TÊN|TIÊU ĐỀ|PHONG CÁCH|SÂN KHẤU|SAN_KHAU|WORLD|KHUNG|GIỌNG|NHẠC|CTA|NHÂN VẬT|CẢNH|BỐI CẢNH|NỀN|DIỄN|NHÃN)\s*:/i.test(l.trim())).length;
   const words = t.split(/\s+/).filter(Boolean).length;
-  $('stats').textContent = lines ? `Ước tính: ${Math.min(24, lines)} lượt thoại · ${bgs} nền Muse · ~${Math.max(10, Math.round(words / 4.2))} giây` : 'Chưa có lượt thoại nào.';
+  $('stats').textContent = lines ? `Ước tính: ${Math.min(24, lines)} lượt thoại · ${bgs} cảnh · ~${Math.max(10, Math.round(words / 4.2))} giây` : 'Chưa có lượt thoại nào.';
 }
 
 function nhacKey(x) { return x && typeof x === 'object' ? (x.key || x.id || x.name || '') : String(x || ''); }
@@ -408,6 +448,7 @@ async function make() {
         script,
         khung: KHUNG,
         sub_style: SUB_MODE,
+        stage_3d: $('stage3d').value,
         voice: $('voice').value,
         nhac: $('nhac').value,
         nhac_vol: +$('nhacVol').value,
@@ -475,6 +516,7 @@ async function start() {
   show('app');
   $('topic').value = localStorage.getItem('dd_topic') || 'hoc_duong';
   $('dur').value = localStorage.getItem('dd_dur') || '60';
+  $('stage3d').value = localStorage.getItem('dd_stage3d') || 'auto';
   $('idea').value = localStorage.getItem('dd_idea') || '';
   onTopic(); setKhung(KHUNG); setSub(SUB_MODE);
   $('tighten').checked = localStorage.getItem('dd_tighten') !== '0';
