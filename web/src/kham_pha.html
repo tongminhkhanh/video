@@ -25,6 +25,9 @@
   .btn.red { background:var(--red); }
   .btn[disabled] { opacity:.5; cursor:not-allowed; }
   .tabs3 { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+  .tabs4 { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
+  .badge.okb { background:#dcfce7; color:#166534; }
+  .badge.wb { background:#fee2e2; color:#991b1b; }
   .chip { border:1.5px solid var(--line); border-radius:12px; padding:10px 8px; font:600 14px inherit; background:#fff; color:var(--ink); cursor:pointer; text-align:center; }
   .chip.on { border-color:var(--ac); background:#e7f4ee; color:#124d34; }
   .hide { display:none!important; }
@@ -36,7 +39,7 @@
   .item { border-top:1px solid var(--line); padding:12px 0; }
   .item:first-child { border-top:0; padding-top:0; }
   .badge { display:inline-block; font-size:12px; font-weight:700; padding:3px 8px; border-radius:99px; background:#eef1eb; color:#2f4c3d; margin-right:6px; }
-  @media(max-width:680px){ .grid2, .promptbtns { grid-template-columns:1fr; } .btn:not(.ghost):not(.sm) { width:100%; } }
+  @media(max-width:680px){ .grid2, .promptbtns { grid-template-columns:1fr; } .tabs4 { grid-template-columns:1fr 1fr; } .btn:not(.ghost):not(.sm) { width:100%; } }
 </style>
 </head><body>
 <main>
@@ -126,7 +129,8 @@
       </div>
 
       <label>Kiểu phụ đề</label>
-      <div class="tabs3">
+      <div class="tabs4">
+        <button class="chip" id="subPop" type="button" onclick="setSubMode('pop')">Pop từng chữ<br><small>Ricks Clips</small></button>
         <button class="chip on" id="subViral" type="button" onclick="setSubMode('viral')">Chữ to viền đen<br><small>Kiểu caloc.mp4</small></button>
         <button class="chip" id="subPill" type="button" onclick="setSubMode('pill')">Hộp nền karaoke<br><small>Đọc sáng từng chữ</small></button>
         <button class="chip" id="subOff" type="button" onclick="setSubMode('off')">Tắt phụ đề<br><small>Chỉ hình + tiếng</small></button>
@@ -158,6 +162,11 @@
       <label style="display:flex;gap:10px;align-items:center;font-weight:500">
         <input type="checkbox" id="depth25d" checked onchange="localStorage.setItem('kp_depth25d', this.checked?'1':'0')" style="width:auto">
         Chuyển động 2.5D có chiều sâu (Depth Parallax — chủ thể nổi tách khỏi nền; tắt = Ken Burns 2D)
+      </label>
+
+      <label style="display:flex;gap:10px;align-items:center;font-weight:500">
+        <input type="checkbox" id="tighten" checked onchange="localStorage.setItem('kp_tighten', this.checked?'1':'0')" style="width:auto">
+        Siết nhịp thoại Shorts (tự cắt khoảng lặng thừa &lt; -58 dB, giữ đệm 90 ms &amp; master -14 LUFS)
       </label>
 
       <label style="display:flex;gap:10px;align-items:center;font-weight:500">
@@ -325,7 +334,7 @@ NẾU ở trên tôi đã chọn một số trong danh sách bạn gợi ý, hã
 5 NGUYÊN TẮC BẮT BUỘC:
 1) Mỏ neo thị giác (Visual Anchor): xác định 1 mô tả ngoại hình cố định của chủ thể/bối cảnh chính (loài vật, màu sắc, ánh sáng) rồi LẶP LẠI mô tả đó trong MỌI dòng CẢNH để các ảnh AI đồng nhất; luân phiên góc máy (toàn cảnh -> trung cảnh -> cận cảnh -> góc nhìn từ trên/xuyên mặt cắt); TUYỆT ĐỐI không có chữ, số, logo, watermark trong ảnh.
 2) Bố cục khung hình & vùng phụ đề: ${khungRule()}
-3) Đường cong giữ chân 5 nhịp: Cảnh 1 mở màn gây tò mò/nghịch lý (<= 15 chữ) -> bối cảnh/cơ chế chính -> điểm bất ngờ/cao trào -> bằng chứng hoặc con số đắt giá -> câu chốt đọng lại.
+3) Đường cong giữ chân Triple-Hook 5 nhịp: Cảnh 1 đạt Hook 3 giây (hành động + nghịch lý / thử thách "bạn có tin..." trong <= 15 chữ, khiến người xem tự hỏi "tại sao?") -> bối cảnh/cơ chế chính -> điểm bất ngờ/cú lật (twist) -> bằng chứng hoặc con số đắt giá -> hình ảnh chốt gợi nhớ mở đầu (không cần CTA dài dòng).
 4) Nhịp đọc TTS & phụ đề: mỗi dòng KỂ dài 18–32 chữ tiếng Việt tự nhiên; mọi con số trong KỂ viết bằng chữ (VD: tám mươi hai xăng ti mét, một trăm phần trăm); không dùng ký hiệu lạ hay markdown.
 5) Con số nổi bật: chỉ thêm dòng SỐ: ở 1–3 cảnh đắt giá nhất, ngắn gọn <= 10 ký tự (VD: 82 cm, 100%, 3.5 tỷ).
 
@@ -377,8 +386,9 @@ function setKhung(k) {
 }
 
 function setSubMode(m) {
-  SUB_MODE = ['viral', 'pill', 'off'].includes(m) ? m : 'viral';
+  SUB_MODE = ['pop', 'viral', 'pill', 'off'].includes(m) ? m : 'viral';
   localStorage.setItem('kp_sub_mode', SUB_MODE);
+  $('subPop').classList.toggle('on', SUB_MODE === 'pop');
   $('subViral').classList.toggle('on', SUB_MODE === 'viral');
   $('subPill').classList.toggle('on', SUB_MODE === 'pill');
   $('subOff').classList.toggle('on', SUB_MODE === 'off');
@@ -485,17 +495,27 @@ async function loadMeta() {
   await loadNhac();
 }
 
+function qaBadge(qa) {
+  if (!qa) return '';
+  return qa.pass
+    ? `<span class="badge okb">QA OK · chết ${qa.dead_pct}%</span>`
+    : `<span class="badge wb" title="${escH((qa.warnings || []).join(' | '))}">QA cảnh báo</span>`;
+}
+
 function renderResult(id, info) {
   const hasDoc = !!(info.file || info.khung === 'doc' || info.khung === 'ca_hai');
   const hasNgang = !!(info.file_ngang || info.khung === 'ngang' || info.khung === 'ca_hai');
-  let html = `<div class="ok">Xong: <b>${escH(info.title || 'Khám phá')}</b> · ${Math.round(info.seconds || 0)}s · ${info.scenes || 0} cảnh (Muse: ${info.muse_ok || 0} ảnh)</div>`;
+  let html = `<div class="ok">Xong: <b>${escH(info.title || 'Khám phá')}</b> · ${Math.round(info.seconds || 0)}s · ${info.scenes || 0} cảnh (Muse: ${info.muse_ok || 0} ảnh) ${qaBadge(info.qa)}</div>`;
   if (hasDoc) {
     html += `<p style="margin:8px 0 4px"><b>Bản dọc 9:16</b></p><video controls playsinline src="/kp/v/${id}"></video>
-      <p class="row"><a class="btn" href="/kp/v/${id}/tai">Lưu video dọc</a> <a class="btn or" href="/kp/v/${id}/bia">Xem / Lưu ảnh bìa dọc</a></p>`;
+      <p class="row"><a class="btn" href="/kp/v/${id}/tai">Lưu video dọc</a> <a class="btn or" href="/kp/v/${id}/bia">Xem / Lưu ảnh bìa dọc</a>${info.has_sheet ? ` <a class="btn ghost" href="/kp/v/${id}/sheet">Soi lưới cảnh</a>` : ''}</p>`;
   }
   if (hasNgang) {
     html += `<p style="margin:12px 0 4px"><b>Bản ngang 16:9</b></p><video controls playsinline src="/kp/v/${id}/ngang"></video>
-      <p class="row"><a class="btn" href="/kp/v/${id}/ngang_tai">Lưu video ngang</a> <a class="btn or" href="/kp/v/${id}/bia_ngang">Xem / Lưu ảnh bìa ngang</a></p>`;
+      <p class="row"><a class="btn" href="/kp/v/${id}/ngang_tai">Lưu video ngang</a> <a class="btn or" href="/kp/v/${id}/bia_ngang">Xem / Lưu ảnh bìa ngang</a>${info.has_sheet && !hasDoc ? ` <a class="btn ghost" href="/kp/v/${id}/sheet">Soi lưới cảnh</a>` : ''}</p>`;
+  }
+  if (info.dang_kenh) {
+    html += `<label>Gói đăng kênh (Tiêu đề / Mô tả / Bình luận ghim / Hashtag)</label><textarea style="min-height:150px;font-family:inherit" readonly>${escH(info.dang_kenh)}</textarea><p class="row" style="margin-top:6px"><a class="btn ghost sm" href="/kp/v/${id}/kenh">Tải dang_kenh.txt</a></p>`;
   }
   return html;
 }
@@ -515,8 +535,9 @@ async function make() {
         nhac: $('nhac').value,
         nhac_vol: +$('nhacVol').value,
         subs: SUB_MODE !== 'off',
-        sub_style: SUB_MODE === 'pill' ? 'pill' : 'viral',
+        sub_style: SUB_MODE === 'off' ? 'viral' : SUB_MODE,
         depth_25d: $('depth25d').checked,
+        tighten: $('tighten').checked,
         foley: $('foley').checked,
       }),
     });
@@ -564,10 +585,12 @@ async function loadList() {
         const hasNgang = k === 'ngang' || k === 'ca_hai' || !!it.ngang;
         return `<div class="item">
           <div><b>${escH(it.title || it.id)}</b></div>
-          <div class="muted" style="margin:4px 0 8px"><span class="badge">${k === 'ca_hai' ? 'Dọc + Ngang' : k === 'ngang' ? 'Ngang 16:9' : 'Dọc 9:16'}</span>${Math.round(it.seconds || 0)}s · ${new Date(it.at).toLocaleString('vi-VN')}</div>
+          <div class="muted" style="margin:4px 0 8px"><span class="badge">${k === 'ca_hai' ? 'Dọc + Ngang' : k === 'ngang' ? 'Ngang 16:9' : 'Dọc 9:16'}</span>${qaBadge(it.qa)}${Math.round(it.seconds || 0)}s · ${new Date(it.at).toLocaleString('vi-VN')}</div>
           <div class="row">
             ${hasDoc ? `<a class="btn sm" href="/kp/v/${it.id}">Xem dọc</a><a class="btn ghost sm" href="/kp/v/${it.id}/tai">Tải dọc</a><a class="btn ghost sm" href="/kp/v/${it.id}/bia">Bìa dọc</a>` : ''}
             ${hasNgang ? `<a class="btn sm" href="/kp/v/${it.id}/ngang">Xem ngang</a><a class="btn ghost sm" href="/kp/v/${it.id}/ngang_tai">Tải ngang</a><a class="btn ghost sm" href="/kp/v/${it.id}/bia_ngang">Bìa ngang</a>` : ''}
+            ${it.has_sheet ? `<a class="btn ghost sm" href="/kp/v/${it.id}/sheet">Soi lưới cảnh</a>` : ''}
+            ${it.has_kenh ? `<a class="btn ghost sm" href="/kp/v/${it.id}/kenh">Gói đăng kênh</a>` : ''}
             <button class="btn red sm" type="button" onclick="delVid('${it.id}')">Xóa</button>
           </div>
         </div>`;
@@ -602,6 +625,7 @@ async function start() {
   setKhung(KHUNG);
   setSubMode(SUB_MODE);
   $('depth25d').checked = localStorage.getItem('kp_depth25d') !== '0';
+  $('tighten').checked = localStorage.getItem('kp_tighten') !== '0';
   $('foley').checked = localStorage.getItem('kp_foley') !== '0';
   $('script').value = localStorage.getItem('kp_script') || SAMPLES.caloc;
   onScript();

@@ -1,0 +1,489 @@
+<!doctype html><html lang="vi"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Đầu Đậu 2.5D – Hoạt hình kể chuyện Shorts</title>
+<style>
+  :root { --bg:#f7f3e9; --card:#fff; --ink:#17130f; --muted:#6b6359; --ac:#d97706; --or:#c2410c; --red:#c8202c; --line:#e4dccb; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; }
+  main { max-width:920px; margin:0 auto; padding:18px 16px 64px; }
+  h1 { margin:0 0 6px; font-size:24px; }
+  h2 { margin:0 0 10px; font-size:18px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:18px; margin-bottom:16px; }
+  .muted { color:var(--muted); font-size:14px; }
+  label { display:block; font-size:14px; font-weight:600; color:#4b433a; margin:12px 0 6px; }
+  input[type=text], input[type=password], select, textarea { width:100%; border:1.5px solid var(--line); border-radius:12px; padding:11px 12px; font:inherit; background:#fff; color:var(--ink); }
+  textarea { min-height:260px; resize:vertical; font-family:ui-monospace,Consolas,monospace; font-size:14px; line-height:1.55; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .promptbtns { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:12px; }
+  .promptbtns button { border:1.5px solid var(--line); border-radius:12px; padding:11px 10px; background:#fff; color:var(--ink); font:700 14px/1.25 inherit; cursor:pointer; text-align:left; }
+  .promptbtns button.main { background:var(--ac); color:#fff; border-color:var(--ac); }
+  .promptbtns small { display:block; font-weight:400; font-size:12.5px; margin-top:4px; opacity:.88; }
+  .btn { border:0; border-radius:12px; padding:11px 16px; font:700 15px/1.2 inherit; cursor:pointer; background:var(--ac); color:#fff; text-decoration:none; display:inline-flex; align-items:center; justify-content:center; gap:6px; }
+  .btn.or { background:var(--or); }
+  .btn.ghost { background:#f1e8d8; color:var(--ink); }
+  .btn.red { background:var(--red); }
+  .btn.sm { padding:8px 12px; font-size:13.5px; }
+  .btn[disabled] { opacity:.5; cursor:not-allowed; }
+  .tabs3 { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+  .chip { border:1.5px solid var(--line); border-radius:12px; padding:10px 8px; font:600 14px inherit; background:#fff; color:var(--ink); cursor:pointer; text-align:center; }
+  .chip.on { border-color:var(--ac); background:#fef3c7; color:#78350f; }
+  .hide { display:none!important; }
+  .ok { background:#e7f6ec; color:#155d37; border-radius:12px; padding:12px 14px; margin:10px 0; }
+  .warn { background:#fdecec; color:#9a1d24; border-radius:12px; padding:12px 14px; margin:10px 0; }
+  .spin { display:inline-block; width:16px; height:16px; border:2.5px solid #d5ccb9; border-top-color:var(--ac); border-radius:50%; animation:sp .8s linear infinite; vertical-align:-3px; margin-right:8px; }
+  @keyframes sp { to { transform:rotate(360deg); } }
+  video { width:100%; max-height:520px; border-radius:14px; background:#000; margin-top:8px; }
+  .item { border-top:1px solid var(--line); padding:12px 0; }
+  .item:first-child { border-top:0; padding-top:0; }
+  .badge { display:inline-block; font-size:12px; font-weight:700; padding:3px 8px; border-radius:99px; background:#fef3c7; color:#92400e; margin-right:6px; }
+  .badge.okb { background:#dcfce7; color:#166534; }
+  .badge.wb { background:#fee2e2; color:#991b1b; }
+  @media(max-width:680px){ .grid2, .promptbtns { grid-template-columns:1fr; } .btn:not(.ghost):not(.sm) { width:100%; } }
+</style>
+</head><body>
+<main>
+  <section id="login" class="card hide">
+    <h1>Đầu Đậu 2.5D – Hoạt hình kể chuyện</h1>
+    <p class="muted">Nhập mật khẩu trang web để bắt đầu.</p>
+    <label>Mật khẩu</label>
+    <input type="password" id="pw" onkeydown="if(event.key==='Enter')login()">
+    <p><button class="btn" onclick="login()">Vào xưởng</button></p>
+    <div id="loginErr"></div>
+  </section>
+
+  <section id="app" class="hide">
+    <div class="card">
+      <h1>Đầu Đậu 2.5D – Hoạt hình kiểu Ricks Clips</h1>
+      <p class="muted">Nhân vật hoạt hình <b>Đầu Đậu</b> (đầu trắng viền đậm, 16 biểu cảm, 12 tư thế tay, khăn quàng đỏ/áo dài/nón lá) diễn hoạt trực tiếp trên <b>nền tranh Muse</b> với máy quay trôi liên tục, nhép miệng theo giọng đọc, <b>phụ đề Pop từng từ</b>, tự xuất ảnh lưới <b>Contact Sheet</b>, Thumbnail 2 màu và <b>Gói đăng kênh</b>.</p>
+    </div>
+
+    <div class="card">
+      <h2>Bước 1. Chọn chủ đề &amp; lấy lệnh viết truyện Triple-Hook</h2>
+      <div class="grid2">
+        <div>
+          <label>Thể loại câu chuyện</label>
+          <select id="topic" onchange="onTopic()">
+            <option value="hoc_duong">Chuyện vui học đường &amp; bẫy đề thitong.io.vn</option>
+            <option value="meo_hoc">Mẹo học nhanh &amp; tư duy Tiểu học</option>
+            <option value="kns">Kỹ năng sống &amp; tình huống ứng xử</option>
+            <option value="doi_thuong">Chuyện hài đời thường / Lật kèo bất ngờ</option>
+            <option value="tu_do">Tự do (mọi chủ đề kể chuyện)</option>
+          </select>
+        </div>
+        <div>
+          <label>Thời lượng mục tiêu</label>
+          <select id="dur" onchange="localStorage.setItem('dd_dur', this.value)">
+            <option value="45">Khoảng 45 giây (6–8 cảnh)</option>
+            <option value="60" selected>Khoảng 1 phút (8–11 cảnh)</option>
+            <option value="90">Khoảng 1 phút rưỡi (12–15 cảnh)</option>
+          </select>
+        </div>
+      </div>
+
+      <label>Ý tưởng / tình huống cụ thể <span class="muted">(trống thì AI tự nghĩ cú twist)</span></label>
+      <input type="text" id="idea" oninput="localStorage.setItem('dd_idea', this.value)" placeholder="VD: Minh tự tin khoanh đáp án bài Toán mẹo và cái kết bật ngửa trước cô Lan">
+
+      <div class="promptbtns">
+        <button class="main" type="button" onclick="copyWrite(this)">Chép lệnh viết phim Đầu Đậu<small>Chuẩn Triple-Hook + cú twist + chỉ đạo biểu cảm.</small></button>
+        <button type="button" onclick="copySuggest10(this)">Gợi ý 10 câu chuyện cú twist<small>Mở đầu nghịch lý, dễ gây cười và giữ chân cao.</small></button>
+        <button type="button" onclick="copyPolish(this)">Kiểm toán hài &amp; siết nhịp<small>Cắt chữ thừa, thêm phản ứng nhân vật và biển nhãn.</small></button>
+      </div>
+
+      <div class="row" style="margin-top:12px">
+        <span class="muted">Mẫu thử sẵn:</span>
+        <button class="btn ghost sm" type="button" onclick="loadSample('bay_de')">Bẫy đề thi thitong.io.vn</button>
+        <button class="btn ghost sm" type="button" onclick="loadSample('tap_trung')">Mẹo tập trung 5 phút</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Bước 2. Kịch bản Đầu Đậu &amp; xuất video</h2>
+      <p class="muted">Hỗ trợ khai báo <code>NHÂN VẬT:</code> (<code>dong_phuc_hs</code>, <code>ao_dai</code>, <code>suit</code>, <code>hoodie</code>, <code>non_la</code>, <code>mu_luoi_trai</code>, <code>bang_diem</code>, <code>sach_vo</code>...), <code>CẢNH:</code> (nền Muse không người), <code>DIỄN:</code> (<code>bieu_cam: shock/laugh/think/smugsmile/angry/nervous</code>, <code>cam: punch_in/orbit</code>, <code>nhan: BẪY!</code>) và <code>TênNV: lời thoại</code>. Tối đa 24 lượt.</p>
+      <textarea id="script" oninput="onScript()" placeholder="TÊN: ...&#10;NHÂN VẬT:&#10;- Minh | trang_phuc: dong_phuc_hs | tre_em: co | giong: edge:vi-VN-NamMinhNeural&#10;- Cô Lan | trang_phuc: ao_dai | mau: #db2777 | giong: edge:vi-VN-HoaiMyNeural&#10;&#10;CẢNH: ...&#10;DIỄN: Minh [bieu_cam: shock] | cam: punch_in | nhan: BẪY!&#10;Minh: ..."></textarea>
+      <p class="muted" id="stats" style="margin:6px 0 0"></p>
+
+      <label>Khung hình</label>
+      <div class="tabs3">
+        <button class="chip on" id="kDoc" type="button" onclick="setKhung('doc')">Dọc 9:16<br><small>TikTok · Shorts</small></button>
+        <button class="chip" id="kNgang" type="button" onclick="setKhung('ngang')">Ngang 16:9<br><small>YouTube</small></button>
+        <button class="chip" id="kCaHai" type="button" onclick="setKhung('ca_hai')">Cả hai<br><small>Dọc + Ngang</small></button>
+      </div>
+
+      <label>Kiểu phụ đề</label>
+      <div class="tabs3">
+        <button class="chip on" id="sPop" type="button" onclick="setSub('pop')">Pop từng từ<br><small>Kiểu Ricks Clips</small></button>
+        <button class="chip" id="sViral" type="button" onclick="setSub('viral')">Cụm 2–3 chữ<br><small>Viền đen dày</small></button>
+        <button class="chip" id="sOff" type="button" onclick="setSub('off')">Tắt phụ đề<br><small>Chỉ hình + tiếng</small></button>
+      </div>
+
+      <label>Giọng kể mặc định (dùng khi nhân vật không ghi giọng riêng)</label>
+      <select id="voice" onchange="localStorage.setItem('dd_voice', this.value)"></select>
+
+      <label>Nhạc nền</label>
+      <div class="row">
+        <select id="nhac" style="flex:1" onchange="nhacSave()"></select>
+        <button class="btn ghost sm" type="button" id="nhacPlay" onclick="nhacNghe()">▶ Nghe</button>
+      </div>
+      <div id="nhacMoTa" class="muted" style="margin-top:4px"></div>
+      <audio id="nhacAudio" class="hide" controls loop style="width:100%;margin-top:6px"></audio>
+      <div id="nhacVolBox" class="row" style="margin-top:8px">
+        <span class="muted">Âm lượng: <b id="nvTxt">35%</b></span>
+        <input type="range" id="nhacVol" min="0" max="100" value="35" style="flex:1;max-width:260px" oninput="nhacSave()">
+      </div>
+      <details style="margin-top:8px">
+        <summary class="muted" style="cursor:pointer">Dùng nhạc của mình (tải lên mp3 / m4a / wav / aac / ogg)</summary>
+        <input type="file" id="nhacFile" accept="audio/*,.mp3,.m4a,.wav,.aac,.ogg" style="margin-top:6px">
+        <input type="text" id="nhacTen" placeholder="Tên bài (VD: Nhạc hoạt hình vui nhộn)" style="margin-top:6px">
+        <input type="text" id="nhacNguon" placeholder="Nguồn (tùy chọn)" style="margin-top:6px">
+        <p class="row" style="margin-top:8px"><button class="btn ghost sm" type="button" id="nhacUp" onclick="nhacUpload()">Tải nhạc lên</button> <span id="nhacMsg" class="muted"></span></p>
+      </details>
+
+      <label style="display:flex;gap:10px;align-items:center;font-weight:500"><input type="checkbox" id="tighten" checked onchange="localStorage.setItem('dd_tighten', this.checked?'1':'0')" style="width:auto"> Siết nhịp thoại Shorts (tự cắt khoảng lặng thừa &lt; -58 dB, giữ đệm 90 ms)</label>
+      <label style="display:flex;gap:10px;align-items:center;font-weight:500"><input type="checkbox" id="useMuse" checked onchange="localStorage.setItem('dd_muse', this.checked?'1':'0')" style="width:auto"> Vẽ nền tranh bằng Muse (tắt = nền màu hoạt hình siêu nhanh)</label>
+      <label style="display:flex;gap:10px;align-items:center;font-weight:500"><input type="checkbox" id="foley" checked onchange="localStorage.setItem('dd_foley', this.checked?'1':'0')" style="width:auto"> Hiệu ứng âm thanh Foley (whoosh chuyển cảnh, pop biển nhãn)</label>
+
+      <p style="margin-top:16px"><button class="btn" id="go" onclick="make()">Tạo hoạt hình Đầu Đậu</button></p>
+      <div id="job"></div>
+    </div>
+
+    <div class="card">
+      <div class="row" style="justify-content:space-between">
+        <h2 style="margin:0">Bước 3. Video đã dựng &amp; Soi lưới cảnh</h2>
+        <button class="btn ghost sm" type="button" onclick="loadList()">Làm mới</button>
+      </div>
+      <div id="list" style="margin-top:12px"><p class="muted">Đang tải...</p></div>
+    </div>
+  </section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const escH = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function api(p, opt = {}) {
+  const r = await fetch(p, { ...opt, headers: { 'content-type': 'application/json', ...(opt.headers || {}) } });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error || ('Lỗi ' + r.status));
+  return d;
+}
+function show(id) { $('login').classList.toggle('hide', id !== 'login'); $('app').classList.toggle('hide', id !== 'app'); }
+
+const TOPICS = {
+  hoc_duong: { name: 'Chuyện vui học đường, bẫy đề thi Tiểu học & thitong.io.vn', ph: 'VD: Minh khoanh nhanh câu Toán mẹo và cái kết bật ngửa trước cô Lan' },
+  meo_hoc: { name: 'Mẹo học nhanh, ghi nhớ thông minh cho học sinh lớp 1–5', ph: 'VD: Quy tắc 5 giây không bao giờ sai chính tả l/n' },
+  kns: { name: 'Kỹ năng sống & tình huống ứng xử học đường', ph: 'VD: Làm gì khi bạn cùng bàn rủ bỏ giờ ôn tập đi chơi?' },
+  doi_thuong: { name: 'Chuyện hài đời thường có cú lật kèo bất ngờ (kiểu Ricks Clips)', ph: 'VD: Cậu bé định mẹo để khỏi rửa bát nhưng gặp ngay mẹ cao thủ hơn' },
+  tu_do: { name: 'Tự do (bất kỳ câu chuyện hoạt hình nào)', ph: 'Nhập ý tưởng câu chuyện của bạn...' }
+};
+
+const SAMPLES = {
+  bay_de: `TÊN: Bẫy đề Toán 90% học sinh vẫn khoanh nhầm!
+PHONG CÁCH: warm sunlit Vietnamese elementary classroom cartoon background, wooden desks, green chalkboard, soft inked storybook style
+CTA: thitong.io.vn
+NHÂN VẬT:
+- Minh | trang_phuc: dong_phuc_hs | tre_em: co | dao_cu: sach_vo | giong: edge:vi-VN-NamMinhNeural
+- Cô Lan | trang_phuc: ao_dai | mau: #db2777 | kinh: round | giong: edge:vi-VN-HoaiMyNeural
+
+CẢNH: bright cozy Vietnamese elementary classroom with wooden desks and clean green chalkboard, warm morning sunlight
+DIỄN: Minh [bieu_cam: smugsmile, tay: thumb] | cam: zoom_in | nhan: QUÁ DỄ!
+Minh: Cô ơi bài này em khoanh xong trong đúng ba giây, chắc chắn mười điểm!
+
+DIỄN: Cô Lan [bieu_cam: smirk, tay: chin] | Minh [bieu_cam: grin] | cam: pan_right
+Cô Lan: Khoan đã Minh, đề hỏi một nửa của một nửa cộng thêm một là bao nhiêu?
+
+DIỄN: Minh [bieu_cam: shock, tay: up, prop: bang_diem] | cam: punch_in | rung | nhan: BẪY!
+Minh: Trời ơi, em lại tính thành hai cộng một rồi! Thảo nào mất điểm oan!
+
+DIỄN: Cô Lan [bieu_cam: smile, tay: point] | Minh [bieu_cam: nervous] | cam: orbit
+Cô Lan: Đấy là bẫy kinh điển ở các vòng thi. Một nửa của một nửa chỉ là một phần tư thôi!
+
+DIỄN: Minh [bieu_cam: beam, tay: wave] | Cô Lan [bieu_cam: laugh] | cam: zoom_out | nhan: THITONG.IO.VN
+Minh: Hên quá em biết mở Sổ tay câu sai trên thi tông chấm i ô chấm vê en luyện miễn phí rồi cô ơi!`,
+  tap_trung: `TÊN: Vì sao càng học lâu lại càng quên sạch?
+PHONG CÁCH: cozy warm cartoon study room background, sunlit wooden desk, lamp, bookshelf, soft hand-inked illustration style
+NHÂN VẬT:
+- An | trang_phuc: dong_phuc_hs | tre_em: co | mu: mu_luoi_trai | mau_mu: #2563eb | giong: edge:vi-VN-NamMinhNeural
+- Chị Mai | trang_phuc: hoodie | mau: #0284c7 | kinh: round | giong: edge:vi-VN-HoaiMyNeural
+
+CẢNH: cozy sunlit bedroom study corner with wooden desk, glowing lamp, colorful bookshelf
+DIỄN: An [bieu_cam: sleepy, tay: chin] | cam: zoom_in | nhan: 3 TIẾNG!
+An: Em ngồi học liền ba tiếng không đứng dậy, mà sao đầu óc cứ trống rỗng thế chị?
+
+DIỄN: Chị Mai [bieu_cam: smugsmile, tay: point] | cam: pan_left | nhan: MẸO 25 PHÚT
+Chị Mai: Vì bộ não giống hệt pin điện thoại, nhồi liên tục nó nóng máy là tự tắt!
+
+DIỄN: An [bieu_cam: shock, tay: up] | cam: punch_in | rung
+An: Ủa vậy phải làm sao hả chị? Em tưởng học càng lâu càng giỏi chứ?
+
+DIỄN: Chị Mai [bieu_cam: beam, tay: thumb] | An [bieu_cam: grin] | cam: orbit | nhan: NGHỈ 5 PHÚT
+Chị Mai: Thử học đúng hai mươi lăm phút rồi đứng vươn vai năm phút, nhớ nhanh gấp đôi luôn!
+
+DIỄN: An [bieu_cam: laugh, tay: wave] | Chị Mai [bieu_cam: wink] | cam: zoom_out
+An: Đỉnh thật! Thế tối nay em áp dụng luôn xem có nhớ bài vèo vèo không!`
+};
+
+let KHUNG = localStorage.getItem('dd_khung') || 'doc';
+let SUB_MODE = localStorage.getItem('dd_sub') || 'pop';
+let NHAC = [], DONE_TITLES = [], POLL = null;
+
+function curTopic() { return TOPICS[$('topic').value] || TOPICS.hoc_duong; }
+function onTopic() { localStorage.setItem('dd_topic', $('topic').value); $('idea').placeholder = curTopic().ph; }
+function avoidLine() { return DONE_TITLES.length ? `\nĐÃ LÀM RỒI (đừng trùng): ${[...new Set(DONE_TITLES)].slice(0, 15).join('; ')}.` : ''; }
+
+async function copyTxt(text, btn, okMsg) {
+  let ok = 1;
+  try { await navigator.clipboard.writeText(text); }
+  catch (e) { const a = document.createElement('textarea'); a.value = text; document.body.append(a); a.select(); ok = document.execCommand('copy'); a.remove(); }
+  const old = btn.dataset.o || (btn.dataset.o = btn.innerHTML);
+  btn.textContent = ok ? okMsg : 'Không chép được';
+  setTimeout(() => { btn.innerHTML = old; }, 2200);
+}
+
+function copyWrite(btn) {
+  const tp = curTopic(), dur = $('dur').value;
+  const beats = dur === '45' ? '6–7' : dur === '60' ? '8–10' : '12–14';
+  const prompt = `Bạn là biên kịch phim hoạt hình ngắn kiểu Ricks Clips (nhân vật Đầu Đậu hài hước, nhịp nhanh, có cú twist).
+Thể loại: ${tp.name}.
+Thời lượng mục tiêu: khoảng ${dur} giây (${beats} lượt thoại ngắn).
+${$('idea').value.trim() ? 'Ý TƯỞNG: ' + $('idea').value.trim() : 'Ý TƯỞNG: tự chọn một tình huống bất ngờ, dễ cười.'}${avoidLine()}
+
+QUY TẮC TRIPLE-HOOK BẮT BUỘC:
+1) KHÔNG giảng lý thuyết khô khan: phải có nhân vật cụ thể, một hiểu lầm/mẹo khéo và một cú lật (twist).
+2) Câu 1 (Hook 3 giây, <= 16 chữ): hành động hoặc nghịch lý gây tò mò ngay lập tức.
+3) Cấu trúc: Hook -> Bối cảnh -> Nhân vật tự tin quá đà -> Câu "Khoan đã..." / biến cố -> Cú twist bất ngờ -> Hình ảnh chốt hài hước.
+4) Mỗi câu thoại ngắn gọn, dễ diễn biểu cảm, con số viết bằng chữ.
+5) Dùng ĐÚNG 1–2 bối cảnh CẢNH: bằng tiếng Anh KHÔNG có người, KHÔNG có chữ/số/watermark.
+6) Trên dòng DIỄN:, chỉ dùng:
+   - bieu_cam: neutral, grin, beam, smile, smugsmile, smirk, sly, bored, sleepy, stern, angry, shock, nervous, think, laugh, wink
+   - tay: hang, hip, wave, up, point, hold, chin, mouth, cross, thumb
+   - cam: zoom_in, zoom_out, pan_left, pan_right, orbit, punch_in (thêm "| rung" ở khoảnh khắc sốc)
+   - nhan: chữ cực ngắn trên biển vàng (VD: "BẪY!", "3 GIÂY!")
+
+ĐỊNH DẠNG BẮT BUỘC (không markdown, không **):
+TÊN: <Tiêu đề gây tò mò dưới 58 ký tự>
+PHONG CÁCH: warm sunlit cartoon background illustration, soft inked storybook style
+NHÂN VẬT:
+- <Tên 1> | trang_phuc: dong_phuc_hs | tre_em: co | giong: edge:vi-VN-NamMinhNeural
+- <Tên 2> | trang_phuc: ao_dai | mau: #db2777 | kinh: round | giong: edge:vi-VN-HoaiMyNeural
+
+CẢNH: <mô tả nền tiếng Anh không người, không chữ>
+DIỄN: <Tên 1> [bieu_cam: smugsmile, tay: thumb] | cam: zoom_in | nhan: <Nhãn ngắn>
+<Tên 1>: <Lời thoại>
+
+DIỄN: <Tên 2> [bieu_cam: smirk, tay: chin] | <Tên 1> [bieu_cam: shock] | cam: punch_in | rung
+<Tên 2>: <Lời thoại>`;
+  copyTxt(prompt, btn, 'Đã chép lệnh viết phim Đầu Đậu!');
+}
+
+function copySuggest10(btn) {
+  const tp = curTopic();
+  const prompt = `Gợi ý 10 ý tưởng hoạt hình ngắn kiểu Ricks Clips (có cú twist hài hước) thuộc mảng: ${tp.name}.${avoidLine()}
+Với mỗi ý tưởng ghi đúng 4 dòng:
+1) Tên video (nghe khó tin / gây tò mò)
+2) Hook 3 giây đầu (<= 16 chữ)
+3) Cú twist bất ngờ ở nửa sau
+4) Biển nhãn vàng gây chú ý nhất (VD: "BẪY!", "MẤT 10 ĐIỂM!")
+
+CHƯA viết kịch bản. Tôi sẽ chọn số rồi nhắn tiếp.`;
+  copyTxt(prompt, btn, 'Đã chép gợi ý 10 câu chuyện!');
+}
+
+function copyPolish(btn) {
+  const prompt = `Hãy kiểm toán và sửa kịch bản hoạt hình Đầu Đậu ở trên (giữ nguyên định dạng TÊN / PHONG CÁCH / NHÂN VẬT / CẢNH / DIỄN / TênNV:):
+1) Câu mở đầu phải đạt chuẩn Triple-Hook trong 16 chữ đầu.
+2) Cắt sạch văn viết dài dòng, mỗi lượt thoại chỉ 1–2 câu nói đời thường, con số viết bằng chữ.
+3) Mỗi lượt đều có biểu cảm tương phản giữa người nói và người phản ứng (shock, laugh, smugsmile, nervous, think...).
+4) Thêm "| rung" và "nhan:" đắt giá ở khoảnh khắc cú twist.`;
+  copyTxt(prompt, btn, 'Đã chép lệnh kiểm toán kịch bản!');
+}
+
+function setKhung(k) {
+  KHUNG = ['doc', 'ngang', 'ca_hai'].includes(k) ? k : 'doc';
+  localStorage.setItem('dd_khung', KHUNG);
+  $('kDoc').classList.toggle('on', KHUNG === 'doc');
+  $('kNgang').classList.toggle('on', KHUNG === 'ngang');
+  $('kCaHai').classList.toggle('on', KHUNG === 'ca_hai');
+}
+function setSub(m) {
+  SUB_MODE = ['pop', 'viral', 'off'].includes(m) ? m : 'pop';
+  localStorage.setItem('dd_sub', SUB_MODE);
+  $('sPop').classList.toggle('on', SUB_MODE === 'pop');
+  $('sViral').classList.toggle('on', SUB_MODE === 'viral');
+  $('sOff').classList.toggle('on', SUB_MODE === 'off');
+}
+function loadSample(k) { $('script').value = SAMPLES[k] || SAMPLES.bay_de; onScript(); }
+
+function onScript() {
+  const t = $('script').value;
+  localStorage.setItem('dd_script', t);
+  const bgs = (t.match(/^(?:CẢNH|CANH|NỀN|NEN|BỐI CẢNH)\s*:/gim) || []).length || 1;
+  const lines = t.split('\n').filter(l => /^[^:]{2,24}:\s*\S/.test(l.trim()) && !/^(TÊN|TIÊU ĐỀ|PHONG CÁCH|KHUNG|GIỌNG|NHẠC|CTA|NHÂN VẬT|CẢNH|BỐI CẢNH|NỀN|DIỄN|NHÃN)\s*:/i.test(l.trim())).length;
+  const words = t.split(/\s+/).filter(Boolean).length;
+  $('stats').textContent = lines ? `Ước tính: ${Math.min(24, lines)} lượt thoại · ${bgs} nền Muse · ~${Math.max(10, Math.round(words / 4.2))} giây` : 'Chưa có lượt thoại nào.';
+}
+
+function nhacKey(x) { return x && typeof x === 'object' ? (x.key || x.id || x.name || '') : String(x || ''); }
+async function loadNhac() {
+  const nh = await api('/api/nhac').catch(() => ({ list: [] }));
+  NHAC = Array.isArray(nh) ? nh : (nh.list || nh.nhac || []);
+  let h = '<option value="nhe_nhang">Nhẹ nhàng (mặc định)</option><option value="tuoi_sang">Tươi sáng</option><option value="tat">Tắt nhạc nền</option>';
+  if (NHAC.length) h = NHAC.map(x => `<option value="${escH(nhacKey(x))}">${escH(x.ten || x.name || nhacKey(x))}</option>`).join('') + '<option value="tat">Tắt nhạc nền</option>';
+  $('nhac').innerHTML = h;
+  const saved = localStorage.getItem('dd_nhac') || 'nhe_nhang';
+  $('nhac').value = [...$('nhac').options].some(o => o.value === saved) ? saved : (NHAC[0] ? nhacKey(NHAC[0]) : 'tat');
+  $('nhacVol').value = localStorage.getItem('dd_nvol') || '35';
+  nhacShow();
+}
+function nhacShow() {
+  const k = $('nhac').value, n = NHAC.find(x => nhacKey(x) === k);
+  $('nhacMoTa').textContent = k === 'tat' ? 'Video không có nhạc nền.' : (n ? (n.mo_ta || '') : '');
+  $('nhacVolBox').style.display = k === 'tat' ? 'none' : 'flex';
+  $('nhacPlay').style.display = (k === 'tat' || !(n && n.file)) ? 'none' : '';
+  $('nvTxt').textContent = $('nhacVol').value + '%';
+  $('nhacAudio').volume = Math.min(1, 0.15 + $('nhacVol').value / 120);
+}
+function nhacSave() {
+  localStorage.setItem('dd_nhac', $('nhac').value); localStorage.setItem('dd_nvol', $('nhacVol').value);
+  const a = $('nhacAudio'); if (!a.classList.contains('hide') && a.dataset.k !== $('nhac').value) { a.pause(); a.classList.add('hide'); }
+  nhacShow();
+}
+function nhacNghe() {
+  const n = NHAC.find(x => nhacKey(x) === $('nhac').value); if (!n || !n.file) return;
+  const a = $('nhacAudio'); a.src = '/a/nhac/' + n.file; a.dataset.k = nhacKey(n); a.classList.remove('hide'); nhacShow(); a.play().catch(() => {});
+}
+async function nhacUpload() {
+  const f = $('nhacFile').files[0], ten = $('nhacTen').value.trim();
+  if (!f) return alert('Chọn file nhạc trước.'); if (!ten) return alert('Đặt tên cho bài nhạc.');
+  if (f.size > 14e6) return alert('File quá lớn (tối đa khoảng 14 MB).');
+  const ext = (f.name.split('.').pop() || '').toLowerCase();
+  if (!['mp3', 'm4a', 'aac', 'wav', 'ogg'].includes(ext)) return alert('Chỉ hỗ trợ mp3, m4a, aac, wav, ogg.');
+  $('nhacUp').disabled = true; $('nhacMsg').textContent = 'Đang tải lên...';
+  try {
+    const buf = new Uint8Array(await f.arrayBuffer()); let bin = '';
+    for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode(...buf.subarray(i, i + 0x8000));
+    const d = await api('/api/nhac', { method: 'POST', body: JSON.stringify({ b64: btoa(bin), ext, ten, nguon: $('nhacNguon').value.trim() }) });
+    localStorage.setItem('dd_nhac', d.key); await loadNhac();
+    $('nhacFile').value = ''; $('nhacTen').value = ''; $('nhacNguon').value = '';
+    $('nhacMsg').textContent = 'Đã tải lên!';
+  } catch (e) { $('nhacMsg').textContent = e.message; }
+  $('nhacUp').disabled = false;
+}
+
+async function loadMeta() {
+  const g = await api('/api/giong').catch(() => ({ voices: [], clones: [] }));
+  let vh = '<optgroup label="Giọng siêu nhanh (Edge-TTS, ~5 giây)"><option value="edge:vi-VN-HoaiMyNeural">Hoài My (Edge-TTS · siêu nhanh)</option><option value="edge:vi-VN-NamMinhNeural">Nam Minh (Edge-TTS · siêu nhanh)</option></optgroup>';
+  vh += '<optgroup label="Tự chọn (VieNeu-TTS)"><option value="auto:nu">Nữ (tự chọn giọng Bắc)</option><option value="auto:nam">Nam (tự chọn giọng Bắc)</option></optgroup>';
+  if ((g.clones || []).length) vh += '<optgroup label="Giọng nhân bản">' + g.clones.map(c => `<option value="clone:${escH(c)}">${escH(c.replace(/\.[^.]+$/, '').replace(/_/g, ' '))}</option>`).join('') + '</optgroup>';
+  if ((g.voices || []).length) vh += '<optgroup label="Giọng VieNeu">' + g.voices.map(v => `<option value="${escH(v)}">${escH(v)}</option>`).join('') + '</optgroup>';
+  $('voice').innerHTML = vh;
+  $('voice').value = localStorage.getItem('dd_voice') || 'edge:vi-VN-HoaiMyNeural';
+  await loadNhac();
+}
+
+function qaBadge(qa) {
+  if (!qa) return '';
+  return qa.pass
+    ? `<span class="badge okb">QA OK · chết ${qa.dead_pct}%</span>`
+    : `<span class="badge wb" title="${escH((qa.warnings || []).join(' | '))}">QA cảnh báo</span>`;
+}
+
+function renderResult(id, info) {
+  const hasDoc = !!(info.file || info.khung === 'doc' || info.khung === 'ca_hai');
+  const hasNgang = !!(info.file_ngang || info.khung === 'ngang' || info.khung === 'ca_hai');
+  let html = `<div class="ok">Xong: <b>${escH(info.title || 'Đầu Đậu 2.5D')}</b> · ${info.beats || 0} lượt · ${Math.round(info.seconds || 0)}s ${qaBadge(info.qa)}</div>`;
+  if (hasDoc) html += `<p style="margin:8px 0 4px"><b>Bản dọc 9:16</b></p><video controls playsinline src="/dd/v/${id}"></video><p class="row"><a class="btn" href="/dd/v/${id}/tai">Lưu video dọc</a> <a class="btn or" href="/dd/v/${id}/bia">Thumbnail 9:16</a>${info.has_sheet ? ` <a class="btn ghost" href="/dd/v/${id}/sheet">Soi lưới cảnh</a>` : ''}</p>`;
+  if (hasNgang) html += `<p style="margin:12px 0 4px"><b>Bản ngang 16:9</b></p><video controls playsinline src="/dd/v/${id}/ngang"></video><p class="row"><a class="btn" href="/dd/v/${id}/ngang_tai">Lưu video ngang</a> <a class="btn or" href="/dd/v/${id}/bia_ngang">Thumbnail 16:9</a>${info.has_sheet && !hasDoc ? ` <a class="btn ghost" href="/dd/v/${id}/sheet">Soi lưới cảnh</a>` : ''}</p>`;
+  if (info.dang_kenh) html += `<label>Gói đăng kênh (Tiêu đề / Mô tả / Bình luận ghim / Hashtag)</label><textarea style="min-height:160px;font-family:inherit" readonly>${escH(info.dang_kenh)}</textarea><p class="row" style="margin-top:6px"><a class="btn ghost sm" href="/dd/v/${id}/kenh">Tải dang_kenh.txt</a></p>`;
+  return html;
+}
+
+async function make() {
+  const script = $('script').value.trim();
+  if (script.length < 20) return alert('Kịch bản quá ngắn.');
+  $('go').disabled = true;
+  $('job').innerHTML = '<p><span class="spin"></span>Đang gửi lệnh dựng hoạt hình Đầu Đậu lên GitHub Actions...</p>';
+  try {
+    const j = await api('/api/dd/tao', {
+      method: 'POST',
+      body: JSON.stringify({
+        script,
+        khung: KHUNG,
+        sub_style: SUB_MODE,
+        voice: $('voice').value,
+        nhac: $('nhac').value,
+        nhac_vol: +$('nhacVol').value,
+        tighten: $('tighten').checked,
+        use_muse: $('useMuse').checked,
+        foley: $('foley').checked,
+      }),
+    });
+    localStorage.setItem('dd_job', j.id);
+    watch(j.id);
+  } catch (e) {
+    $('job').innerHTML = `<div class="warn">${escH(e.message)}</div>`;
+    $('go').disabled = false;
+  }
+}
+
+function watch(id) {
+  clearInterval(POLL);
+  const t0 = Date.now();
+  const tick = async () => {
+    let s; try { s = await api('/api/dd/trangthai/' + id); } catch (e) { return; }
+    const sec = Math.round((Date.now() - t0) / 1000);
+    if (s.state === 'xong') {
+      clearInterval(POLL); $('go').disabled = false; localStorage.removeItem('dd_job');
+      $('job').innerHTML = renderResult(id, s.info || {}); loadList();
+    } else if (s.state === 'loi') {
+      clearInterval(POLL); $('go').disabled = false; localStorage.removeItem('dd_job');
+      $('job').innerHTML = `<div class="warn">${escH(s.error || 'Lỗi')}${s.url ? ` – <a href="${escH(s.url)}" target="_blank">xem chi tiết</a>` : ''}</div>`;
+    } else {
+      $('job').innerHTML = `<p><span class="spin"></span>${s.state === 'cho' ? 'Đang chờ máy dựng...' : 'Đang vẽ nền Muse, diễn hoạt Đầu Đậu & xuất video...'} <span class="muted">${sec}s</span></p>`;
+    }
+  };
+  tick(); POLL = setInterval(tick, 8000);
+}
+
+async function loadList() {
+  try {
+    const d = await api(window.dsUrl ? window.dsUrl('/api/dd/ds') : '/api/dd/ds');
+    const items = d.items || [];
+    DONE_TITLES = items.map(it => it.title).filter(Boolean);
+    $('list').innerHTML = items.length ? items.map(it => {
+      const k = it.khung || (it.ngang ? 'ca_hai' : 'doc');
+      const hasDoc = k === 'doc' || k === 'ca_hai', hasNgang = k === 'ngang' || k === 'ca_hai' || !!it.ngang;
+      return `<div class="item"><div><b>${escH(it.title || it.id)}</b></div>
+        <div class="muted" style="margin:4px 0 8px"><span class="badge">${it.beats || 0} lượt</span>${qaBadge(it.qa)}${Math.round(it.seconds || 0)}s · ${new Date(it.at).toLocaleString('vi-VN')}</div>
+        <div class="row">${hasDoc ? `<a class="btn sm" href="/dd/v/${it.id}">Xem dọc</a><a class="btn ghost sm" href="/dd/v/${it.id}/tai">Tải dọc</a><a class="btn ghost sm" href="/dd/v/${it.id}/bia">Bìa dọc</a>` : ''}
+        ${hasNgang ? `<a class="btn sm" href="/dd/v/${it.id}/ngang">Xem ngang</a><a class="btn ghost sm" href="/dd/v/${it.id}/ngang_tai">Tải ngang</a><a class="btn ghost sm" href="/dd/v/${it.id}/bia_ngang">Bìa ngang</a>` : ''}
+        ${it.has_sheet ? `<a class="btn ghost sm" href="/dd/v/${it.id}/sheet">Soi lưới cảnh</a>` : ''}
+        ${it.has_kenh ? `<a class="btn ghost sm" href="/dd/v/${it.id}/kenh">Gói đăng kênh</a>` : ''}
+        <button class="btn red sm" type="button" onclick="delVid('${it.id}')">Xóa</button></div></div>`;
+    }).join('') : '<p class="muted">Chưa có hoạt hình Đầu Đậu nào.</p>';
+    if (window.nutCu) window.nutCu($('list'), d.an || 0, loadList);
+  } catch (e) { $('list').innerHTML = `<div class="warn">${escH(e.message)}</div>`; }
+}
+
+async function delVid(id) { if (!confirm('Xóa video này?')) return; await api('/api/dd/xoa', { method: 'POST', body: JSON.stringify({ id }) }); loadList(); }
+async function login() {
+  $('loginErr').innerHTML = '';
+  try { await api('/api/login', { method: 'POST', body: JSON.stringify({ pw: $('pw').value }) }); start(); }
+  catch (e) { $('loginErr').innerHTML = `<div class="warn">${escH(e.message)}</div>`; }
+}
+
+async function start() {
+  try { await api('/api/dd/ds'); } catch (e) { return show('login'); }
+  show('app');
+  $('topic').value = localStorage.getItem('dd_topic') || 'hoc_duong';
+  $('dur').value = localStorage.getItem('dd_dur') || '60';
+  $('idea').value = localStorage.getItem('dd_idea') || '';
+  onTopic(); setKhung(KHUNG); setSub(SUB_MODE);
+  $('tighten').checked = localStorage.getItem('dd_tighten') !== '0';
+  $('useMuse').checked = localStorage.getItem('dd_muse') !== '0';
+  $('foley').checked = localStorage.getItem('dd_foley') !== '0';
+  $('script').value = localStorage.getItem('dd_script') || SAMPLES.bay_de;
+  onScript(); loadMeta(); loadList();
+  const j = localStorage.getItem('dd_job'); if (j) watch(j);
+}
+start();
+</script>
+</body></html>

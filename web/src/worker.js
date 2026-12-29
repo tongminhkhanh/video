@@ -10,6 +10,7 @@ import DV_PAGE from './do_vui.html';
 import DT_PAGE from './doi_thoai.html';
 import MN_PAGE from './toan_manim.html';
 import LT_PAGE from './long_tieng.html';
+import DD_PAGE from './dau_dau.html';
 import SUA_CANH from './sua_canh.html';     // bảng sửa từng cảnh
 import CHUNG from './chung.html';           // thanh chuyển phần mềm, lưu vào Ảnh, xem phim trong trang: dùng chung cho mọi trang
 
@@ -20,6 +21,7 @@ const DV_WF = 'do-vui.yml';           // video đố vui / trắc nghiệm gắn
 const DT_WF = 'doi-thoai.yml';        // podcast đối thoại 2 giọng kiểu NotebookLM
 const MN_WF = 'toan-manim.yml';       // video hoạt hình Toán học bằng Manim CE
 const LT_WF = 'long-tieng.yml';       // lồng tiếng Việt khớp phụ đề .srt
+const DD_WF = 'dau-dau.yml';          // hoạt hình nhân vật Đầu Đậu 2.5D trên nền Muse
 const KC_WF = 'ke-chuyen.yml';        // phim người que (kênh Chuyện du học)
 const PH_WF = 'phim-hay.yml';         // phim hoạt hình 2D, máy dựng ở kho kenhgt247/Phim-hay
 const AM_WF = 'anime.yml';            // phim anime vẽ bằng code, máy dựng ở anime/
@@ -293,16 +295,23 @@ async function status(env, id, loai = 'job', wf = WF) {
 async function videoProxy(req, env, id, dl, loai = 'job') {
   const rel = await ghJson(env, `/releases/tags/${loai}-${id}`);
   const ngang = String(dl).startsWith('ngang'), la169 = a => a.name.endsWith('_ngang_16x9.mp4');
-  const asset = rel && (rel.assets || []).find(a => dl === 'audio' ? a.name.endsWith('.mp3') : dl === 'bia_ngang' ? a.name === 'bia_ngang.jpg' : dl === 'bia' ? a.name.endsWith('.jpg') : a.name.endsWith('.mp4') && la169(a) === ngang);
+  const assets = (rel && rel.assets) || [];
+  let asset = null;
+  if (dl === 'audio') asset = assets.find(a => a.name.endsWith('.mp3'));
+  else if (dl === 'sheet') asset = assets.find(a => a.name === 'contact_sheet.jpg');
+  else if (dl === 'kenh') asset = assets.find(a => a.name === 'dang_kenh.txt');
+  else if (dl === 'bia_ngang') asset = assets.find(a => a.name === 'bia_ngang.jpg');
+  else if (dl === 'bia') asset = assets.find(a => a.name === 'bia.jpg') || assets.find(a => a.name.endsWith('.jpg') && a.name !== 'contact_sheet.jpg' && a.name !== 'bia_ngang.jpg');
+  else asset = assets.find(a => a.name.endsWith('.mp4') && la169(a) === ngang);
   if (!asset) return new Response('Chưa có tệp', { status: 404 });
   const r = await gh(env, `/releases/assets/${asset.id}`, { headers: { accept: 'application/octet-stream' }, redirect: 'manual' });
   const loc = r.headers.get('location');
   const range = req.headers.get('range');
   const src = loc ? await fetch(loc, { headers: range ? { range } : {} }) : r;
-  const ct = dl === 'audio' ? 'audio/mpeg' : (String(dl).startsWith('bia') ? 'image/jpeg' : 'video/mp4');
+  const ct = dl === 'audio' ? 'audio/mpeg' : (dl === 'kenh' ? 'text/plain; charset=utf-8' : ((String(dl).startsWith('bia') || dl === 'sheet') ? 'image/jpeg' : 'video/mp4'));
   const h = new Headers({ 'content-type': ct, 'accept-ranges': 'bytes', 'cache-control': 'private, max-age=86400' });
   for (const k of ['content-length', 'content-range', 'etag', 'last-modified']) { const v = src.headers.get(k); if (v) h.set(k, v); }
-  if (dl === '1' || dl === 'ngang_tai' || dl === 'audio') h.set('content-disposition', `attachment; filename="${asset.name.replace(/[^A-Za-z0-9_.-]/g, '_')}"`);
+  if (dl === '1' || dl === 'ngang_tai' || dl === 'audio' || dl === 'kenh') h.set('content-disposition', `attachment; filename="${asset.name.replace(/[^A-Za-z0-9_.-]/g, '_')}"`);
   return new Response(src.body, { status: src.status === 206 ? 206 : 200, headers: h });
 }
 
@@ -343,6 +352,9 @@ export default {
     }
     if (p === '/long-tieng' || p === '/long-tieng/') {
       return trang(LT_PAGE);
+    }
+    if (p === '/dau-dau' || p === '/dau-dau/') {
+      return trang(DD_PAGE);
     }
     // ---------- biểu tượng ứng dụng (thêm vào màn hình chính) ----------
     if (p === '/apple-touch-icon.png' || p === '/apple-touch-icon-precomposed.png' || p === '/icon-180.png' || p === '/icon-512.png' || p === '/favicon.ico') {
@@ -624,7 +636,7 @@ export default {
       }
       // ---------- KHÁM PHÁ (video thiên nhiên / tài liệu đa chủ đề bằng Muse + Ken Burns / 2.5D) ----------
       if (p === '/api/kp/tao' && req.method === 'POST') {
-        const { script, khung, voice, nhac, nhac_vol, subs, sub_style, foley, depth_25d } = await req.json();
+        const { script, khung, voice, nhac, nhac_vol, subs, sub_style, foley, depth_25d, tighten } = await req.json();
         if (!script || script.trim().length < 20) return err('Kịch bản quá ngắn.');
         if (script.length > 45000) return err('Kịch bản quá dài.');
         const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -636,9 +648,10 @@ export default {
           nhac: String(nhac ?? 'nhe_nhang').replace(/[^a-z0-9_]/g, '').slice(0, 50) || 'tat',
           nhac_vol: Math.max(0, Math.min(100, Number(nhac_vol ?? 45) || 0)),
           subs: subs !== false,
-          sub_style: sub_style === 'pill' ? 'pill' : 'viral',
+          sub_style: ['pop', 'viral', 'pill'].includes(sub_style) ? sub_style : 'viral',
           depth_25d: depth_25d !== false,
           foley: foley !== false,
+          tighten: tighten !== false,
         });
         const r = await gh(env, `/actions/workflows/${KP_WF}/dispatches`, {
           method: 'POST', body: JSON.stringify({ ref: 'main', inputs: { job_id: id, job } }),
@@ -648,9 +661,9 @@ export default {
       }
       k = p.match(/^\/api\/kp\/trangthai\/([a-z0-9]+)$/);
       if (k) return json(await status(env, k[1], 'kp', KP_WF));
-      k = p.match(/^\/kp\/v\/([a-z0-9]+)(?:\/(tai|bia|bia_ngang|ngang|ngang_tai))?$/);
+      k = p.match(/^\/kp\/v\/([a-z0-9]+)(?:\/(tai|bia|bia_ngang|sheet|kenh|ngang|ngang_tai))?$/);
       if (k) return videoProxy(req, env, k[1], k[2] === 'tai' ? '1' : k[2] || '', 'kp');
-      if (p === '/api/kp/ds') return json(await dsPhim(env, new URL(req.url), 'kp-', i => ({ ngang: !!i.file_ngang, khung: i.khung || (i.file_ngang ? 'ca_hai' : 'doc'), scenes: i.scenes || 0 })));
+      if (p === '/api/kp/ds') return json(await dsPhim(env, new URL(req.url), 'kp-', i => ({ ngang: !!i.file_ngang, khung: i.khung || (i.file_ngang ? 'ca_hai' : 'doc'), scenes: i.scenes || 0, has_sheet: !!i.has_sheet, has_kenh: !!i.has_kenh, qa: i.qa || null, dang_kenh: i.dang_kenh || '' })));
       if (p === '/api/kp/xoa' && req.method === 'POST') {
         const id = String((await req.json()).id || '').replace(/[^a-z0-9]/g, '');
         const rel = id && await ghJson(env, `/releases/tags/kp-${id}`);
@@ -662,7 +675,7 @@ export default {
       }
       // ---------- ĐỐ VUI / TRẮC NGHIỆM (thitong.io.vn) ----------
       if (p === '/api/dv/tao' && req.method === 'POST') {
-        const { script, khung, countdown, voice, nhac, nhac_vol, read_opts, bilingual, en_voice, use_muse, foley } = await req.json();
+        const { script, khung, countdown, voice, nhac, nhac_vol, read_opts, bilingual, en_voice, use_muse, foley, tighten } = await req.json();
         if (!script || script.trim().length < 20) return err('Kịch bản quá ngắn.');
         if (script.length > 45000) return err('Kịch bản quá dài.');
         const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -679,6 +692,7 @@ export default {
           en_voice: String(en_voice || 'en-US-AriaNeural').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40) || 'en-US-AriaNeural',
           use_muse: use_muse !== false,
           foley: foley !== false,
+          tighten: tighten !== false,
         });
         const r = await gh(env, `/actions/workflows/${DV_WF}/dispatches`, {
           method: 'POST', body: JSON.stringify({ ref: 'main', inputs: { job_id: id, job } }),
@@ -688,9 +702,9 @@ export default {
       }
       k = p.match(/^\/api\/dv\/trangthai\/([a-z0-9]+)$/);
       if (k) return json(await status(env, k[1], 'dv', DV_WF));
-      k = p.match(/^\/dv\/v\/([a-z0-9]+)(?:\/(tai|bia|bia_ngang|ngang|ngang_tai))?$/);
+      k = p.match(/^\/dv\/v\/([a-z0-9]+)(?:\/(tai|bia|bia_ngang|sheet|kenh|ngang|ngang_tai))?$/);
       if (k) return videoProxy(req, env, k[1], k[2] === 'tai' ? '1' : k[2] || '', 'dv');
-      if (p === '/api/dv/ds') return json(await dsPhim(env, new URL(req.url), 'dv-', i => ({ ngang: !!i.file_ngang, khung: i.khung || (i.file_ngang ? 'ca_hai' : 'doc'), questions: i.questions || 0 })));
+      if (p === '/api/dv/ds') return json(await dsPhim(env, new URL(req.url), 'dv-', i => ({ ngang: !!i.file_ngang, khung: i.khung || (i.file_ngang ? 'ca_hai' : 'doc'), questions: i.questions || 0, has_sheet: !!i.has_sheet, has_kenh: !!i.has_kenh, qa: i.qa || null, dang_kenh: i.dang_kenh || '' })));
       if (p === '/api/dv/xoa' && req.method === 'POST') {
         const id = String((await req.json()).id || '').replace(/[^a-z0-9]/g, '');
         const rel = id && await ghJson(env, `/releases/tags/dv-${id}`);
@@ -702,7 +716,7 @@ export default {
       }
       // ---------- ĐỐI THOẠI / PODCAST 2 GIỌNG ----------
       if (p === '/api/dt/tao' && req.method === 'POST') {
-        const { script, khung, voice_a, voice_b, nhac, nhac_vol, subs, foley } = await req.json();
+        const { script, khung, voice_a, voice_b, nhac, nhac_vol, subs, sub_style, foley, tighten } = await req.json();
         if (!script || script.trim().length < 20) return err('Kịch bản quá ngắn.');
         if (script.length > 45000) return err('Kịch bản quá dài.');
         const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -715,7 +729,9 @@ export default {
           nhac: String(nhac ?? 'nhe_nhang').replace(/[^a-z0-9_]/g, '').slice(0, 50) || 'tat',
           nhac_vol: Math.max(0, Math.min(100, Number(nhac_vol ?? 35) || 0)),
           subs: subs !== false,
+          sub_style: sub_style === 'pop' ? 'pop' : 'chunk',
           foley: foley !== false,
+          tighten: tighten !== false,
         });
         const r = await gh(env, `/actions/workflows/${DT_WF}/dispatches`, {
           method: 'POST', body: JSON.stringify({ ref: 'main', inputs: { job_id: id, job } }),
@@ -725,9 +741,9 @@ export default {
       }
       k = p.match(/^\/api\/dt\/trangthai\/([a-z0-9]+)$/);
       if (k) return json(await status(env, k[1], 'dt', DT_WF));
-      k = p.match(/^\/dt\/v\/([a-z0-9]+)(?:\/(tai|bia|bia_ngang|ngang|ngang_tai))?$/);
+      k = p.match(/^\/dt\/v\/([a-z0-9]+)(?:\/(tai|bia|bia_ngang|sheet|kenh|ngang|ngang_tai))?$/);
       if (k) return videoProxy(req, env, k[1], k[2] === 'tai' ? '1' : k[2] || '', 'dt');
-      if (p === '/api/dt/ds') return json(await dsPhim(env, new URL(req.url), 'dt-', i => ({ ngang: !!i.file_ngang, khung: i.khung || (i.file_ngang ? 'ca_hai' : 'doc'), turns: i.turns || 0 })));
+      if (p === '/api/dt/ds') return json(await dsPhim(env, new URL(req.url), 'dt-', i => ({ ngang: !!i.file_ngang, khung: i.khung || (i.file_ngang ? 'ca_hai' : 'doc'), turns: i.turns || 0, has_sheet: !!i.has_sheet, has_kenh: !!i.has_kenh, qa: i.qa || null, dang_kenh: i.dang_kenh || '' })));
       if (p === '/api/dt/xoa' && req.method === 'POST') {
         const id = String((await req.json()).id || '').replace(/[^a-z0-9]/g, '');
         const rel = id && await ghJson(env, `/releases/tags/dt-${id}`);
@@ -811,6 +827,44 @@ export default {
         if (rel) {
           await gh(env, `/releases/${rel.id}`, { method: 'DELETE' });
           await gh(env, `/git/refs/tags/lt-${id}`, { method: 'DELETE' });
+        }
+        return json({ ok: true });
+      }
+      // ---------- ĐẦU ĐẬU 2.5D (nhân vật Đầu Đậu + nền Muse + Pop từng từ) ----------
+      if (p === '/api/dd/tao' && req.method === 'POST') {
+        const { script, khung, voice, sub_style, nhac, nhac_vol, tighten, use_muse, foley } = await req.json();
+        if (!script || script.trim().length < 20) return err('Kịch bản quá ngắn.');
+        if (script.length > 45000) return err('Kịch bản quá dài.');
+        const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+        const job = JSON.stringify({
+          id,
+          script,
+          khung: ['doc', 'ngang', 'ca_hai'].includes(khung) ? khung : 'doc',
+          voice: String(voice || 'edge:vi-VN-HoaiMyNeural').slice(0, 60),
+          sub_style: ['pop', 'viral', 'off'].includes(sub_style) ? sub_style : 'pop',
+          nhac: String(nhac ?? 'nhe_nhang').replace(/[^a-z0-9_]/g, '').slice(0, 50) || 'tat',
+          nhac_vol: Math.max(0, Math.min(100, Number(nhac_vol ?? 35) || 0)),
+          tighten: tighten !== false,
+          use_muse: use_muse !== false,
+          foley: foley !== false,
+        });
+        const r = await gh(env, `/actions/workflows/${DD_WF}/dispatches`, {
+          method: 'POST', body: JSON.stringify({ ref: 'main', inputs: { job_id: id, job } }),
+        });
+        if (!r.ok) return err('GitHub không nhận lệnh dựng Đầu Đậu (' + r.status + '): ' + (await r.text()).slice(0, 200), 502);
+        return json({ ok: true, id });
+      }
+      k = p.match(/^\/api\/dd\/trangthai\/([a-z0-9]+)$/);
+      if (k) return json(await status(env, k[1], 'dd', DD_WF));
+      k = p.match(/^\/dd\/v\/([a-z0-9]+)(?:\/(tai|bia|bia_ngang|sheet|kenh|ngang|ngang_tai))?$/);
+      if (k) return videoProxy(req, env, k[1], k[2] === 'tai' ? '1' : k[2] || '', 'dd');
+      if (p === '/api/dd/ds') return json(await dsPhim(env, new URL(req.url), 'dd-', i => ({ ngang: !!i.file_ngang, khung: i.khung || (i.file_ngang ? 'ca_hai' : 'doc'), beats: i.beats || 0, has_sheet: !!i.has_sheet, has_kenh: !!i.has_kenh, qa: i.qa || null, dang_kenh: i.dang_kenh || '' })));
+      if (p === '/api/dd/xoa' && req.method === 'POST') {
+        const id = String((await req.json()).id || '').replace(/[^a-z0-9]/g, '');
+        const rel = id && await ghJson(env, `/releases/tags/dd-${id}`);
+        if (rel) {
+          await gh(env, `/releases/${rel.id}`, { method: 'DELETE' });
+          await gh(env, `/git/refs/tags/dd-${id}`, { method: 'DELETE' });
         }
         return json({ ok: true });
       }
@@ -1065,13 +1119,13 @@ export default {
         return json({ ok: true, map });
       }
       if (p === '/api/tao' && req.method === 'POST') {
-        const { script, voice, phone, cta, nhac, nhac_vol, mau, muse_auto, muse_mode, foley } = await req.json();
+        const { script, voice, phone, cta, nhac, nhac_vol, mau, muse_auto, muse_mode, foley, tighten } = await req.json();
         if (!script || script.trim().length < 20) return err('Kịch bản quá ngắn.');
         if (script.length > 60000) return err('Kịch bản quá dài (tối đa khoảng 15 phút).');
         const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
         const job = JSON.stringify({ id, script, voice: voice || 'auto:nam', phone: String(phone || '').slice(0, 60), cta: cta !== false,
           nhac: String(nhac ?? 'nhe_nhang').replace(/[^a-z0-9_]/g, '').slice(0, 50) || 'tat', nhac_vol: Math.max(0, Math.min(100, Number(nhac_vol ?? 50) || 0)),
-          mau: mau === 'het' ? 'het' : 'it', muse_mode: ['off', 'auto', 'all'].includes(muse_mode) ? muse_mode : (muse_auto ? 'auto' : 'off'), foley: foley !== false });
+          mau: mau === 'het' ? 'het' : 'it', muse_mode: ['off', 'auto', 'all'].includes(muse_mode) ? muse_mode : (muse_auto ? 'auto' : 'off'), foley: foley !== false, tighten: tighten !== false });
         const r = await gh(env, `/actions/workflows/${WF}/dispatches`, {
           method: 'POST', body: JSON.stringify({ ref: 'main', inputs: { job_id: id, job } }),
         });
@@ -1080,9 +1134,9 @@ export default {
       }
       m = p.match(/^\/api\/trangthai\/([a-z0-9]+)$/);
       if (m) return json(await status(env, m[1]));
-      m = p.match(/^\/v\/([a-z0-9]+)(?:\/(tai|bia))?$/);
-      if (m) return videoProxy(req, env, m[1], m[2] === 'tai' ? '1' : (m[2] === 'bia' ? 'bia' : ''));
-      if (p === '/api/ds') return json(await dsPhim(env, new URL(req.url), 'job-', i => ({})));
+      m = p.match(/^\/v\/([a-z0-9]+)(?:\/(tai|bia|sheet|kenh))?$/);
+      if (m) return videoProxy(req, env, m[1], m[2] === 'tai' ? '1' : (m[2] || ''));
+      if (p === '/api/ds') return json(await dsPhim(env, new URL(req.url), 'job-', i => ({ has_sheet: !!i.has_sheet, has_kenh: !!i.has_kenh, qa: i.qa_motion || null, dang_kenh: i.dang_kenh || '' })));
       if (p === '/api/xoa' && req.method === 'POST') {
         const { id } = await req.json();
         const rel = await ghJson(env, `/releases/tags/job-${id}`);

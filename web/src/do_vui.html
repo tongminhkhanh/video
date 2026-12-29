@@ -37,6 +37,8 @@
   .item { border-top:1px solid var(--line); padding:12px 0; }
   .item:first-child { border-top:0; padding-top:0; }
   .badge { display:inline-block; font-size:12px; font-weight:700; padding:3px 8px; border-radius:99px; background:#dbeafe; color:#1e3a8a; margin-right:6px; }
+  .badge.okb { background:#dcfce7; color:#166534; }
+  .badge.wb { background:#fee2e2; color:#991b1b; }
   @media(max-width:680px){ .grid2, .grid3, .promptbtns { grid-template-columns:1fr; } .btn:not(.ghost):not(.sm) { width:100%; } }
 </style>
 </head><body>
@@ -166,6 +168,7 @@
         </select>
       </div>
       <label style="display:flex;gap:10px;align-items:center;font-weight:500"><input type="checkbox" id="useMuse" checked onchange="localStorage.setItem('dv_muse', this.checked?'1':'0')" style="width:auto"> Vẽ ảnh minh họa từng câu bằng Muse</label>
+      <label style="display:flex;gap:10px;align-items:center;font-weight:500"><input type="checkbox" id="tighten" checked onchange="localStorage.setItem('dv_tighten', this.checked?'1':'0')" style="width:auto"> Siết nhịp thoại Shorts (tự cắt khoảng lặng thừa &lt; -58 dB &amp; master -14 LUFS)</label>
       <label style="display:flex;gap:10px;align-items:center;font-weight:500"><input type="checkbox" id="foley" checked onchange="localStorage.setItem('dv_foley', this.checked?'1':'0')" style="width:auto"> Hiệu ứng âm thanh Foley (pop đáp án, tích tắc đếm ngược, ding! báo đúng)</label>
 
       <p style="margin-top:16px"><button class="btn" id="go" onclick="make()">Tạo video Đố vui</button></p>
@@ -445,14 +448,21 @@ function makeCaption(title, nq) {
   return `${title} 🔥\nBạn trả lời đúng mấy / ${nq || '?'} câu? Ghi điểm số xuống bình luận nhé!\nLuyện miễn phí 5 sân chơi Tiểu học tại thitong.io.vn\n#thitong #dovui #tracnghiem #tieuhoc #hoctap`;
 }
 
+function qaBadge(qa) {
+  if (!qa) return '';
+  return qa.pass
+    ? `<span class="badge okb">QA OK · chết ${qa.dead_pct}%</span>`
+    : `<span class="badge wb" title="${escH((qa.warnings || []).join(' | '))}">QA cảnh báo</span>`;
+}
+
 function renderResult(id, info) {
   const hasDoc = !!(info.file || info.khung === 'doc' || info.khung === 'ca_hai');
   const hasNgang = !!(info.file_ngang || info.khung === 'ngang' || info.khung === 'ca_hai');
-  let html = `<div class="ok">Xong: <b>${escH(info.title || 'Đố vui')}</b> · ${info.questions || 0} câu · ${Math.round(info.seconds || 0)}s</div>`;
-  if (hasDoc) html += `<p style="margin:8px 0 4px"><b>Bản dọc 9:16</b></p><video controls playsinline src="/dv/v/${id}"></video><p class="row"><a class="btn" href="/dv/v/${id}/tai">Lưu video dọc</a> <a class="btn or" href="/dv/v/${id}/bia">Ảnh bìa dọc</a></p>`;
-  if (hasNgang) html += `<p style="margin:12px 0 4px"><b>Bản ngang 16:9</b></p><video controls playsinline src="/dv/v/${id}/ngang"></video><p class="row"><a class="btn" href="/dv/v/${id}/ngang_tai">Lưu video ngang</a> <a class="btn or" href="/dv/v/${id}/bia_ngang">Ảnh bìa ngang</a></p>`;
-  const cap = makeCaption(info.title || 'Thử thách đố vui', info.questions);
-  html += `<label>Caption kéo comment gợi ý</label><textarea style="min-height:110px;font-family:inherit" readonly>${escH(cap)}</textarea>`;
+  let html = `<div class="ok">Xong: <b>${escH(info.title || 'Đố vui')}</b> · ${info.questions || 0} câu · ${Math.round(info.seconds || 0)}s ${qaBadge(info.qa)}</div>`;
+  if (hasDoc) html += `<p style="margin:8px 0 4px"><b>Bản dọc 9:16</b></p><video controls playsinline src="/dv/v/${id}"></video><p class="row"><a class="btn" href="/dv/v/${id}/tai">Lưu video dọc</a> <a class="btn or" href="/dv/v/${id}/bia">Ảnh bìa dọc</a>${info.has_sheet ? ` <a class="btn ghost" href="/dv/v/${id}/sheet">Soi lưới cảnh</a>` : ''}</p>`;
+  if (hasNgang) html += `<p style="margin:12px 0 4px"><b>Bản ngang 16:9</b></p><video controls playsinline src="/dv/v/${id}/ngang"></video><p class="row"><a class="btn" href="/dv/v/${id}/ngang_tai">Lưu video ngang</a> <a class="btn or" href="/dv/v/${id}/bia_ngang">Ảnh bìa ngang</a>${info.has_sheet && !hasDoc ? ` <a class="btn ghost" href="/dv/v/${id}/sheet">Soi lưới cảnh</a>` : ''}</p>`;
+  const cap = info.dang_kenh || makeCaption(info.title || 'Thử thách đố vui', info.questions);
+  html += `<label>Gói đăng kênh &amp; Caption kéo comment</label><textarea style="min-height:150px;font-family:inherit" readonly>${escH(cap)}</textarea>${info.has_kenh ? `<p class="row" style="margin-top:6px"><a class="btn ghost sm" href="/dv/v/${id}/kenh">Tải dang_kenh.txt</a></p>` : ''}`;
   return html;
 }
 
@@ -475,6 +485,7 @@ async function make() {
         bilingual: $('bilingual').checked,
         en_voice: $('enVoice').value,
         use_muse: $('useMuse').checked,
+        tighten: $('tighten').checked,
         foley: $('foley').checked,
       }),
     });
@@ -514,9 +525,11 @@ async function loadList() {
       const k = it.khung || (it.ngang ? 'ca_hai' : 'doc');
       const hasDoc = k === 'doc' || k === 'ca_hai', hasNgang = k === 'ngang' || k === 'ca_hai' || !!it.ngang;
       return `<div class="item"><div><b>${escH(it.title || it.id)}</b></div>
-        <div class="muted" style="margin:4px 0 8px"><span class="badge">${it.questions || 0} câu</span>${Math.round(it.seconds || 0)}s · ${new Date(it.at).toLocaleString('vi-VN')}</div>
+        <div class="muted" style="margin:4px 0 8px"><span class="badge">${it.questions || 0} câu</span>${qaBadge(it.qa)}${Math.round(it.seconds || 0)}s · ${new Date(it.at).toLocaleString('vi-VN')}</div>
         <div class="row">${hasDoc ? `<a class="btn sm" href="/dv/v/${it.id}">Xem dọc</a><a class="btn ghost sm" href="/dv/v/${it.id}/tai">Tải dọc</a><a class="btn ghost sm" href="/dv/v/${it.id}/bia">Bìa dọc</a>` : ''}
         ${hasNgang ? `<a class="btn sm" href="/dv/v/${it.id}/ngang">Xem ngang</a><a class="btn ghost sm" href="/dv/v/${it.id}/ngang_tai">Tải ngang</a><a class="btn ghost sm" href="/dv/v/${it.id}/bia_ngang">Bìa ngang</a>` : ''}
+        ${it.has_sheet ? `<a class="btn ghost sm" href="/dv/v/${it.id}/sheet">Soi lưới cảnh</a>` : ''}
+        ${it.has_kenh ? `<a class="btn ghost sm" href="/dv/v/${it.id}/kenh">Gói đăng kênh</a>` : ''}
         <button class="btn red sm" type="button" onclick="delVid('${it.id}')">Xóa</button></div></div>`;
     }).join('') : '<p class="muted">Chưa có video Đố vui nào.</p>';
     if (window.nutCu) window.nutCu($('list'), d.an || 0, loadList);
@@ -543,6 +556,7 @@ async function start() {
   $('bilingual').checked = localStorage.getItem('dv_bilingual') !== '0';
   $('enVoice').value = localStorage.getItem('dv_en_voice') || 'en-US-AriaNeural';
   $('useMuse').checked = localStorage.getItem('dv_muse') !== '0';
+  $('tighten').checked = localStorage.getItem('dv_tighten') !== '0';
   $('foley').checked = localStorage.getItem('dv_foley') !== '0';
   $('script').value = localStorage.getItem('dv_script') || SAMPLES.tntv;
   onScript(); loadMeta(); loadList();

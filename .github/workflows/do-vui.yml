@@ -76,7 +76,7 @@ jobs:
           [ -f out/info.json ] || echo '{"ok": false, "error": "Máy dựng bị dừng giữa chừng."}' > out/info.json
           TAG="dv-$JOB_ID"
           ASSETS="out/info.json"
-          for f in out/*.mp4 out/bia.jpg out/bia_ngang.jpg; do
+          for f in out/*.mp4 out/bia.jpg out/bia_ngang.jpg out/contact_sheet.jpg out/dang_kenh.txt; do
             [ -f "$f" ] && ASSETS="$ASSETS $f"
           done
           gh release delete "$TAG" --yes --cleanup-tag 2>/dev/null || true

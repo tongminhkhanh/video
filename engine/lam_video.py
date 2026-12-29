@@ -17,6 +17,7 @@ sys.path.insert(0, HERE)
 import stroke
 import kichban as KB
 import muse as MUSE
+import shorts_kit as SK
 import voice_tags as VT
 
 A = os.path.join(HERE, 'assets') + '/'
@@ -1246,7 +1247,10 @@ def make(job, outdir):
             last['say'] = last['say'].rstrip() + ' Thả tim, lưu video và theo dõi kênh để biết thêm nhiều thông tin hữu ích nhé.'
     say_txt = [clean_say(b['say']) for b in blocks]
     wavs = tts_all(say_txt, job.get('voice') or d.get('voice') or 'auto:nam', work)
+    want_tighten = job.get('tighten', True)
     clips = [trim(read_wav(w)) for w in wavs]
+    if want_tighten:
+        clips = [SK.tighten_clip(c, sr=44100) for c in clips]
     # ---- chia chương
     main = blocks[:-1]
     nch = max(1, math.ceil(len(main) / PER_CHAPTER))
@@ -1408,11 +1412,16 @@ def make(job, outdir):
         if cover is not None:
             Image.fromarray(cover).save(os.path.join(outdir, 'bia.jpg'), quality=88)
     kiem_tra = qa_check(job, blocks, chapters, timeline, out_mp4, total, sr, TAIL)
+    sheet_path = os.path.join(outdir, 'contact_sheet.jpg')
+    has_sheet = SK.make_contact_sheet_from_mp4(out_mp4, sheet_path)
+    qa_motion = SK.qa_motion_mp4(out_mp4)
+    dang_kenh = SK.write_publish_pack(os.path.join(outdir, 'dang_kenh.txt'), title, job.get('script', ''), mode='ve_tay', seconds=total)
     slug = re.sub(r'[^a-z0-9]+', '-', KB.khong_dau(title)).strip('-')[:60] or 'video'
     info = {'ok': True, 'file': f'{slug}.mp4', 'title': title, 'source': d.get('source', ''),
             'seconds': round(total, 1), 'cells': len(blocks), 'images': [b['image'] for b in blocks],
             'warnings': d['warnings'], 'voice': USED_VOICE[0] or job.get('voice') or 'auto:nam', 'voices': VOICES,
-            'script': job.get('script', '')[:60000], 'kiem_tra': kiem_tra, 'nhac': job.get('nhac', 'nhe_nhang'), 'foley': bool(want_foley)}
+            'script': job.get('script', '')[:60000], 'kiem_tra': kiem_tra, 'nhac': job.get('nhac', 'nhe_nhang'), 'foley': bool(want_foley),
+            'tighten': bool(want_tighten), 'has_sheet': bool(has_sheet), 'has_kenh': True, 'qa_motion': qa_motion, 'dang_kenh': dang_kenh}
     json.dump(info, open(os.path.join(outdir, 'info.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     log('Xong', info)
     return info

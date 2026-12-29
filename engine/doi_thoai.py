@@ -21,6 +21,8 @@ if HERE not in sys.path:
 import kham_pha as KP
 import lam_video as LV
 import muse as MUSE
+import shorts_kit as SK
+import voice_tags as VT
 
 FPS = 24
 MAX_TURNS = 24
@@ -201,7 +203,7 @@ def render_colored_sub(words, color_rgb, w, h, max_w_frac=0.88):
     return arr[:, :, [2, 1, 0]].astype(np.float32), arr[:, :, 3:4].astype(np.float32) / 255.0
 
 
-def render_dialogue_variant(parsed, raw_imgs, timeline, voice_sig, word_timings, wav_path, total_sec, want_subs, out_mp4, out_cover, w, h):
+def render_dialogue_variant(parsed, raw_imgs, timeline, voice_sig, word_timings, wav_path, total_sec, want_subs, out_mp4, out_cover, w, h, sub_style='chunk'):
     portrait = h > w
     turns = parsed['turns']
     log(f'Dựng Đối thoại {w}x{h} ({total_sec:.1f}s, {len(turns)} lượt, {len(raw_imgs)} ảnh)...')
@@ -247,6 +249,7 @@ def render_dialogue_variant(parsed, raw_imgs, timeline, voice_sig, word_timings,
     n_bars = 24
     bars = compute_waveform_bars(voice_sig, fps=FPS, n_bars=n_bars, sr=44100)
     turn_chunks = [KP.wrap_words(tr['say'], 4 if portrait else 5) for tr in turns]
+    turn_words = [VT.strip_display_tags(tr['say']).split() for tr in turns]
     sub_cache = {}
 
     cmd = [
@@ -314,39 +317,53 @@ def render_dialogue_variant(parsed, raw_imgs, timeline, voice_sig, word_timings,
                 cv2.rectangle(frame, (bx, cy_wf - bh // 2), (bx + bw, cy_wf + bh // 2), col_bgr, -1)
 
             if want_subs and st - 0.05 <= t <= en + 0.15:
-                chunks = turn_chunks[ti]
-                if chunks:
-                    all_w = sum(len(c) for c in chunks)
+                if sub_style == 'pop':
+                    words = turn_words[ti]
                     wt = word_timings[ti] if (word_timings and ti < len(word_timings)) else None
-                    if wt and len(wt) == all_w:
-                        rel_t = max(0.0, t - st)
-                        w_pos = 0
-                        for j, (ws, _we) in enumerate(wt):
-                            if ws <= rel_t:
-                                w_pos = j
-                            else:
-                                break
-                    else:
-                        rel = max(0.0, min(0.999, (t - st) / max(0.1, en - st)))
-                        w_pos = int(rel * all_w)
-                    acc, ci = 0, 0
-                    for k, ch in enumerate(chunks):
-                        if w_pos < acc + len(ch):
-                            ci = k
-                            break
-                        acc += len(ch)
-                    ckey = (ti, ci, spk)
-                    if ckey not in sub_cache:
-                        res = render_colored_sub(chunks[ci], col_rgb, w, h, max_w_frac=sub_frac)
-                        if res is not None:
-                            sb, sa = res
-                            sh, sw = sb.shape[:2]
-                            sx = max(10, min(w - sw - 10, sub_cx - sw // 2))
-                            sy = max(10, min(h - sh - 16, sub_cy - sh // 2))
-                            sub_cache[ckey] = (sb, sa, sx, sy)
+                    pick = SK.select_pop_word_state(words, wt, max(0.0, t - st), max(0.1, en - st))
+                    if pick is not None:
+                        wi, w_sc = pick
+                        ckey = ('pop', ti, wi, w_sc, spk)
+                        if ckey not in sub_cache:
+                            sub_cache[ckey] = SK.render_pop_word_overlay(
+                                words[wi], False, w_sc, w, h, font_loader=KP.font_load,
+                                text_rgb=col_rgb, cy_override=sub_cy, cx_override=sub_cx,
+                            )
+                        KP.blend_overlay(frame, sub_cache[ckey], 1.0)
+                else:
+                    chunks = turn_chunks[ti]
+                    if chunks:
+                        all_w = sum(len(c) for c in chunks)
+                        wt = word_timings[ti] if (word_timings and ti < len(word_timings)) else None
+                        if wt and len(wt) == all_w:
+                            rel_t = max(0.0, t - st)
+                            w_pos = 0
+                            for j, (ws, _we) in enumerate(wt):
+                                if ws <= rel_t:
+                                    w_pos = j
+                                else:
+                                    break
                         else:
-                            sub_cache[ckey] = None
-                    KP.blend_overlay(frame, sub_cache[ckey], 1.0)
+                            rel = max(0.0, min(0.999, (t - st) / max(0.1, en - st)))
+                            w_pos = int(rel * all_w)
+                        acc, ci = 0, 0
+                        for k, ch in enumerate(chunks):
+                            if w_pos < acc + len(ch):
+                                ci = k
+                                break
+                            acc += len(ch)
+                        ckey = (ti, ci, spk)
+                        if ckey not in sub_cache:
+                            res = render_colored_sub(chunks[ci], col_rgb, w, h, max_w_frac=sub_frac)
+                            if res is not None:
+                                sb, sa = res
+                                sh, sw = sb.shape[:2]
+                                sx = max(10, min(w - sw - 10, sub_cx - sw // 2))
+                                sy = max(10, min(h - sh - 16, sub_cy - sh // 2))
+                                sub_cache[ckey] = (sb, sa, sx, sy)
+                            else:
+                                sub_cache[ckey] = None
+                        KP.blend_overlay(frame, sub_cache[ckey], 1.0)
 
             proc.stdin.write(frame.tobytes())
     finally:
@@ -372,8 +389,10 @@ def run(job, out_dir):
     nhac_vol = job.get('nhac_vol', 35)
     want_subs = job.get('subs', True)
     want_foley = job.get('foley', True)
+    want_tighten = job.get('tighten', True)
+    sub_style = 'pop' if str(job.get('sub_style') or '').lower() == 'pop' else 'chunk'
 
-    log(f'Đối thoại: "{parsed["title"]}" | {len(turns)} lượt | {len(parsed["images"])} ảnh | A={voice_a} B={voice_b}')
+    log(f'Đối thoại: "{parsed["title"]}" | {len(turns)} lượt | {len(parsed["images"])} ảnh | A={voice_a} B={voice_b} | sub={sub_style} | tighten={want_tighten}')
 
     with tempfile.TemporaryDirectory() as work:
         idx_a = [i for i, tr in enumerate(turns) if tr['spk'] == 'A']
@@ -393,6 +412,8 @@ def run(job, out_dir):
                 wavs[i] = p
 
         clips = [LV.trim(LV.read_wav(p)) for p in wavs]
+        if want_tighten:
+            clips = [SK.tighten_clip(c, sr=44100) for c in clips]
         sr = 44100
         parts = [np.zeros(int(LEAD * sr), np.float32)]
         t = LEAD
@@ -443,13 +464,15 @@ def run(job, out_dir):
         if peak > 0.96:
             mix = mix * (0.96 / peak)
 
+        wav_raw = os.path.join(work, 'audio_raw.wav')
         wav_out = os.path.join(work, 'audio.wav')
         pcm = (np.clip(mix, -1.0, 1.0) * 32767.0).astype(np.int16)
-        with wave.open(wav_out, 'wb') as wv:
+        with wave.open(wav_raw, 'wb') as wv:
             wv.setnchannels(1)
             wv.setsampwidth(2)
             wv.setframerate(sr)
             wv.writeframes(pcm.tobytes())
+        SK.master_wav(wav_raw, wav_out, KP.FF)
 
         total_sec = len(mix) / sr
         if want_subs:
@@ -477,11 +500,17 @@ def run(job, out_dir):
         if khung in ('doc', 'ca_hai'):
             file_doc = base + '.mp4'
             render_dialogue_variant(parsed, raw_imgs, timeline, voice_sig, word_timings, wav_out, total_sec, want_subs,
-                                    os.path.join(out_dir, file_doc), os.path.join(out_dir, 'bia.jpg'), 1080, 1920)
+                                    os.path.join(out_dir, file_doc), os.path.join(out_dir, 'bia.jpg'), 1080, 1920, sub_style=sub_style)
         if khung in ('ngang', 'ca_hai'):
             file_ngang = base + '_ngang_16x9.mp4'
             render_dialogue_variant(parsed, raw_imgs, timeline, voice_sig, word_timings, wav_out, total_sec, want_subs,
-                                    os.path.join(out_dir, file_ngang), os.path.join(out_dir, 'bia_ngang.jpg'), 1920, 1080)
+                                    os.path.join(out_dir, file_ngang), os.path.join(out_dir, 'bia_ngang.jpg'), 1920, 1080, sub_style=sub_style)
+
+        primary = os.path.join(out_dir, file_doc or file_ngang)
+        sheet_path = os.path.join(out_dir, 'contact_sheet.jpg')
+        has_sheet = SK.make_contact_sheet_from_mp4(primary, sheet_path)
+        qa_m = SK.qa_motion_mp4(primary)
+        dang_kenh = SK.write_publish_pack(os.path.join(out_dir, 'dang_kenh.txt'), parsed['title'], job.get('script', ''), mode='doi_thoai', seconds=total_sec)
 
         info = {
             'ok': True,
@@ -491,9 +520,15 @@ def run(job, out_dir):
             'file_ngang': file_ngang,
             'khung': khung,
             'turns': len(turns),
+            'sub_style': sub_style,
             'sub_sync': sub_sync,
+            'tighten': bool(want_tighten),
             'seconds': round(total_sec, 1),
             'muse_ok': muse_ok,
+            'has_sheet': bool(has_sheet),
+            'has_kenh': True,
+            'qa': qa_m,
+            'dang_kenh': dang_kenh,
             'script': job.get('script', ''),
         }
         with open(os.path.join(out_dir, 'info.json'), 'w', encoding='utf-8') as f:

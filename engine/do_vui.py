@@ -21,6 +21,7 @@ if HERE not in sys.path:
 import kham_pha as KP
 import lam_video as LV
 import muse as MUSE
+import shorts_kit as SK
 import voice_tags as VT
 
 FPS = 24
@@ -187,7 +188,7 @@ def synth_ding(sr=44100):
     return (sig / peak).astype(np.float32)
 
 
-def build_quiz_audio(parsed, voice, nhac, nhac_vol, read_opts, want_foley, work, sr=44100, bilingual=True, en_voice='en-US-AriaNeural'):
+def build_quiz_audio(parsed, voice, nhac, nhac_vol, read_opts, want_foley, work, sr=44100, bilingual=True, en_voice='en-US-AriaNeural', want_tighten=True):
     """Tổng hợp giọng đọc (hỗ trợ song ngữ Anh–Việt bản xứ), ghép dòng thời gian và trộn nhạc + Foley."""
     qs = parsed['questions']
     countdown = int(parsed['countdown'])
@@ -218,6 +219,8 @@ def build_quiz_audio(parsed, voice, nhac, nhac_vol, read_opts, want_foley, work,
     wavs = LV.tts_all(texts, voice, work, en_voice=en_voice, auto_en=bilingual)
     used_voice = LV.USED_VOICE[0] or voice
     clips = [LV.trim(LV.read_wav(w)) for w in wavs]
+    if want_tighten:
+        clips = [SK.tighten_clip(c, sr=sr) for c in clips]
 
     parts = []
     t = 0.0
@@ -329,13 +332,15 @@ def build_quiz_audio(parsed, voice, nhac, nhac_vol, read_opts, want_foley, work,
     if peak > 0.96:
         mix = mix * (0.96 / peak)
 
+    wav_raw = os.path.join(work, 'audio_raw.wav')
     wav_out = os.path.join(work, 'audio.wav')
     pcm = (np.clip(mix, -1.0, 1.0) * 32767.0).astype(np.int16)
-    with wave.open(wav_out, 'wb') as wv:
+    with wave.open(raw_out := wav_raw, 'wb') as wv:
         wv.setnchannels(1)
         wv.setsampwidth(2)
         wv.setframerate(sr)
         wv.writeframes(pcm.tobytes())
+    SK.master_wav(raw_out, wav_out, KP.FF)
 
     tl = {
         'intro': intro_span,
@@ -835,14 +840,15 @@ def run(job, out_dir):
     want_foley = job.get('foley', True)
     want_muse = job.get('use_muse', True)
     bilingual = job.get('bilingual', True)
+    want_tighten = job.get('tighten', True)
     en_voice = str(job.get('en_voice') or 'en-US-AriaNeural').replace('edge:', '', 1)
     if job.get('countdown'):
         parsed['countdown'] = max(2, min(8, int(job['countdown'])))
 
-    log(f'Đố vui: "{parsed["title"]}" | {len(qs)} câu | khung={khung} | giọng={voice} | song_ngu={bilingual}({en_voice}) | đếm ngược={parsed["countdown"]}s')
+    log(f'Đố vui: "{parsed["title"]}" | {len(qs)} câu | khung={khung} | giọng={voice} | song_ngu={bilingual}({en_voice}) | tighten={want_tighten} | đếm ngược={parsed["countdown"]}s')
 
     with tempfile.TemporaryDirectory() as work:
-        wav_path, tl, used_voice = build_quiz_audio(parsed, voice, nhac, nhac_vol, read_opts, want_foley, work, bilingual=bilingual, en_voice=en_voice)
+        wav_path, tl, used_voice = build_quiz_audio(parsed, voice, nhac, nhac_vol, read_opts, want_foley, work, bilingual=bilingual, en_voice=en_voice, want_tighten=want_tighten)
         raw_imgs = []
         muse_ok = 0
         can_muse = want_muse and MUSE.available()
@@ -878,6 +884,15 @@ def run(job, out_dir):
             file_ngang = base + '_ngang_16x9.mp4'
             render_quiz_variant(parsed, raw_imgs, tl, wav_path, os.path.join(out_dir, file_ngang), os.path.join(out_dir, 'bia_ngang.jpg'), 1920, 1080, outro_img=outro_pil)
 
+        primary = os.path.join(out_dir, file_doc or file_ngang)
+        sheet_path = os.path.join(out_dir, 'contact_sheet.jpg')
+        has_sheet = SK.make_contact_sheet_from_mp4(primary, sheet_path)
+        qa_m = SK.qa_motion_mp4(primary)
+        dang_kenh = SK.write_publish_pack(
+            os.path.join(out_dir, 'dang_kenh.txt'), parsed['title'], job.get('script', ''),
+            mode='do_vui', seconds=tl['total'], extra_meta={'questions': len(qs)},
+        )
+
         info = {
             'ok': True,
             'id': job.get('id', ''),
@@ -891,6 +906,11 @@ def run(job, out_dir):
             'voice': used_voice,
             'bilingual': bool(bilingual),
             'en_voice': en_voice,
+            'tighten': bool(want_tighten),
+            'has_sheet': bool(has_sheet),
+            'has_kenh': True,
+            'qa': qa_m,
+            'dang_kenh': dang_kenh,
             'script': job.get('script', ''),
         }
         with open(os.path.join(out_dir, 'info.json'), 'w', encoding='utf-8') as f:

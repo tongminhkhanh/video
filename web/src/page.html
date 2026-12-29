@@ -261,6 +261,7 @@
       <input type="text" id="phone" placeholder="VD: Website hoặc Hotline/Zalo (tùy chọn)" onchange="localStorage.setItem('hdvt_contact', this.value)">
       <label style="display:flex;gap:10px;align-items:flex-start;color:#333;font-size:15px;margin-top:12px"><input type="checkbox" id="cta" checked onchange="localStorage.setItem('hdvt_cta', this.checked ? '1' : '0')" style="width:auto"> Cuối video: hiện lần lượt 4 biểu tượng tim · lưu · chia sẻ · theo dõi kèm tiếng "tách", và đọc câu nhắc theo dõi kênh nếu kịch bản chưa có</label>
       <label style="display:flex;gap:10px;align-items:flex-start;color:#333;font-size:15px;margin-top:8px"><input type="checkbox" id="foley" checked onchange="localStorage.setItem('hdvt_foley', this.checked ? '1' : '0')" style="width:auto"> Hiệu ứng âm thanh vẽ bảng (tiếng bút lông lướt khi vẽ nét + tiếng pop nhẹ khi khoanh đỏ / gạch chân điểm nhấn)</label>
+      <label style="display:flex;gap:10px;align-items:flex-start;color:#333;font-size:15px;margin-top:8px"><input type="checkbox" id="tighten" checked onchange="localStorage.setItem('hdvt_tighten', this.checked ? '1' : '0')" style="width:auto"> Siết nhịp thoại Shorts (tự cắt khoảng lặng thừa &lt; -58 dB, giữ đệm 90 ms chống cụt chữ)</label>
       <p><button class="btn" id="go" onclick="make()">Tạo video</button></p>
       <div id="job"></div>
     </div>
@@ -494,7 +495,7 @@ function buildRules() {
   return `QUY TẮC NỘI DUNG (bắt buộc):
 1. Viết hoàn toàn bằng tiếng Việt tự nhiên, ${currentToneText()}.
 2. Không bịa số liệu: nếu có số liệu/quy định cụ thể thì phải chính xác theo nguồn tin cậy (nếu chưa chắc thì diễn đạt thận trọng hoặc bỏ qua).
-3. Ô đầu là câu hỏi hoặc sự thật bất ngờ gây tò mò ngay 3 giây đầu. Ô cuối là câu chốt ngắn gọn + lời kêu gọi nhẹ nhàng.
+3. Ô đầu đạt chuẩn Triple-Hook 3 giây (hành động hoặc nghịch lý gây tò mò ngay <= 15 chữ, khiến người xem tự hỏi "tại sao?"). Giữa video có điểm bất ngờ / lật kèo. Ô cuối là câu chốt gợi nhớ mở đầu + lời kêu gọi nhẹ nhàng.
 
 ĐỊNH DẠNG (giữ đúng tuyệt đối; chữ thường; không markdown, không dấu * #, không emoji, không đánh số "Ô 1"):
 TIÊU ĐỀ: (một dòng)
@@ -877,7 +878,7 @@ async function make() {
   $('go').disabled = true;
   if (MUSE_MODE === 'off') missRecord(script);
   try {
-    const j = await api('/api/tao', { method: 'POST', body: JSON.stringify({ script, voice: $('voice').value, phone: $('phone').value.trim(), cta: $('cta').checked, foley: $('foley').checked, nhac: $('nhac').value, nhac_vol: +$('nhacVol').value, mau: MAU, muse_mode: MUSE_MODE }) });
+    const j = await api('/api/tao', { method: 'POST', body: JSON.stringify({ script, voice: $('voice').value, phone: $('phone').value.trim(), cta: $('cta').checked, foley: $('foley').checked, tighten: $('tighten').checked, nhac: $('nhac').value, nhac_vol: +$('nhacVol').value, mau: MAU, muse_mode: MUSE_MODE }) });
     localStorage.setItem('hdvt_job', j.id);
     watch(j.id);
   } catch (e) { $('job').innerHTML = `<div class="warn">${escH(e.message)}</div>`; $('go').disabled = false; }
@@ -895,7 +896,7 @@ function watch(id) {
         : '<div class="ok">Máy tự kiểm tra: không thấy lỗi (không có khoảng lặng, không tràn chữ, không lặp hình).</div>') : '';
       $('job').innerHTML = `<div class="ok">Xong: <b>${escH(s.info.title || '')}</b> · ${Math.round(s.info.seconds)} giây</div>${ktHtml}
         <video controls playsinline src="/v/${id}"></video>
-        <p class="row"><button class="btn" onclick="saveVideo('${id}', this)">Lưu video vào máy / Ảnh</button> <button class="btn or" onclick="saveVideo('${id}', this, 1)">Lưu ảnh bìa</button> <a class="btn ghost" href="/v/${id}/tai">Tải file</a></p>
+        <p class="row"><button class="btn" onclick="saveVideo('${id}', this)">Lưu video vào máy / Ảnh</button> <button class="btn or" onclick="saveVideo('${id}', this, 1)">Lưu ảnh bìa</button>${s.info.has_sheet ? ` <a class="btn ghost" href="/v/${id}/sheet">Soi lưới cảnh</a>` : ''}${s.info.has_kenh ? ` <a class="btn ghost" href="/v/${id}/kenh">Gói đăng kênh</a>` : ''} <a class="btn ghost" href="/v/${id}/tai">Tải file</a></p>
         ${postsBox(s.info.script || $('script').value, id)}`;
       loadList();
     } else if (s.state === 'loi') {
@@ -987,7 +988,7 @@ async function loadList() {
     DONE_TITLES = (items || []).map(it => it.title).filter(Boolean);
     $('list').innerHTML = items.length ? items.map(it => `<div class="item"><img src="/v/${it.id}/bia" loading="lazy">
       <div class="t"><b>${escH(it.title || it.id)}</b><br><span class="muted">${new Date(it.at).toLocaleString('vi-VN')} · ${Math.round(it.seconds || 0)} giây</span><br>
-      <a href="/v/${it.id}" target="_blank">Xem</a> · <a href="#" onclick="saveVideo('${it.id}', this);return false">Lưu video</a> · <a href="#" onclick="saveVideo('${it.id}', this, 1);return false">Lưu bìa</a> · <a href="#" onclick="togglePosts('${it.id}');return false">Bài đăng</a> · <button class="linkish" onclick="del('${it.id}')" style="border:0;background:none;color:#ce282c">Xoá</button>
+      <a href="/v/${it.id}" target="_blank">Xem</a> · <a href="#" onclick="saveVideo('${it.id}', this);return false">Lưu video</a> · <a href="#" onclick="saveVideo('${it.id}', this, 1);return false">Lưu bìa</a>${it.has_sheet ? ` · <a href="/v/${it.id}/sheet">Soi lưới cảnh</a>` : ''}${it.has_kenh ? ` · <a href="/v/${it.id}/kenh">Gói đăng kênh</a>` : ''} · <a href="#" onclick="togglePosts('${it.id}');return false">Bài đăng</a> · <button class="linkish" onclick="del('${it.id}')" style="border:0;background:none;color:#ce282c">Xoá</button>
       <div id="pp-${it.id}" class="hide">${postsBox(it.script || '', it.id)}</div></div></div>`).join('') : '<p class="muted">Chưa có video nào trong 2 ngày gần đây.</p>';
     window.nutCu($('list'), an, loadList);
   } catch (e) { $('list').innerHTML = `<div class="warn">${escH(e.message)}</div>`; }
@@ -1395,6 +1396,7 @@ async function start() {
   $('phone').value = localStorage.getItem('hdvt_contact') || '';
   $('cta').checked = localStorage.getItem('hdvt_cta') !== '0';
   $('foley').checked = localStorage.getItem('hdvt_foley') !== '0';
+  $('tighten').checked = localStorage.getItem('hdvt_tighten') !== '0';
   museSet(MUSE_MODE);
   api(window.dsUrl('/api/ds')).then(r => { DONE_TITLES = (r.items || []).map(it => it.title).filter(Boolean); }).catch(() => {});
   const j = localStorage.getItem('hdvt_job'); if (j) watch(j);

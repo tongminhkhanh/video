@@ -22,6 +22,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 import lam_video as LV
 import muse as MUSE
+import shorts_kit as SK
 import voice_tags as VT
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -660,13 +661,15 @@ def mix_audio(clips, nhac, nhac_vol, work, sr=44100, scenes=None, want_foley=Tru
     if peak > 0.96:
         mix = mix * (0.96 / peak)
 
+    wav_raw = os.path.join(work, 'audio_raw.wav')
     wav_out = os.path.join(work, 'audio.wav')
     pcm = (np.clip(mix, -1.0, 1.0) * 32767.0).astype(np.int16)
-    with wave.open(wav_out, 'wb') as wv:
+    with wave.open(wav_raw, 'wb') as wv:
         wv.setnchannels(1)
         wv.setsampwidth(2)
         wv.setframerate(sr)
         wv.writeframes(pcm.tobytes())
+    SK.master_wav(wav_raw, wav_out, FF)
     return wav_out, timeline, len(mix) / sr
 
 
@@ -702,11 +705,12 @@ def make_cover(pil_img, title, out_path, w, h):
         lh = int(fs * 1.24)
         total_h = lh * len(lines)
         y = int(h * (0.72 if portrait else 0.76)) - total_h // 2
-        for ln in lines:
+        for li, ln in enumerate(lines):
             lw = d.textlength(ln, font=f)
             x = (w - lw) / 2.0
-            d.text((x + 4, y + 4), ln, font=f, fill=(0, 0, 0, 210))
-            d.text((x, y), ln, font=f, fill=(255, 255, 255, 255))
+            col = (255, 210, 58, 255) if li % 2 == 1 else (255, 255, 255, 255)
+            d.text((x + 4, y + 6), ln, font=f, fill=(0, 0, 0, 200), stroke_width=8, stroke_fill=(0, 0, 0, 200))
+            d.text((x, y), ln, font=f, fill=col, stroke_width=8, stroke_fill=(12, 12, 16, 255))
             y += lh
 
     im.convert('RGB').save(out_path, quality=92)
@@ -854,6 +858,7 @@ def render_variant(raw_imgs, scenes, timeline, total_sec, wav_path, title, want_
 
     max_w_chunk = 3 if sub_style == 'viral' else (7 if h > w else 10)
     scene_chunks = [wrap_words(sc['say'], max_w_chunk) for sc in scenes]
+    scene_words = [VT.strip_display_tags(sc['say']).split() for sc in scenes]
     sub_cache = {}
     stat_parsed = {i: parse_stat_num(sc.get('stat', '')) for i, sc in enumerate(scenes) if sc.get('stat')}
     stat_static = {i: render_stat_overlay(sc.get('stat', ''), w, h) for i, sc in enumerate(scenes) if sc.get('stat') and not stat_parsed.get(i)}
@@ -924,39 +929,51 @@ def render_variant(raw_imgs, scenes, timeline, total_sec, wav_path, title, want_
                     blend_overlay(frame, stat_static[idx], sop)
 
             if want_subs and say_st - 0.05 <= t <= say_en + 0.15:
-                chunks = scene_chunks[idx]
-                if chunks:
-                    all_words = sum(len(c) for c in chunks)
+                if sub_style == 'pop':
+                    words = scene_words[idx]
                     wt = word_timings[idx] if (word_timings and idx < len(word_timings)) else None
-                    if wt and len(wt) == all_words:
-                        rel_t = max(0.0, t - say_st)
-                        w_pos = 0
-                        for j, (ws, _we) in enumerate(wt):
-                            if ws <= rel_t:
-                                w_pos = j
-                            else:
+                    pick = SK.select_pop_word_state(words, wt, max(0.0, t - say_st), max(0.1, say_en - say_st))
+                    if pick is not None:
+                        wi, w_sc = pick
+                        ckey = ('pop', idx, wi, w_sc)
+                        if ckey not in sub_cache:
+                            accent = bool(re.search(r'[?!\d]', words[wi]) or (wi % 5 == 4))
+                            sub_cache[ckey] = SK.render_pop_word_overlay(words[wi], accent, w_sc, w, h, font_loader=font_load)
+                        blend_overlay(frame, sub_cache[ckey], 1.0)
+                else:
+                    chunks = scene_chunks[idx]
+                    if chunks:
+                        all_words = sum(len(c) for c in chunks)
+                        wt = word_timings[idx] if (word_timings and idx < len(word_timings)) else None
+                        if wt and len(wt) == all_words:
+                            rel_t = max(0.0, t - say_st)
+                            w_pos = 0
+                            for j, (ws, _we) in enumerate(wt):
+                                if ws <= rel_t:
+                                    w_pos = j
+                                else:
+                                    break
+                        else:
+                            rel = max(0.0, min(0.999, (t - say_st) / max(0.1, say_en - say_st)))
+                            w_pos = int(rel * all_words)
+                        acc = 0
+                        ci, ai = 0, 0
+                        for k, ch in enumerate(chunks):
+                            if w_pos < acc + len(ch):
+                                ci, ai = k, w_pos - acc
                                 break
-                    else:
-                        rel = max(0.0, min(0.999, (t - say_st) / max(0.1, say_en - say_st)))
-                        w_pos = int(rel * all_words)
-                    acc = 0
-                    ci, ai = 0, 0
-                    for k, ch in enumerate(chunks):
-                        if w_pos < acc + len(ch):
-                            ci, ai = k, w_pos - acc
-                            break
-                        acc += len(ch)
-                    if sub_style == 'viral':
-                        ckey = (idx, ci)
-                        if ckey not in sub_cache:
-                            joined = ' '.join(chunks[ci])
-                            accent = bool(re.search(r'[?!\d]', joined) or (len(chunks) > 1 and ci == len(chunks) - 1))
-                            sub_cache[ckey] = render_sub_viral(chunks[ci], accent, w, h)
-                    else:
-                        ckey = (idx, ci, ai)
-                        if ckey not in sub_cache:
-                            sub_cache[ckey] = render_sub_overlay(chunks[ci], ai, w, h)
-                    blend_overlay(frame, sub_cache[ckey], 1.0)
+                            acc += len(ch)
+                        if sub_style == 'viral':
+                            ckey = (idx, ci)
+                            if ckey not in sub_cache:
+                                joined = ' '.join(chunks[ci])
+                                accent = bool(re.search(r'[?!\d]', joined) or (len(chunks) > 1 and ci == len(chunks) - 1))
+                                sub_cache[ckey] = render_sub_viral(chunks[ci], accent, w, h)
+                        else:
+                            ckey = (idx, ci, ai)
+                            if ckey not in sub_cache:
+                                sub_cache[ckey] = render_sub_overlay(chunks[ci], ai, w, h)
+                        blend_overlay(frame, sub_cache[ckey], 1.0)
 
             proc.stdin.write(frame.tobytes())
     finally:
@@ -984,15 +1001,19 @@ def run(job, out_dir):
     want_subs = job.get('subs', True)
     want_foley = job.get('foley', True)
     want_depth = job.get('depth_25d', True)
-    sub_style = 'pill' if (job.get('sub_style') or d.get('sub_style') or 'viral').strip().lower() == 'pill' else 'viral'
+    want_tighten = job.get('tighten', True)
+    raw_ss = (job.get('sub_style') or d.get('sub_style') or 'viral').strip().lower()
+    sub_style = raw_ss if raw_ss in ('pop', 'viral', 'pill') else 'viral'
 
-    log(f'Khám phá: "{title}" | {len(scenes)} cảnh | khung={khung} | giọng={voice} | phụ đề={sub_style} | foley={want_foley} | depth25d={want_depth}')
+    log(f'Khám phá: "{title}" | {len(scenes)} cảnh | khung={khung} | giọng={voice} | phụ đề={sub_style} | tighten={want_tighten} | foley={want_foley} | depth25d={want_depth}')
 
     with tempfile.TemporaryDirectory() as work:
         say_txt = [LV.clean_say(sc['say']) for sc in scenes]
         wavs = LV.tts_all(say_txt, voice, work)
         used_voice = LV.USED_VOICE[0] or voice
         clips = [LV.trim(LV.read_wav(w)) for w in wavs]
+        if want_tighten:
+            clips = [SK.tighten_clip(c, sr=44100) for c in clips]
         wav_path, timeline, total_sec = mix_audio(clips, nhac, nhac_vol, work, scenes=scenes, want_foley=want_foley)
         if want_subs:
             word_timings, sub_sync = align_clips_whisper(clips, scenes)
@@ -1041,6 +1062,12 @@ def run(job, out_dir):
                 1920, 1080, sub_style=sub_style, word_timings=word_timings, depth_maps=depth_maps,
             )
 
+        primary = os.path.join(out_dir, file_doc or file_ngang)
+        sheet_path = os.path.join(out_dir, 'contact_sheet.jpg')
+        has_sheet = SK.make_contact_sheet_from_mp4(primary, sheet_path)
+        qa_m = SK.qa_motion_mp4(primary)
+        dang_kenh = SK.write_publish_pack(os.path.join(out_dir, 'dang_kenh.txt'), title, job.get('script', ''), mode='kham_pha', seconds=total_sec)
+
         info = {
             'ok': True,
             'id': job.get('id', ''),
@@ -1051,11 +1078,16 @@ def run(job, out_dir):
             'sub_style': sub_style,
             'sub_sync': sub_sync,
             'motion': motion_mode,
+            'tighten': bool(want_tighten),
             'seconds': round(total_sec, 1),
             'scenes': len(scenes),
             'muse_ok': muse_ok,
             'muse_fail': muse_fail,
             'foley': bool(want_foley),
+            'has_sheet': bool(has_sheet),
+            'has_kenh': True,
+            'qa': qa_m,
+            'dang_kenh': dang_kenh,
             'voice': used_voice,
             'script': job.get('script', ''),
         }
