@@ -27,6 +27,7 @@
   const IMGS = {};
   const SUBS = {};
   const PUPPETS = {};
+  const PARTS = {};
   const LOTTIE_MAP = {};
   const MORPH_CACHE = {};
   const PHYS_CACHE = {};
@@ -38,7 +39,7 @@
 
   let CFG = {
     w: 1080, h: 1920, palette: 'tan_hoa', day: 'dat', brand: {},
-    images: {}, subjects: {}, puppets: {}, stickers: [], scene_count: 1,
+    images: {}, subjects: {}, puppets: {}, parts: {}, stickers: [], scene_count: 1,
   };
   window.ready = false;
 
@@ -1322,74 +1323,139 @@
     g.restore();
   }
 
-  // ---------- #3 ALL 19 CUTOUT SUBJECT MOTIONS ----------
-  function drawCutoutSubject(img, w, h, groundY, motion, prog, t, waterObj) {
-    if (!img || !img.width) return;
-    const portrait = h > w, targetW = w * (portrait ? 0.42 : 0.30);
-    const scaleBase = targetW / img.width;
-    let dw = img.width * scaleBase, dh = img.height * scaleBase;
-    const maxH = groundY * 0.56;
-    if (dh > maxH) { const k = maxH / dh; dw *= k; dh *= k; }
+  // ---------- #3 ALL 19 CUTOUT MOTIONS + #2 REUSABLE PARTS WITH MID-SCENE SWAP ----------
+  function computeCutoutTransform(m, ax, ay, dw, dh, w, groundY, prog, t, waterObj, rel) {
+    let cx = rel ? ax : w * 0.5;
+    let cy = rel ? ay : groundY - dh * 0.48;
+    let rot = 0, scx = 1.0, scy = 1.0, alpha = 1.0, splitOff = 0;
+    const baseY = rel ? ay : groundY * 0.52;
+    const baseX = rel ? ax : w * 0.5;
 
-    let cx = w * 0.5, cy = groundY - dh * 0.48, rot = 0, scx = 1.0, scy = 1.0, alpha = 1.0, splitOff = 0;
-    const m = motion || 'noi_nuoc';
-    if (m === 'noi_nuoc') {
-      const wy = waterObj ? waterObj.y : (groundY - dh * 0.25);
-      cy = wy - dh * 0.24 + Math.sin(t * 2.4) * 8; rot = Math.sin(t * 1.7) * 0.044;
+    if (m === 'tinh') {
+      cy = baseY + Math.sin(t * 2.0) * 4;
+      scx = scy = 1.0 + Math.sin(t * 2.6) * 0.024;
+    } else if (m === 'noi_nuoc') {
+      const wy = rel ? ay : (waterObj ? (waterObj.y - dh * 0.24) : (groundY - dh * 0.49));
+      cy = wy + Math.sin(t * 2.4) * 8; rot = Math.sin(t * 1.7) * 0.044;
     } else if (m === 'chay_ngang') {
-      cx = lerp(w * 0.24, w * 0.76, easeInOut(prog)); cy = groundY - dh * 0.50 - Math.abs(Math.sin(t * 5.2)) * 12; rot = Math.sin(t * 5.2) * 0.025;
+      cx = rel ? (ax + lerp(-w * 0.16, w * 0.16, easeInOut(prog))) : lerp(w * 0.24, w * 0.76, easeInOut(prog));
+      cy = (rel ? ay : groundY - dh * 0.50) - Math.abs(Math.sin(t * 5.2)) * 12; rot = Math.sin(t * 5.2) * 0.025;
     } else if (m === 'bom_nhip') {
-      cy = groundY - dh * 0.52; scx = scy = 1.0 + 0.09 * Math.sin(t * 5.2);
+      cy = rel ? ay : groundY - dh * 0.52; scx = scy = 1.0 + 0.09 * Math.sin(t * 5.2);
     } else if (m === 'bay_luon') {
-      cx = lerp(w * 0.28, w * 0.72, easeInOut(prog)); cy = groundY * 0.48 + Math.sin(t * 3.1) * 28; rot = Math.cos(t * 3.1) * 0.07;
+      cx = rel ? (ax + lerp(-w * 0.16, w * 0.16, easeInOut(prog))) : lerp(w * 0.28, w * 0.72, easeInOut(prog));
+      cy = (rel ? ay : groundY * 0.48) + Math.sin(t * 3.1) * 28; rot = Math.cos(t * 3.1) * 0.07;
     } else if (m === 'roi_xuong') {
-      cy = lerp(Math.max(dh * 0.65, groundY - 400), groundY - dh * 0.42, easeInOut(prog)); cx = w * 0.5 + Math.sin(t * 2.8) * 18; rot = Math.sin(t * 2.8) * 0.04;
+      cy = rel ? (ay + lerp(-140, 0, easeInOut(prog))) : lerp(Math.max(dh * 0.65, groundY - 400), groundY - dh * 0.42, easeInOut(prog));
+      cx = baseX + Math.sin(t * 2.8) * 18; rot = Math.sin(t * 2.8) * 0.04;
     } else if (m === 'xoay_tron') {
-      cy = groundY * 0.52; rot = t * 2.2;
+      cy = baseY; rot = t * 2.2;
     } else if (m === 'lac_lu') {
-      cy = groundY * 0.52; rot = Math.sin(t * 3.2) * 0.22;
+      cy = baseY; rot = Math.sin(t * 3.2) * 0.22;
     } else if (m === 'rung_lac') {
-      cx = w * 0.5 + Math.sin(t * 38) * 8; cy = groundY * 0.52 + Math.cos(t * 31) * 5;
+      cx = baseX + Math.sin(t * 38) * 8; cy = baseY + Math.cos(t * 31) * 5;
     } else if (m === 'bat_nay') {
-      cy = groundY - dh * 0.46 - Math.abs(Math.sin(t * 5.4)) * 96;
+      cy = (rel ? ay : groundY - dh * 0.46) - Math.abs(Math.sin(t * 5.4)) * (rel ? 54 : 96);
       const sq = 1 - Math.abs(Math.sin(t * 5.4)) * 0.12; scx = 1 / sq; scy = sq;
     } else if (m === 'truot_doc') {
-      cx = lerp(w * 0.22, w * 0.76, easeInOut(prog)); cy = lerp(groundY * 0.36, groundY - dh * 0.44, easeInOut(prog)); rot = 0.24;
+      cx = rel ? (ax + lerp(-w * 0.14, w * 0.14, easeInOut(prog))) : lerp(w * 0.22, w * 0.76, easeInOut(prog));
+      cy = rel ? (ay + lerp(-90, 90, easeInOut(prog))) : lerp(groundY * 0.36, groundY - dh * 0.44, easeInOut(prog)); rot = 0.24;
     } else if (m === 'phong_to') {
-      cy = groundY * 0.52; scx = scy = lerp(0.55, 1.32, easeOutBack(prog));
+      cy = baseY; scx = scy = lerp(0.55, 1.32, easeOutBack(prog));
     } else if (m === 'cat_mo') {
-      cy = groundY * 0.52; scx = scy = 0.94 + 0.06 * easeInOut(prog); alpha = clamp(prog * 1.4);
+      cy = baseY; scx = scy = 0.94 + 0.06 * easeInOut(prog); alpha = clamp(prog * 1.4);
     } else if (m === 'nen_gian') {
-      cy = groundY - dh * 0.46; scy = 1.0 + Math.sin(t * 5.0) * 0.22; scx = 1.0 / scy;
+      cy = rel ? ay : groundY - dh * 0.46; scy = 1.0 + Math.sin(t * 5.0) * 0.22; scx = 1.0 / scy;
     } else if (m === 'quy_dao') {
-      cx = w * 0.5 + Math.cos(t * 1.8) * (w * 0.24); cy = groundY * 0.50 + Math.sin(t * 1.8) * (groundY * 0.16);
+      cx = baseX + Math.cos(t * 1.8) * (w * (rel ? 0.11 : 0.24));
+      cy = (rel ? ay : groundY * 0.50) + Math.sin(t * 1.8) * (groundY * (rel ? 0.08 : 0.16));
     } else if (m === 'song_luon') {
-      cx = lerp(w * 0.20, w * 0.80, prog); cy = groundY * 0.50 + Math.sin(prog * Math.PI * 3) * 72; rot = Math.cos(prog * Math.PI * 3) * 0.22;
+      cx = rel ? (ax + lerp(-w * 0.18, w * 0.18, prog)) : lerp(w * 0.20, w * 0.80, prog);
+      cy = (rel ? ay : groundY * 0.50) + Math.sin(prog * Math.PI * 3) * (rel ? 42 : 72);
+      rot = Math.cos(prog * Math.PI * 3) * 0.22;
     } else if (m === 'do_nghieng') {
-      cy = groundY - dh * 0.46; rot = lerp(-0.1, 1.35, easeInOut(clamp(prog * 1.2)));
+      cy = rel ? ay : groundY - dh * 0.46; rot = lerp(-0.1, 1.35, easeInOut(clamp(prog * 1.2)));
     } else if (m === 'keo_day') {
-      cx = w * 0.5 + Math.sin(t * 3.0) * 140;
+      cx = baseX + Math.sin(t * 3.0) * (rel ? 78 : 140);
     } else if (m === 'moc_len') {
-      const k = easeOutCubic(clamp(prog * 1.35)); scy = Math.max(0.05, k); cy = groundY - (dh * scy) * 0.5;
+      const k = easeOutCubic(clamp(prog * 1.35)); scy = Math.max(0.05, k);
+      cy = rel ? (ay + dh * 0.5 * (1 - scy)) : (groundY - (dh * scy) * 0.5);
     } else if (m === 'tach_doi') {
       splitOff = easeInOut(clamp((prog - 0.15) / 0.65)) * dw * 0.34;
     }
+    return { cx, cy, rot, scx, scy, alpha, splitOff };
+  }
 
+  function renderCutoutSprite(img, m, tf, dw, dh, prog, extraAlpha = 1.0) {
+    if (!img || !img.width || extraAlpha <= 0.01) return;
     g.save();
-    g.globalAlpha = alpha;
+    g.globalAlpha = tf.alpha * extraAlpha;
     if (m === 'tach_doi') {
-      g.drawImage(img, 0, 0, img.width / 2, img.height, cx - dw / 2 - splitOff, cy - dh / 2, dw / 2, dh);
-      g.drawImage(img, img.width / 2, 0, img.width / 2, img.height, cx + splitOff, cy - dh / 2, dw / 2, dh);
+      g.drawImage(img, 0, 0, img.width / 2, img.height, tf.cx - dw / 2 - tf.splitOff, tf.cy - dh / 2, dw / 2, dh);
+      g.drawImage(img, img.width / 2, 0, img.width / 2, img.height, tf.cx + tf.splitOff, tf.cy - dh / 2, dw / 2, dh);
     } else if (m === 'cat_mo') {
-      g.translate(cx, cy); g.scale(scx, scy);
+      g.translate(tf.cx, tf.cy); g.scale(tf.scx, tf.scy);
       g.drawImage(img, -dw / 2, -dh / 2, dw, dh);
       const cutX = lerp(-dw / 2, dw / 2, easeInOut(prog));
       g.fillStyle = 'rgba(255,212,59,0.22)'; g.fillRect(cutX, -dh / 2, 4, dh);
     } else {
-      g.translate(cx, cy); g.rotate(rot); g.scale(scx, scy);
+      g.translate(tf.cx, tf.cy); g.rotate(tf.rot); g.scale(tf.scx, tf.scy);
       g.drawImage(img, -dw / 2, -dh / 2, dw, dh);
     }
     g.restore();
+  }
+
+  function fitCutoutSize(img, targetW, maxH) {
+    const sb = targetW / img.width;
+    let dw = img.width * sb, dh = img.height * sb;
+    if (dh > maxH) { const k = maxH / dh; dw *= k; dh *= k; }
+    return [dw, dh];
+  }
+
+  function drawCutoutSubject(img, w, h, groundY, motion, prog, t, waterObj) {
+    if (!img || !img.width) return;
+    const portrait = h > w, targetW = w * (portrait ? 0.42 : 0.30);
+    const [dw, dh] = fitCutoutSize(img, targetW, groundY * 0.56);
+    const m = motion || 'noi_nuoc';
+    const tf = computeCutoutTransform(m, w * 0.5, groundY - dh * 0.48, dw, dh, w, groundY, prog, t, waterObj, false);
+    renderCutoutSprite(img, m, tf, dw, dh, prog, 1.0);
+  }
+
+  function drawPartUses(uses, w, h, groundY, prog, t, waterObj, isFull) {
+    if (!uses || !uses.length) return;
+    const portrait = h > w;
+    uses.slice(0, 3).forEach(u => {
+      const imgA = PARTS[u.name];
+      if (!imgA || !imgA.width) return;
+      const sc = clamp(Number(u.scale || 1.0), 0.35, 1.8);
+      const targetW = w * (portrait ? 0.36 : 0.25) * sc;
+      const maxH = groundY * 0.52;
+      const [dwA, dhA] = fitCutoutSize(imgA, targetW, maxH);
+      const ax = clamp(Number(u.x ?? 0.5), 0.12, 0.88) * w;
+      let ay = clamp(Number(u.y ?? 0.55), 0.20, 0.80) * h;
+      if (!isFull) ay = Math.min(ay, groundY - dhA * 0.22);
+      const m = u.motion || 'tinh';
+      const tf = computeCutoutTransform(m, ax, ay, dwA, dhA, w, groundY, prog, t, waterObj, true);
+      const imgB = u.swap_to ? PARTS[u.swap_to] : null;
+      if (imgB && imgB.width) {
+        const [dwB, dhB] = fitCutoutSize(imgB, targetW, maxH);
+        const swapAt = clamp(Number(u.swap_at ?? 0.5), 0.10, 0.90);
+        const wStart = swapAt - 0.06, wEnd = swapAt + 0.06;
+        if (prog <= wStart) {
+          renderCutoutSprite(imgA, m, tf, dwA, dhA, prog, 1.0);
+        } else if (prog >= wEnd) {
+          renderCutoutSprite(imgB, m, tf, dwB, dhB, prog, 1.0);
+        } else {
+          const k = easeInOut((prog - wStart) / 0.12);
+          const pop = 1 + Math.sin(k * Math.PI) * 0.14;
+          const tfPop = { ...tf, scx: tf.scx * pop, scy: tf.scy * pop };
+          renderCutoutSprite(imgA, m, tfPop, dwA, dhA, prog, 1 - k);
+          renderCutoutSprite(imgB, m, tfPop, dwB, dhB, prog, k);
+        }
+      } else {
+        renderCutoutSprite(imgA, m, tf, dwA, dhA, prog, 1.0);
+      }
+    });
   }
 
   // ---------- EXTENDED CAMERAS ----------
@@ -1472,6 +1538,7 @@
       ...loadImgMap(CFG.images, IMGS),
       ...loadImgMap(CFG.subjects, SUBS),
       ...loadImgMap(CFG.puppets, PUPPETS),
+      ...loadImgMap(CFG.parts, PARTS),
       loadStickers(CFG.stickers || []),
     ]);
     if (document.fonts && document.fonts.ready) await document.fonts.ready.catch(() => {});
@@ -1558,10 +1625,11 @@
       if (subImg) drawCutoutSubject(subImg, w, h, groundY, scene.sub_motion || 'noi_nuoc', prog, t, waterObj);
     }
 
-    // 2. #2 Physics, #4 Morph, #5 Muse Puppet, #1 Articulated Comic Character
+    // 2. #2 Physics, #4 Morph, #5 Muse Puppet, Reusable Parts Kit, #1 Articulated Comic Character
     if (scene.physics) drawPhysicsLayer(si, scene.physics, w, groundY, Math.round(prog * sceneDur * 30));
     if (scene.morph) drawMorphLayer(w, h, scene.morph, prog);
     if (pupImg) drawPuppetSprite(pupImg, w, h, groundY, scene.puppet_pos || 'giua', t);
+    if (scene.uses && scene.uses.length) drawPartUses(scene.uses, w, h, groundY, prog, t, waterObj, isFull);
     if (scene.character) drawComicCharacter(w, h, groundY, scene.character, t, prog, state.mouth || 0);
 
     // 3. Effects, flow arrows, Lottie stickers
@@ -1604,7 +1672,7 @@
     // 6. Scene transitions (first 0.38s when entering a new scene)
     const trans = scene.trans || 'cat';
     const relT = prog * sceneDur;
-    if (!hideChrome && hasPrevFrame && trans !== 'cat' && relT < 0.38) {
+    if (!hideChrome && !state.skip_trans && hasPrevFrame && trans !== 'cat' && relT < 0.38) {
       const u = easeInOut(relT / 0.38);
       g.save();
       if (trans === 'truot_ngang') {

@@ -6,6 +6,7 @@ Flubber biến hình SVG + Sticker Lottie (#4), và rối nhân vật Muse biế
 Chạy: python engine/mat_cat.py job.json out_dir
 """
 import base64
+import hashlib
 import http.server
 import io
 import json
@@ -17,9 +18,10 @@ import sys
 import tempfile
 import threading
 import wave
+import zipfile
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFont
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path:
@@ -41,6 +43,7 @@ LEAD = 0.25
 GAP = 0.28
 TAIL = 0.65
 MAX_SCENES = 14
+MAX_PARTS = 8
 
 VALID_MODULES = ('nha_phao', 'hang_dong', 'to_moi', 'gieng_nuoc', 'ruong_bac_thang', 'de_song', 'muse')
 VALID_PALETTES = ('tan_hoa', 'sa_mac', 'dai_duong', 'dong_que', 'khoa_hoc')
@@ -52,6 +55,7 @@ VALID_SUB_MOTIONS = (
     'phong_to', 'cat_mo', 'nen_gian', 'quy_dao', 'song_luon',
     'do_nghieng', 'keo_day', 'moc_len', 'tach_doi',
 )
+VALID_PART_MOTIONS = ('tinh',) + VALID_SUB_MOTIONS
 VALID_EFFECTS = (
     'mua', 'khoi', 'gio', 'nong_lanh', 'set', 'nang',
     'bot_khi', 'lua', 'hat_chay', 'tia_sang', 'vong_lan',
@@ -221,6 +225,81 @@ def _parse_arrow(val):
         coords = [v / 100.0 for v in coords]
     x1, y1, x2, y2 = [round(max(0.02, min(0.98, v)), 3) for v in coords]
     return {'x1': x1, 'y1': y1, 'x2': x2, 'y2': y2, 'color': color}
+
+
+def _parse_part_decl(val):
+    """<ten> = <English description on pure white bg>."""
+    s = str(val or '').strip()
+    if not s:
+        return None, None
+    if '=' in s:
+        lhs, rhs = s.split('=', 1)
+    elif '|' in s:
+        lhs, rhs = s.split('|', 1)
+    elif ':' in s:
+        lhs, rhs = s.split(':', 1)
+    else:
+        return None, None
+    name = _norm_key(lhs)[:32]
+    desc = rhs.strip()[:260]
+    if not name or not desc:
+        return None, None
+    return name, desc
+
+
+def _parse_part_use(val):
+    """<ten> [@ x,y] [| DONG: <motion>] [| co: 0.35..1.8] [| doi_sang: <ten2>] [| luc: 0.5]"""
+    parts = [p.strip() for p in str(val or '').split('|') if p.strip()]
+    if not parts:
+        return None
+    head = parts[0]
+    x, y = 0.50, 0.55
+    if '@' in head:
+        raw_name, xy_raw = head.split('@', 1)
+        x, y = _parse_xy(xy_raw, 0.50, 0.55)
+    else:
+        raw_name = head
+    name = _norm_key(raw_name)[:32]
+    if not name:
+        return None
+    x = round(max(0.12, min(0.88, x)), 3)
+    y = round(max(0.22, min(0.78, y)), 3)
+    motion = 'tinh'
+    scale = 1.0
+    swap_to = ''
+    swap_at = 0.50
+    for seg in parts[1:]:
+        if ':' not in seg:
+            sn = _norm_key(seg)
+            if sn in VALID_PART_MOTIONS:
+                motion = sn
+            continue
+        k, v = seg.split(':', 1)
+        kn, vn = _norm_key(k), _norm_key(v)
+        if kn in ('dong', 'hanh_dong', 'motion') and vn in VALID_PART_MOTIONS:
+            motion = vn
+        elif kn in ('co', 'scale'):
+            m = re.search(r'\d+(?:[.,]\d+)?', v)
+            if m:
+                scale = round(max(0.35, min(1.8, float(m.group(0).replace(',', '.')))), 2)
+        elif kn in ('doi_sang', 'swap', 'bien', 'to'):
+            swap_to = vn[:32]
+        elif kn in ('luc', 'at', 'moc'):
+            m = re.search(r'\d+(?:[.,]\d+)?', v)
+            if m:
+                lv = float(m.group(0).replace(',', '.'))
+                if lv > 1.0:
+                    lv /= 100.0
+                swap_at = round(max(0.10, min(0.90, lv)), 3)
+    return {
+        'name': name,
+        'x': x,
+        'y': y,
+        'motion': motion,
+        'scale': scale,
+        'swap_to': swap_to,
+        'swap_at': swap_at,
+    }
 
 
 def _parse_character(val):
@@ -439,7 +518,7 @@ def parse_script(text, use_muse=True):
     text = re.sub(r'[\u2060\ufffc\u200b\ufeff]', '', text)
     text = re.sub(r'(?m)^[ \t]*```.*$', '', text).replace('**', '')
 
-    res = {'title': '', 'brand': '', 'palette': 'tan_hoa', 'day': 'dat', 'style': '', 'khung': '', 'voice': '', 'nhac': '', 'scenes': []}
+    res = {'title': '', 'brand': '', 'palette': 'tan_hoa', 'day': 'dat', 'style': '', 'khung': '', 'voice': '', 'nhac': '', 'parts': {}, 'scenes': []}
     cur = None
 
     def flush():
@@ -447,7 +526,7 @@ def parse_script(text, use_muse=True):
         if not cur:
             return
         say = ' '.join(cur['says']).strip()
-        if not (say or cur['heading'] or cur['img'] or cur['character'] or cur['puppet']):
+        if not (say or cur['heading'] or cur['img'] or cur['character'] or cur['puppet'] or cur['uses']):
             cur = None
             return
         mod = cur['module']
@@ -494,6 +573,7 @@ def parse_script(text, use_muse=True):
             'effects': cur['effects'],
             'callouts': cur['callouts'][:3],
             'arrows': cur['arrows'][:4],
+            'uses': cur['uses'][:3],
             'cam': cur['cam'],
             'say': say or cur['heading'] or res['title'],
         })
@@ -509,7 +589,7 @@ def parse_script(text, use_muse=True):
                 'character': None, 'puppet': '', 'puppet_action': 'vay_tay', 'puppet_pos': 'giua',
                 'physics': '', 'morph': None, 'stickers': [], 'counter': None, 'trans': 'cat',
                 'water_from': None, 'water_to': None, 'effects': [],
-                'callouts': [], 'arrows': [], 'cam': 'zoom_in', 'says': [],
+                'callouts': [], 'arrows': [], 'uses': [], 'cam': 'zoom_in', 'says': [],
             }
         return cur
 
@@ -550,6 +630,16 @@ def parse_script(text, use_muse=True):
                 res['voice'] = val; continue
             if kn in ('nhac', 'music') and cur is None:
                 res['nhac'] = val; continue
+            if kn in ('bo_phan', 'part', 'kit', 'phu_kien'):
+                pname, pdesc = _parse_part_decl(val)
+                if pname and pdesc and (pname in res['parts'] or len(res['parts']) < MAX_PARTS):
+                    res['parts'][pname] = pdesc
+                continue
+            if kn in ('dung', 'use', 'gan'):
+                pu = _parse_part_use(val)
+                if pu:
+                    ensure()['uses'].append(pu)
+                continue
             if kn in ('tieu_de', 'td', 'heading'):
                 c = ensure()
                 if c['heading'] or c['says']:
@@ -743,19 +833,76 @@ def start_local_server(stage_dir):
     return srv, port
 
 
-def generate_muse_images(scenes, style, aspect, stage_dir, use_muse):
-    """Vẽ nền Comic 2D, chủ thể tách nền, và spritesheet rối nhân vật Muse (#5)."""
+def _asset_hash(kind, prompt, aspect=''):
+    norm = ' '.join(str(prompt or '').split())
+    return hashlib.sha1(f'{kind}|{aspect}|{norm}'.encode('utf-8')).hexdigest()[:16]
+
+
+def _write_assets_cache(stage_dir, manifest, out_zip):
+    if not manifest:
+        return False
+    files = sorted({os.path.basename(v) for v in manifest.values() if v})
+    kept = [fn for fn in files if os.path.isfile(os.path.join(stage_dir, fn))]
+    if not kept:
+        return False
+    with zipfile.ZipFile(out_zip, 'w', compression=zipfile.ZIP_DEFLATED) as zf:
+        zf.writestr('asset_manifest.json', json.dumps(manifest, ensure_ascii=False, indent=1))
+        for fn in kept:
+            zf.write(os.path.join(stage_dir, fn), arcname=fn)
+    return True
+
+
+def _load_reuse_manifest(reuse_dir):
+    if not reuse_dir or not os.path.isdir(reuse_dir):
+        return {}
+    mf_path = os.path.join(reuse_dir, 'asset_manifest.json')
+    if not os.path.isfile(mf_path):
+        return {}
+    try:
+        data = json.load(open(mf_path, encoding='utf-8'))
+        return data if isinstance(data, dict) else {}
+    except Exception:
+        return {}
+
+
+def generate_muse_images(scenes, style, aspect, stage_dir, use_muse, parts_defs=None, reuse_dir=''):
+    """Vẽ nền Comic 2D, chủ thể, rối Muse (#5) và bộ phận tái sử dụng (#2) kèm tái dùng cache (#3)."""
     images_map = {}
     subjects_map = {}
     puppets_map = {}
-    muse_ok = 0
-    subjects_ok = 0
-    puppets_ok = 0
-    if not use_muse or not MU.available():
+    parts_map = {}
+    new_manifest = {}
+    reused_ok = 0
+    muse_calls = 0
+
+    if not use_muse:
         for sc in scenes:
             if sc['module'] == 'muse':
                 sc['module'] = guess_module_from_text(sc['heading'] + ' ' + sc['say'])
-        return images_map, subjects_map, puppets_map, muse_ok, subjects_ok, puppets_ok
+        return {
+            'images': images_map, 'subjects': subjects_map, 'puppets': puppets_map, 'parts': parts_map,
+            'manifest': new_manifest,
+            'stats': {'muse_ok': 0, 'subjects_ok': 0, 'puppets_ok': 0, 'parts_ok': 0, 'reused_ok': 0, 'muse_calls': 0},
+        }
+
+    reuse_manifest = _load_reuse_manifest(reuse_dir)
+    mu_avail = MU.available()
+
+    def _try_reuse(h, dst_fn):
+        nonlocal reused_ok
+        cached = reuse_manifest.get(h)
+        if not cached:
+            return False
+        bn = os.path.basename(str(cached))
+        if not bn.lower().endswith(('.jpg', '.jpeg', '.png')):
+            return False
+        src = os.path.join(reuse_dir, bn)
+        if not os.path.isfile(src):
+            return False
+        shutil.copyfile(src, os.path.join(stage_dir, dst_fn))
+        new_manifest[h] = dst_fn
+        reused_ok += 1
+        return True
 
     full_style = f'{MUSE_COMIC_STYLE}, {style}' if style else MUSE_COMIC_STYLE
     for i, sc in enumerate(scenes):
@@ -763,52 +910,202 @@ def generate_muse_images(scenes, style, aspect, stage_dir, use_muse):
             co_cue = CO_PROMPTS.get(sc.get('co', 'toan_canh'), CO_PROMPTS['toan_canh'])
             no_people = ', clean empty stage foreground with NO people and NO characters' if (sc.get('character') or sc.get('puppet')) else ''
             scene_desc = _dedupe_muse_img_prompt(sc['img'])
-            try:
-                log(f'Gọi Muse Comic cảnh {i + 1} [{sc.get("co", "toan_canh")}]: {scene_desc[:70]}...')
-                im = MU.call_muse_scene(f'{co_cue} {scene_desc}{no_people}', style=full_style, aspect=aspect, timeout=120)
-                fn = f'bg_{i}.jpg'
-                im.convert('RGB').save(os.path.join(stage_dir, fn), quality=90)
+            full_prompt = f'{co_cue} {scene_desc}{no_people}'
+            fn = f'bg_{i}.jpg'
+            h = _asset_hash('bg', f'{full_style}|{full_prompt}', aspect)
+            if _try_reuse(h, fn):
+                log(f'Tái dùng ảnh nền cảnh {i + 1} từ cache ({h}).')
                 images_map[str(i)] = '/' + fn
-                muse_ok += 1
-            except Exception as e:
-                log(f'Muse cảnh {i + 1} lỗi ({e}) -> fallback mô-đun vector.')
+            elif mu_avail:
+                try:
+                    log(f'Gọi Muse Comic cảnh {i + 1} [{sc.get("co", "toan_canh")}]: {scene_desc[:70]}...')
+                    im = MU.call_muse_scene(full_prompt, style=full_style, aspect=aspect, timeout=120)
+                    im.convert('RGB').save(os.path.join(stage_dir, fn), quality=90)
+                    images_map[str(i)] = '/' + fn
+                    new_manifest[h] = fn
+                    muse_calls += 1
+                except Exception as e:
+                    log(f'Muse cảnh {i + 1} lỗi ({e}) -> fallback mô-đun vector.')
+                    sc['module'] = guess_module_from_text(sc['heading'] + ' ' + sc['say'])
+            else:
                 sc['module'] = guess_module_from_text(sc['heading'] + ' ' + sc['say'])
 
         if sc.get('subject'):
-            try:
-                log(f'Gọi Muse Chủ thể cảnh {i + 1} [{sc.get("sub_motion", "noi_nuoc")}]: {sc["subject"][:60]}...')
-                prompt_sub = f'{MUSE_SUBJECT_STYLE}\n\nSubject: {sc["subject"]}'
-                im_s = MU.call_muse(prompt_sub, size='1024x1024', timeout=120, background='white')
-                cut = XK.remove_bg(im_s, tol=38)
-                sfn = f'sub_{i}.png'
-                cut.convert('RGBA').save(os.path.join(stage_dir, sfn))
+            prompt_sub = f'{MUSE_SUBJECT_STYLE}\n\nSubject: {sc["subject"]}'
+            sfn = f'sub_{i}.png'
+            h = _asset_hash('sub', prompt_sub, '1:1')
+            if _try_reuse(h, sfn):
+                log(f'Tái dùng chủ thể cảnh {i + 1} từ cache ({h}).')
                 subjects_map[str(i)] = '/' + sfn
-                subjects_ok += 1
-            except Exception as e:
-                log(f'Chủ thể cảnh {i + 1} lỗi ({e}) -> bỏ qua lớp tách nền.')
+            elif mu_avail:
+                try:
+                    log(f'Gọi Muse Chủ thể cảnh {i + 1} [{sc.get("sub_motion", "noi_nuoc")}]: {sc["subject"][:60]}...')
+                    im_s = MU.call_muse(prompt_sub, size='1024x1024', timeout=120, background='white')
+                    cut = XK.remove_bg(im_s, tol=38)
+                    cut.convert('RGBA').save(os.path.join(stage_dir, sfn))
+                    subjects_map[str(i)] = '/' + sfn
+                    new_manifest[h] = sfn
+                    muse_calls += 1
+                except Exception as e:
+                    log(f'Chủ thể cảnh {i + 1} lỗi ({e}) -> bỏ qua lớp tách nền.')
 
         if sc.get('puppet'):
-            try:
-                log(f'Gọi Muse Rối cảnh {i + 1} [{sc.get("puppet_action", "vay_tay")}]: {sc["puppet"][:60]}...')
-                prompt_pup = f'{MUSE_PUPPET_STYLE}\n\nCharacter: {sc["puppet"]}'
-                im_p = MU.call_muse(prompt_pup, size='1024x1024', timeout=120, background='white')
-                cut_p = XK.remove_bg(im_p, tol=38)
-                sheet = PW.animate_cutout_spritesheet(cut_p, action=sc.get('puppet_action', 'vay_tay'), n_frames=12, frame_size=512)
-                pfn = f'puppet_{i}.png'
-                sheet.save(os.path.join(stage_dir, pfn))
+            prompt_pup = f'{MUSE_PUPPET_STYLE}\n\nCharacter: {sc["puppet"]}'
+            pfn = f'puppet_{i}.png'
+            act = sc.get('puppet_action', 'vay_tay')
+            h = _asset_hash(f'pup:{act}', prompt_pup, '1:1')
+            if _try_reuse(h, pfn):
+                log(f'Tái dùng rối Muse cảnh {i + 1} từ cache ({h}).')
                 puppets_map[str(i)] = '/' + pfn
-                puppets_ok += 1
+            elif mu_avail:
+                try:
+                    log(f'Gọi Muse Rối cảnh {i + 1} [{act}]: {sc["puppet"][:60]}...')
+                    im_p = MU.call_muse(prompt_pup, size='1024x1024', timeout=120, background='white')
+                    cut_p = XK.remove_bg(im_p, tol=38)
+                    sheet = PW.animate_cutout_spritesheet(cut_p, action=act, n_frames=12, frame_size=512)
+                    sheet.save(os.path.join(stage_dir, pfn))
+                    puppets_map[str(i)] = '/' + pfn
+                    new_manifest[h] = pfn
+                    muse_calls += 1
+                except Exception as e:
+                    log(f'Rối Muse cảnh {i + 1} lỗi ({e}) -> bỏ qua rối.')
+
+    parts_defs = parts_defs or {}
+    used_names = []
+    seen = set()
+    ref_set = set()
+    for sc in scenes:
+        for u in sc.get('uses', []):
+            if u.get('name'):
+                ref_set.add(u['name'])
+            if u.get('swap_to'):
+                ref_set.add(u['swap_to'])
+    for pname in parts_defs:
+        if pname in ref_set and pname not in seen and len(used_names) < MAX_PARTS:
+            used_names.append(pname)
+            seen.add(pname)
+
+    for pname in used_names:
+        style_cue = f' Style cue: {style[:180]}.' if style else ''
+        prompt_part = f'{MUSE_SUBJECT_STYLE}{style_cue}\n\nSubject: {parts_defs[pname]}'
+        fn = f'part_{pname}.png'
+        h = _asset_hash('part', prompt_part, '1:1')
+        if _try_reuse(h, fn):
+            log(f'Tái dùng bộ phận "{pname}" từ cache ({h}).')
+            parts_map[pname] = '/' + fn
+        elif mu_avail:
+            try:
+                log(f'Gọi Muse Bộ phận "{pname}": {parts_defs[pname][:60]}...')
+                im_p = MU.call_muse(prompt_part, size='1024x1024', timeout=120, background='white')
+                cut_p = XK.remove_bg(im_p, tol=38)
+                cut_p.convert('RGBA').save(os.path.join(stage_dir, fn))
+                parts_map[pname] = '/' + fn
+                new_manifest[h] = fn
+                muse_calls += 1
             except Exception as e:
-                log(f'Rối Muse cảnh {i + 1} lỗi ({e}) -> bỏ qua rối.')
-    return images_map, subjects_map, puppets_map, muse_ok, subjects_ok, puppets_ok
+                log(f'Bộ phận "{pname}" lỗi ({e}) -> bỏ qua.')
+
+    return {
+        'images': images_map,
+        'subjects': subjects_map,
+        'puppets': puppets_map,
+        'parts': parts_map,
+        'manifest': new_manifest,
+        'stats': {
+            'muse_ok': len(images_map),
+            'subjects_ok': len(subjects_map),
+            'puppets_ok': len(puppets_map),
+            'parts_ok': len(parts_map),
+            'reused_ok': reused_ok,
+            'muse_calls': muse_calls,
+        },
+    }
 
 
-def render_variant(parsed, timeline, word_timings, mouth_env, wav_path, total_sec, sub_mode, palette, day_type, brand_kit, images_map, subjects_map, puppets_map, stickers_needed, out_mp4, out_cover, w, h, stage_dir, dna=None):
+def _make_qa_scenes_sheet(items, out_path, portrait=True):
+    """Ghép lưới ảnh QA lớn (1 khung rõ/cảnh kèm tên cảnh & nguồn Muse/Vector)."""
+    if not items:
+        return False
+    n = len(items)
+    cols = min(3 if portrait else 2, n)
+    rows = (n + cols - 1) // cols
+    cell_w = 540 if portrait else 720
+    tw, th = items[0]['img'].size
+    cell_h = max(240, int(round(cell_w * (th / max(1.0, float(tw))))))
+    hdr_h = 40
+    pad = 12
+    W = cols * cell_w + (cols + 1) * pad
+    H = rows * (cell_h + hdr_h) + (rows + 1) * pad
+    sheet = Image.new('RGB', (W, H), (22, 18, 15))
+    draw = ImageDraw.Draw(sheet)
+    try:
+        fnt = KP.font_load(21)
+    except Exception:
+        fnt = ImageFont.load_default()
+
+    for i, it in enumerate(items):
+        r, c = divmod(i, cols)
+        x = pad + c * (cell_w + pad)
+        y = pad + r * (cell_h + hdr_h + pad)
+        draw.rectangle((x, y, x + cell_w, y + hdr_h), fill=(36, 30, 26))
+        src_tag = 'Muse' if it.get('is_muse') else 'Vector'
+        title = f'Cảnh {it["scene_idx"] + 1}: {it["heading"] or "(không tiêu đề)"}  [{src_tag}]'
+        draw.text((x + 12, y + 9), title[:48], fill=(255, 212, 59), font=fnt)
+        tile = it['img'].resize((cell_w, cell_h), Image.LANCZOS)
+        sheet.paste(tile, (x, y + hdr_h))
+
+    sheet.save(out_path, quality=88)
+    return True
+
+
+def render_variant(parsed, timeline, word_timings, mouth_env, wav_path, total_sec, sub_mode, palette, day_type, brand_kit, images_map, subjects_map, puppets_map, stickers_needed, out_mp4, out_cover, w, h, stage_dir, dna=None, parts_map=None, qa_scenes_path=''):
     from playwright.sync_api import sync_playwright
 
     scenes = parsed['scenes']
     scene_words = [VT.strip_display_tags(sc['say']).split() for sc in scenes]
     scene_chunks = [KP.wrap_words(sc['say'], 3) for sc in scenes]
+
+    def _build_sub_obj(si, st, en, t):
+        if sub_mode == 'off' or not (st - 0.04 <= t <= en + 0.12):
+            return None
+        dur_s = max(0.4, en - st)
+        words = scene_words[si]
+        wt = word_timings[si] if (word_timings and si < len(word_timings)) else None
+        rel_t = max(0.0, t - st)
+        if sub_mode == 'pop':
+            pick = SK.select_pop_word_state(words, wt, rel_t, dur_s)
+            if pick is None:
+                return None
+            wi, w_sc = pick
+            w_txt = words[wi]
+            return {'mode': 'pop', 'text': w_txt, 'accent': bool(re.search(r'[?!\d]', w_txt) or wi % 5 == 4), 'scale': w_sc}
+        chunks = scene_chunks[si]
+        if not chunks:
+            return None
+        all_w = sum(len(c) for c in chunks)
+        if wt and len(wt) == all_w:
+            w_pos = 0
+            for j, (ws, _we) in enumerate(wt):
+                if ws <= rel_t:
+                    w_pos = j
+                else:
+                    break
+        else:
+            w_pos = int(max(0.0, min(0.999, rel_t / dur_s)) * all_w)
+        acc, ci_c = 0, 0
+        for k, ch_w in enumerate(chunks):
+            if w_pos < acc + len(ch_w):
+                ci_c = k
+                break
+            acc += len(ch_w)
+        ch_words = chunks[ci_c]
+        active_idx = max(0, min(len(ch_words) - 1, w_pos - acc))
+        txt = ' '.join(ch_words)
+        return {
+            'mode': 'viral', 'text': txt,
+            'words': ch_words, 'active_idx': active_idx,
+            'accent': bool(re.search(r'[?!\d]', txt)), 'scale': 1.0,
+        }
 
     srv, port = start_local_server(stage_dir)
     cmd = [
@@ -822,6 +1119,7 @@ def render_variant(parsed, timeline, word_timings, mouth_env, wav_path, total_se
     ]
     total_frames = max(1, int(round(total_sec * FPS)))
     thumb_pil = None
+    has_qa_scenes = False
     proc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
     cur_i = 0
     n_t = len(timeline)
@@ -835,8 +1133,8 @@ def render_variant(parsed, timeline, word_timings, mouth_env, wav_path, total_se
             page.evaluate('cfg => window.initStage(cfg)', {
                 'w': w, 'h': h, 'palette': palette, 'day': day_type,
                 'brand': brand_kit, 'images': images_map, 'subjects': subjects_map,
-                'puppets': puppets_map, 'stickers': stickers_needed, 'scene_count': len(scenes),
-                'dna': dna or {},
+                'puppets': puppets_map, 'parts': parts_map or {}, 'stickers': stickers_needed,
+                'scene_count': len(scenes), 'dna': dna or {},
             })
             page.wait_for_function('() => window.ready === true', timeout=30000)
 
@@ -849,45 +1147,7 @@ def render_variant(parsed, timeline, word_timings, mouth_env, wav_path, total_se
                 dur_s = max(0.4, en - st)
                 prog = max(0.0, min(1.0, (t - st) / dur_s))
                 mouth = float(mouth_env[fi]) if (mouth_env is not None and fi < len(mouth_env)) else 0.0
-
-                sub_obj = None
-                if sub_mode != 'off' and (st - 0.04 <= t <= en + 0.12):
-                    words = scene_words[si]
-                    wt = word_timings[si] if (word_timings and si < len(word_timings)) else None
-                    rel_t = max(0.0, t - st)
-                    if sub_mode == 'pop':
-                        pick = SK.select_pop_word_state(words, wt, rel_t, dur_s)
-                        if pick is not None:
-                            wi, w_sc = pick
-                            w_txt = words[wi]
-                            sub_obj = {'mode': 'pop', 'text': w_txt, 'accent': bool(re.search(r'[?!\d]', w_txt) or wi % 5 == 4), 'scale': w_sc}
-                    else:
-                        chunks = scene_chunks[si]
-                        if chunks:
-                            all_w = sum(len(c) for c in chunks)
-                            if wt and len(wt) == all_w:
-                                w_pos = 0
-                                for j, (ws, _we) in enumerate(wt):
-                                    if ws <= rel_t:
-                                        w_pos = j
-                                    else:
-                                        break
-                            else:
-                                w_pos = int(max(0.0, min(0.999, rel_t / dur_s)) * all_w)
-                            acc, ci_c = 0, 0
-                            for k, ch_w in enumerate(chunks):
-                                if w_pos < acc + len(ch_w):
-                                    ci_c = k
-                                    break
-                                acc += len(ch_w)
-                            ch_words = chunks[ci_c]
-                            active_idx = max(0, min(len(ch_words) - 1, w_pos - acc))
-                            txt = ' '.join(ch_words)
-                            sub_obj = {
-                                'mode': 'viral', 'text': txt,
-                                'words': ch_words, 'active_idx': active_idx,
-                                'accent': bool(re.search(r'[?!\d]', txt)), 'scale': 1.0,
-                            }
+                sub_obj = _build_sub_obj(si, st, en, t)
 
                 data_url = page.evaluate('s => window.renderFrame(s)', {
                     't': round(t, 3),
@@ -918,9 +1178,39 @@ def render_variant(parsed, timeline, word_timings, mouth_env, wav_path, total_se
                 'mouth': 0.0,
                 'sub': None,
                 'hide_chrome': True,
+                'skip_trans': True,
                 'quality': 0.92,
             })
             thumb_pil = Image.open(io.BytesIO(base64.b64decode(th_url.split(',', 1)[1]))).convert('RGB')
+
+            if qa_scenes_path:
+                qa_items = []
+                for si, st, en in timeline:
+                    dur_s = max(0.4, en - st)
+                    tq = st + dur_s * 0.58
+                    sub_q = _build_sub_obj(si, st, en, tq)
+                    q_url = page.evaluate('s => window.renderFrame(s)', {
+                        't': round(tq, 3),
+                        'prog': 0.58,
+                        'scene_dur': round(dur_s, 3),
+                        'overall': round((si + 0.58) / max(1, len(scenes)), 4),
+                        'scene_idx': si,
+                        'scene': scenes[si],
+                        'mouth': 0.0,
+                        'sub': sub_q,
+                        'hide_chrome': False,
+                        'skip_trans': True,
+                        'quality': 0.88,
+                    })
+                    q_im = Image.open(io.BytesIO(base64.b64decode(q_url.split(',', 1)[1]))).convert('RGB')
+                    qa_items.append({
+                        'scene_idx': si,
+                        'heading': scenes[si].get('heading', ''),
+                        'is_muse': scenes[si].get('module') == 'muse' and str(si) in images_map,
+                        'img': q_im,
+                    })
+                has_qa_scenes = _make_qa_scenes_sheet(qa_items, qa_scenes_path, portrait=(h > w))
+
             browser.close()
     finally:
         proc.stdin.close()
@@ -933,6 +1223,7 @@ def render_variant(parsed, timeline, word_timings, mouth_env, wav_path, total_se
         thumb_pil, parsed['title'], out_cover, w, h,
         punch_line='BÍ MẬT BÊN DƯỚI!', badge=brand_kit['name'], font_loader=KP.font_load,
     )
+    return has_qa_scenes
 
 
 def run(job, out_dir):
@@ -1074,29 +1365,44 @@ def run(job, out_dir):
             shutil.copyfile(FONT_FILE, os.path.join(stage_dir, 'Montserrat.ttf'))
 
         aspect = 'ngang' if khung == 'ngang' else 'doc'
-        images_map, subjects_map, puppets_map, muse_ok, subjects_ok, puppets_ok = generate_muse_images(
-            scenes, parsed['style'], aspect, stage_dir, use_muse
+        reuse_dir = str(job.get('reuse_cache_dir') or os.environ.get('REUSE_CACHE_DIR') or '').strip()
+        assets_res = generate_muse_images(
+            scenes, parsed['style'], aspect, stage_dir, use_muse,
+            parts_defs=parsed.get('parts'), reuse_dir=reuse_dir,
         )
+        images_map = assets_res['images']
+        subjects_map = assets_res['subjects']
+        puppets_map = assets_res['puppets']
+        parts_map = assets_res['parts']
+        ast_stats = assets_res['stats']
+        has_cache = _write_assets_cache(stage_dir, assets_res['manifest'], os.path.join(out_dir, 'assets_cache.zip'))
         stickers_needed = sorted({
             st['name'] for sc in scenes for st in sc.get('stickers', []) if st.get('name') in VALID_STICKERS
         })
 
         base = KP.slug(parsed['title'])
         file_doc, file_ngang = '', ''
+        qa_scenes_out = os.path.join(out_dir, 'qa_scenes.jpg')
+        has_qa_scenes = False
         if khung in ('doc', 'ca_hai'):
             file_doc = base + '.mp4'
-            render_variant(
+            has_qa_scenes = render_variant(
                 parsed, timeline, word_timings, mouth_env, wav_out, total_sec, sub_mode, palette, day_type, bk,
                 images_map, subjects_map, puppets_map, stickers_needed,
-                os.path.join(out_dir, file_doc), os.path.join(out_dir, 'bia.jpg'), 1080, 1920, stage_dir, dna=dna,
+                os.path.join(out_dir, file_doc), os.path.join(out_dir, 'bia.jpg'), 1080, 1920, stage_dir,
+                dna=dna, parts_map=parts_map, qa_scenes_path=qa_scenes_out,
             )
         if khung in ('ngang', 'ca_hai'):
             file_ngang = base + '_ngang_16x9.mp4'
-            render_variant(
+            q_ngang = '' if has_qa_scenes else qa_scenes_out
+            ok_ng = render_variant(
                 parsed, timeline, word_timings, mouth_env, wav_out, total_sec, sub_mode, palette, day_type, bk,
                 images_map, subjects_map, puppets_map, stickers_needed,
-                os.path.join(out_dir, file_ngang), os.path.join(out_dir, 'bia_ngang.jpg'), 1920, 1080, stage_dir, dna=dna,
+                os.path.join(out_dir, file_ngang), os.path.join(out_dir, 'bia_ngang.jpg'), 1920, 1080, stage_dir,
+                dna=dna, parts_map=parts_map, qa_scenes_path=q_ngang,
             )
+            if q_ngang:
+                has_qa_scenes = ok_ng
 
         primary = os.path.join(out_dir, file_doc or file_ngang)
         sheet_path = os.path.join(out_dir, 'contact_sheet.jpg')
@@ -1111,16 +1417,21 @@ def run(job, out_dir):
             'ok': True, 'id': job.get('id', ''), 'title': parsed['title'],
             'file': file_doc, 'file_ngang': file_ngang, 'khung': khung,
             'palette': palette, 'day': day_type, 'scenes': len(scenes),
-            'muse_ok': muse_ok, 'subjects_ok': subjects_ok, 'puppets_ok': puppets_ok,
+            'muse_ok': ast_stats['muse_ok'], 'subjects_ok': ast_stats['subjects_ok'],
+            'puppets_ok': ast_stats['puppets_ok'], 'parts_ok': ast_stats['parts_ok'],
+            'reused_ok': ast_stats['reused_ok'], 'muse_calls': ast_stats['muse_calls'],
+            'reuse_from': str(job.get('reuse_from') or ''),
             'sub_mode': sub_mode, 'sub_sync': sub_sync, 'used_dna': bool(dna),
             'tighten': bool(want_tighten), 'seconds': round(total_sec, 1),
-            'has_sheet': bool(has_sheet), 'has_kenh': True, 'qa': qa_m, 'qa_audio': qa_audio,
+            'has_sheet': bool(has_sheet), 'has_qa_scenes': bool(has_qa_scenes),
+            'has_assets_cache': bool(has_cache), 'has_kenh': True,
+            'qa': qa_m, 'qa_audio': qa_audio,
             'dang_kenh': dang_kenh, 'script': job.get('script', ''),
         }
         with open(os.path.join(out_dir, 'info.json'), 'w', encoding='utf-8') as f:
             json.dump(info, f, ensure_ascii=False, indent=1)
         log('HOÀN TẤT MẶT CẮT COMIC 2D:', file_doc or '-', '|', file_ngang or '-',
-            f'| {total_sec:.1f}s | day={day_type} | muse={muse_ok} | sub={subjects_ok} | pup={puppets_ok} | QA={qa_m["pass"]}')
+            f'| {total_sec:.1f}s | day={day_type} | muse={ast_stats["muse_ok"]} | sub={ast_stats["subjects_ok"]} | pup={ast_stats["puppets_ok"]} | parts={ast_stats["parts_ok"]} | reused={ast_stats["reused_ok"]} | calls={ast_stats["muse_calls"]} | QA={qa_m["pass"]}')
 
 
 if __name__ == '__main__':

@@ -308,16 +308,17 @@ async function videoProxy(req, env, id, dl, loai = 'job') {
   if (dl === 'audio') asset = assets.find(a => a.name.endsWith('.mp3'));
   else if (dl === 'zip') asset = assets.find(a => a.name.endsWith('.zip'));
   else if (dl === 'sheet') asset = assets.find(a => a.name === 'contact_sheet.jpg');
+  else if (dl === 'qa_scenes') asset = assets.find(a => a.name === 'qa_scenes.jpg');
   else if (dl === 'kenh') asset = assets.find(a => a.name === 'dang_kenh.txt');
   else if (dl === 'bia_ngang') asset = assets.find(a => a.name === 'bia_ngang.jpg');
-  else if (dl === 'bia') asset = assets.find(a => a.name === 'bia.jpg') || assets.find(a => a.name.endsWith('.jpg') && a.name !== 'contact_sheet.jpg' && a.name !== 'bia_ngang.jpg');
+  else if (dl === 'bia') asset = assets.find(a => a.name === 'bia.jpg') || assets.find(a => a.name.endsWith('.jpg') && a.name !== 'contact_sheet.jpg' && a.name !== 'qa_scenes.jpg' && a.name !== 'bia_ngang.jpg');
   else asset = assets.find(a => a.name.endsWith('.mp4') && la169(a) === ngang);
   if (!asset) return new Response('Chưa có tệp', { status: 404 });
   const r = await gh(env, `/releases/assets/${asset.id}`, { headers: { accept: 'application/octet-stream' }, redirect: 'manual' });
   const loc = r.headers.get('location');
   const range = req.headers.get('range');
   const src = loc ? await fetch(loc, { headers: range ? { range } : {} }) : r;
-  const ct = dl === 'audio' ? 'audio/mpeg' : (dl === 'zip' ? 'application/zip' : (dl === 'kenh' ? 'text/plain; charset=utf-8' : ((String(dl).startsWith('bia') || dl === 'sheet') ? 'image/jpeg' : 'video/mp4')));
+  const ct = dl === 'audio' ? 'audio/mpeg' : (dl === 'zip' ? 'application/zip' : (dl === 'kenh' ? 'text/plain; charset=utf-8' : ((String(dl).startsWith('bia') || dl === 'sheet' || dl === 'qa_scenes') ? 'image/jpeg' : 'video/mp4')));
   const h = new Headers({ 'content-type': ct, 'accept-ranges': 'bytes', 'cache-control': 'private, max-age=86400' });
   for (const k of ['content-length', 'content-range', 'etag', 'last-modified']) { const v = src.headers.get(k); if (v) h.set(k, v); }
   if (dl === '1' || dl === 'ngang_tai' || dl === 'audio' || dl === 'kenh' || dl === 'zip') h.set('content-disposition', `attachment; filename="${asset.name.replace(/[^A-Za-z0-9_.-]/g, '_')}"`);
@@ -993,6 +994,8 @@ export default {
           camera_rule: String(b.camera_rule || '').trim().slice(0, 400),
           caption_rule: String(b.caption_rule || '').trim().slice(0, 300),
           palette,
+          part_list: Array.isArray(b.part_list) ? b.part_list.map(x => String(x || '').trim().slice(0, 180)).filter(Boolean).slice(0, 12) : [],
+          beat_formula: String(b.beat_formula || '').trim().slice(0, 600),
           prompt_addon: String(b.prompt_addon || '').trim().slice(0, 400),
           render_dna: cleanRenderDna(b.render_dna),
         };
@@ -1066,14 +1069,15 @@ export default {
         }
         return json(await status(env, k[1], 'hv', HV_WF));
       }
-      k = p.match(/^\/hv\/v\/([a-z0-9]+)\/(sheet|txt)$/);
+      k = p.match(/^\/hv\/v\/([a-z0-9]+)\/(sheet|sheet2|sheet3|txt)$/);
       if (k) {
         const rel = await ghJson(env, `/releases/tags/hv-${k[1]}`);
-        const target = k[2] === 'sheet' ? 'contact_sheet.jpg' : 'phan_tich.txt';
+        const targetMap = { sheet: 'contact_sheet.jpg', sheet2: 'contact_sheet_2.jpg', sheet3: 'contact_sheet_3.jpg', txt: 'phan_tich.txt' };
+        const target = targetMap[k[2]];
         const asset = ((rel && rel.assets) || []).find(a => a.name === target);
         if (!asset) return new Response('Chưa có tệp', { status: 404 });
         const r = await gh(env, `/releases/assets/${asset.id}`, { headers: { accept: 'application/octet-stream' } });
-        const ct = k[2] === 'sheet' ? 'image/jpeg' : 'text/plain; charset=utf-8';
+        const ct = k[2] === 'txt' ? 'text/plain; charset=utf-8' : 'image/jpeg';
         return new Response(r.body, { headers: { 'content-type': ct, 'cache-control': 'private, max-age=3600' } });
       }
       if (p === '/api/hv/ds') {
@@ -1091,6 +1095,9 @@ export default {
           render_dna: i.render_dna || null,
           hook_3s: i.hook_3s || '',
           has_sheet: !!i.has_sheet,
+          sheet_count: i.sheet_count || (i.has_sheet ? 1 : 0),
+          frame_count: i.frame_count || 0,
+          scene_breakdown: Array.isArray(i.scene_breakdown) ? i.scene_breakdown : [],
           has_txt: !!i.has_txt,
           analysis_prompt: i.analysis_prompt || '',
         })));
@@ -1142,7 +1149,7 @@ export default {
       }
       // ---------- HOẠT HÌNH MẶT CẮT 2D LAI (VECTOR + MUSE + 3 TẦNG) ----------
       if (p === '/api/mc/tao' && req.method === 'POST') {
-        const { script, khung, sub_style, palette, day, voice, nhac, nhac_vol, tighten, use_muse, foley, render_dna, style_override } = await req.json();
+        const { script, khung, sub_style, palette, day, voice, nhac, nhac_vol, tighten, use_muse, foley, render_dna, style_override, reuse_from } = await req.json();
         if (!script || script.trim().length < 20) return err('Kịch bản quá ngắn.');
         if (script.length > 45000) return err('Kịch bản quá dài.');
         const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -1165,6 +1172,8 @@ export default {
         if (dna) jobObj.render_dna = dna;
         const stOv = String(style_override || '').trim().slice(0, 600);
         if (stOv) jobObj.style_override = stOv;
+        const reuseId = String(reuse_from || '').trim().toLowerCase();
+        if (/^[a-z0-9]{4,32}$/.test(reuseId)) jobObj.reuse_from = reuseId;
         const job = JSON.stringify(jobObj);
         const r = await gh(env, `/actions/workflows/${MC_WF}/dispatches`, {
           method: 'POST', body: JSON.stringify({ ref: 'main', inputs: { job_id: id, job } }),
@@ -1174,9 +1183,9 @@ export default {
       }
       k = p.match(/^\/api\/mc\/trangthai\/([a-z0-9]+)$/);
       if (k) return json(await status(env, k[1], 'mc', MC_WF));
-      k = p.match(/^\/mc\/v\/([a-z0-9]+)(?:\/(tai|bia|bia_ngang|sheet|kenh|ngang|ngang_tai))?$/);
+      k = p.match(/^\/mc\/v\/([a-z0-9]+)(?:\/(tai|bia|bia_ngang|sheet|qa_scenes|kenh|ngang|ngang_tai))?$/);
       if (k) return videoProxy(req, env, k[1], k[2] === 'tai' ? '1' : k[2] || '', 'mc');
-      if (p === '/api/mc/ds') return json(await dsPhim(env, new URL(req.url), 'mc-', i => ({ ngang: !!i.file_ngang, khung: i.khung || 'doc', day: i.day || 'dat', scenes: i.scenes || 0, muse_ok: i.muse_ok || 0, subjects_ok: i.subjects_ok || 0, has_sheet: !!i.has_sheet, has_kenh: !!i.has_kenh, qa: i.qa || null, qa_audio: i.qa_audio || null, dang_kenh: i.dang_kenh || '' })));
+      if (p === '/api/mc/ds') return json(await dsPhim(env, new URL(req.url), 'mc-', i => ({ ngang: !!i.file_ngang, khung: i.khung || 'doc', day: i.day || 'dat', scenes: i.scenes || 0, muse_ok: i.muse_ok || 0, subjects_ok: i.subjects_ok || 0, puppets_ok: i.puppets_ok || 0, parts_ok: i.parts_ok || 0, reused_ok: i.reused_ok || 0, reuse_from: i.reuse_from || '', has_sheet: !!i.has_sheet, has_qa_scenes: !!i.has_qa_scenes, has_kenh: !!i.has_kenh, qa: i.qa || null, qa_audio: i.qa_audio || null, dang_kenh: i.dang_kenh || '' })));
       if (p === '/api/mc/xoa' && req.method === 'POST') {
         const id = String((await req.json()).id || '').replace(/[^a-z0-9]/g, '');
         const rel = id && await ghJson(env, `/releases/tags/mc-${id}`);

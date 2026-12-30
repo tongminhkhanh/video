@@ -390,6 +390,124 @@ def extract_palette(pil_imgs, k=5):
     return out
 
 
+def build_dense_scene_plan(cuts, duration, frames, times, transcript, max_scenes=12):
+    """Lập kế hoạch soi dày 3 khung/cảnh (Đầu 15% · Giữa 50% · Cuối 85%), đo Δ chuyển động & gắn lời thoại."""
+    dur = max(0.5, float(duration))
+    edges = sorted({round(max(0.0, min(dur, float(c))), 2) for c in (cuts or [])})
+    if not edges or edges[0] > 0.05:
+        edges = [0.0] + edges
+    if edges[-1] < dur - 0.05:
+        edges.append(round(dur, 2))
+    intervals = [(a, b) for a, b in zip(edges, edges[1:]) if (b - a) >= 0.2]
+    if not intervals:
+        intervals = [(0.0, dur)]
+    if len(intervals) > max_scenes:
+        idxs = np.linspace(0, len(intervals) - 1, max_scenes).round().astype(int)
+        intervals = [intervals[int(i)] for i in idxs]
+
+    t_arr = np.asarray(times, dtype=np.float32) if times else np.zeros((0,), dtype=np.float32)
+    segs = (transcript or {}).get('segments') or []
+
+    def _nearest_frame(target_t):
+        if not frames or t_arr.size == 0:
+            return None
+        ni = int(np.argmin(np.abs(t_arr - target_t)))
+        return frames[ni].astype(np.float32)
+
+    scene_breakdown = []
+    dense_entries = []
+    for idx, (a, b) in enumerate(intervals, 1):
+        ds = max(0.2, b - a)
+        t_start = round(max(0.05, min(dur - 0.05, a + ds * 0.15)), 2)
+        t_mid = round(max(0.05, min(dur - 0.05, a + ds * 0.50)), 2)
+        t_end = round(max(0.05, min(dur - 0.05, a + ds * 0.85)), 2)
+        f1 = _nearest_frame(t_start)
+        f2 = _nearest_frame(t_mid)
+        f3 = _nearest_frame(t_end)
+        d12 = float(np.mean(np.abs(f2 - f1))) if (f1 is not None and f2 is not None) else 0.0
+        d23 = float(np.mean(np.abs(f3 - f2))) if (f2 is not None and f3 is not None) else 0.0
+        mid_change = (d12 >= 18.0 or d23 >= 18.0)
+
+        snips = []
+        for s in segs:
+            smid = (float(s.get('start', 0.0)) + float(s.get('end', 0.0))) * 0.5
+            if (a - 0.15) <= smid <= (b + 0.15):
+                tx = str(s.get('text') or '').strip()
+                if tx:
+                    snips.append(tx)
+        snippet = ' '.join(snips)[:160]
+
+        scene_breakdown.append({
+            'scene': idx,
+            'start': round(a, 2),
+            'end': round(b, 2),
+            'dur': round(ds, 2),
+            'delta_12': round(d12, 1),
+            'delta_23': round(d23, 1),
+            'mid_change': bool(mid_change),
+            'times': [t_start, t_mid, t_end],
+            'text': snippet,
+        })
+        dense_entries.append((t_start, f'C{idx} Đầu'))
+        dense_entries.append((t_mid, f'C{idx} Giữa'))
+        dense_entries.append((t_end, f'C{idx} Cuối'))
+
+    return scene_breakdown, dense_entries
+
+
+def make_dense_contact_sheets(mp4_path, dense_entries, out_dir, cols=3, rows=4):
+    """Xuất 1–3 tờ ảnh lưới rộng ~1440px (mỗi hàng = 1 cảnh gồm 3 khung Đầu · Giữa · Cuối)."""
+    if not dense_entries:
+        return [], []
+    per_sheet = cols * rows
+    chunks = [dense_entries[i:i + per_sheet] for i in range(0, min(len(dense_entries), per_sheet * 3), per_sheet)]
+    all_imgs = []
+    sheet_files = []
+    f_badge = _font(22, 'Bold')
+
+    for si, chunk in enumerate(chunks):
+        imgs = []
+        for t, tag in chunk:
+            try:
+                imgs.append((t, tag, extract_frame_pil(mp4_path, t, max_w=480)))
+            except Exception:
+                pass
+        if not imgs:
+            continue
+        tw, th = imgs[0][2].size
+        cell_w = 1440 // cols
+        cell_h = max(180, int(round(cell_w * (th / max(1.0, float(tw))))))
+        used_rows = max(1, (len(imgs) + cols - 1) // cols)
+        pad = 8
+        W = cols * cell_w + (cols + 1) * pad
+        H = used_rows * cell_h + (used_rows + 1) * pad
+        sheet = Image.new('RGB', (W, H), (22, 18, 15))
+        draw = ImageDraw.Draw(sheet)
+
+        for i, (t, tag, im) in enumerate(imgs):
+            r, c = divmod(i, cols)
+            x = pad + c * (cell_w + pad)
+            y = pad + r * (cell_h + pad)
+            tile = im.resize((cell_w, cell_h), Image.LANCZOS)
+            sheet.paste(tile, (x, y))
+            mm, ss = divmod(int(round(t)), 60)
+            label = f'{tag}  {mm:02d}:{ss:02d}'
+            bbox = draw.textbbox((0, 0), label, font=f_badge)
+            lw = max(80, bbox[2] - bbox[0])
+            lh = max(20, bbox[3] - bbox[1])
+            bx, by = x + 10, y + 10
+            draw.rounded_rectangle((bx, by, bx + lw + 22, by + lh + 14), radius=9, fill=(15, 12, 10))
+            draw.text((bx + 11, by + 6), label, fill=(255, 210, 58), font=f_badge)
+
+        fn = 'contact_sheet.jpg' if si == 0 else f'contact_sheet_{si + 1}.jpg'
+        out_path = os.path.join(out_dir, fn)
+        sheet.save(out_path, quality=88)
+        sheet_files.append(fn)
+        all_imgs.extend([im for _t, _tag, im in imgs])
+
+    return all_imgs, sheet_files
+
+
 def make_contact_sheet(mp4_path, key_times, out_path, cols=4, rows=3):
     """Xuất ảnh lưới 12 khung hình (rộng 1440px) kèm mốc giây và số thứ tự cảnh."""
     imgs = []
@@ -637,36 +755,60 @@ def extract_render_dna(frames, key_imgs, palette, stats, transcript, meta):
     }
 
 
-def build_analysis_prompt(meta, stats, transcript, palette, rec_mode, new_topic='', source_url='', render_dna=None):
+def _format_scene_breakdown(scene_breakdown):
+    if not scene_breakdown:
+        return ''
+    lines = []
+    for sb in scene_breakdown:
+        flag = ' [BIẾN ĐỔI GIỮA CẢNH]' if sb.get('mid_change') else ''
+        tx = f' | "{sb["text"]}"' if sb.get('text') else ''
+        lines.append(
+            f"- C{sb['scene']} [{sb['start']:05.1f}s - {sb['end']:05.1f}s, {sb['dur']:.1f}s] "
+            f"Δ12={sb['delta_12']:.1f} Δ23={sb['delta_23']:.1f}{flag}{tx}"
+        )
+    return '\n'.join(lines)
+
+
+def build_analysis_prompt(meta, stats, transcript, palette, rec_mode, new_topic='', source_url='', render_dna=None, scene_breakdown=None, sheet_count=1):
     mode_label, mode_fmt = MODE_RULES.get(rec_mode, MODE_RULES['kham_pha'])
     seg_lines = []
     for s in (transcript.get('segments') or [])[:40]:
         seg_lines.append(f"[{s['start']:05.1f}s - {s['end']:05.1f}s] {s['text']}")
-    tr_block = '\n'.join(seg_lines) if seg_lines else '(Video không có lời thoại rõ hoặc chỉ có nhạc nền — hãy đọc kỹ ảnh lưới 12 khung.)'
+    tr_block = '\n'.join(seg_lines) if seg_lines else '(Video không có lời thoại rõ hoặc chỉ có nhạc nền — hãy đọc kỹ bộ ảnh lưới từng cảnh.)'
+    sb_block = _format_scene_breakdown(scene_breakdown)
+    sb_section = f"\nDIỄN BIẾN TỪNG CẢNH (Đầu -> Giữa -> Cuối):\n{sb_block}\n" if sb_block else ''
+    sheet_note = (
+        f"bộ {sheet_count} ảnh lưới contact_sheet*.jpg (mỗi hàng = 1 cảnh gồm 3 khung Đầu 15% · Giữa 50% · Cuối 85%)"
+        if sheet_count > 1
+        else "ảnh lưới contact_sheet.jpg (mỗi hàng = 1 cảnh gồm 3 khung Đầu 15% · Giữa 50% · Cuối 85%)"
+    )
     topic_line = f'CHỦ ĐỀ MỚI MUỐN VIẾT LẠI: {new_topic.strip()}' if (new_topic or '').strip() else 'CHỦ ĐỀ MỚI: tự gợi ý 1 chủ đề mới nguyên bản cùng ngách (không sao chép nội dung gốc).'
     src_line = f'Nguồn tham khảo: {source_url}' if source_url else 'Nguồn tham khảo: file .mp4 tải lên'
     dna_json = json.dumps(render_dna, ensure_ascii=False) if render_dna else 'null'
 
     return (
-        f"Bạn là đạo diễn biên kịch video ngắn triệu view. Hãy giải phẫu DNA của video đối thủ bên dưới (đính kèm ảnh lưới 12 khung hình contact_sheet.jpg) để HỌC CÔNG THỨC nhịp điệu/hình ảnh, KHÔNG sao chép nội dung gốc.\n\n"
+        f"Bạn là đạo diễn biên kịch video ngắn triệu view. Hãy giải phẫu DNA của video đối thủ bên dưới (đính kèm {sheet_note}) để XÂY DỰNG BỘ SKILL / CÔNG THỨC TÁI DÙNG về nhịp điệu, diễn biến trong cảnh và hình ảnh, KHÔNG sao chép nội dung gốc.\n\n"
         f"{src_line}\n"
         f"SỐ LIỆU ĐO THẬT:\n"
         f"- Thời lượng: {meta['duration']}s | Khung hình: {meta['aspect']} ({meta['width']}x{meta['height']})\n"
         f"- Số lần cắt cảnh ước tính: {stats['scene_count']} cảnh (trung bình {stats['avg_shot_sec']}s/cảnh, mức chuyển động {stats['motion_score']}/100)\n"
         f"- Tốc độ đọc: {stats['words_per_sec']} chữ/giây | Trung bình {stats['avg_words_per_shot']} chữ/cảnh | Ngôn ngữ gốc: {transcript.get('language') or 'chưa rõ'}\n"
-        f"- Hook 3 giây đầu: {transcript.get('hook_3s') or '(xem khung #1-#2 trên contact sheet)'}\n"
-        f"- Bảng 5 màu chủ đạo: {', '.join(palette)}\n\n"
+        f"- Hook 3 giây đầu: {transcript.get('hook_3s') or '(xem hàng C1 Đầu/Giữa/Cuối trên ảnh lưới)'}\n"
+        f"- Bảng 5 màu chủ đạo: {', '.join(palette)}\n"
+        f"{sb_section}\n"
         f"LỜI THOẠI GỐC THEO MỐC GIÂY:\n{tr_block}\n\n"
         f"CHẾ ĐỘ XƯỞNG ĐÍCH: {mode_label}\n"
         f"{mode_fmt}\n"
         f"{topic_line}\n\n"
         f"HÃY TRẢ VỀ ĐÚNG 2 PHẦN:\n"
-        f"PHẦN 1 — KHỐI JSON CÔNG THỨC (bọc trong ```json ... ``` để tôi dán 1 chạm vào Kho Công Thức trên /hoc-video — GIỮ NGUYÊN trường render_dna đo tự động bên dưới):\n"
+        f"PHẦN 1 — KHỐI JSON SKILL BLUEPRINT ĐẦY ĐỦ (bọc trong ```json ... ``` để tôi dán 1 chạm vào Kho Công Thức trên /hoc-video — GIỮ NGUYÊN trường render_dna đo tự động bên dưới):\n"
         f"{{\n"
         f'  "name": "<Tên công thức ngắn dễ nhớ>",\n'
         f'  "mode": "{rec_mode}",\n'
         f'  "hook_rule": "<Công thức Hook 3s học được>",\n'
         f'  "pacing_rule": "<Nhịp cắt cảnh & độ dài câu theo số liệu thật>",\n'
+        f'  "beat_formula": "<Khung nhịp từng cảnh 1->N, nêu rõ cảnh nào biến đổi giữa cảnh>",\n'
+        f'  "part_list": ["<ten_bo_phan = English isolated white-bg description for recurring character/object/state>", "<ten_bo_phan_2 = ...>"],\n'
         f'  "visual_style": "<Chuỗi phong cách tiếng Anh chuẩn cho Muse, no text, no numbers, no watermark>",\n'
         f'  "camera_rule": "<Quy luật luân phiên góc máy / bố cục>",\n'
         f'  "caption_rule": "<Vị trí & kiểu phụ đề / thẻ số liệu>",\n'
@@ -675,24 +817,33 @@ def build_analysis_prompt(meta, stats, transcript, palette, rec_mode, new_topic=
         f'  "render_dna": {dna_json}\n'
         f"}}\n\n"
         f"PHẦN 2 — KỊCH BẢN MỚI 100% ÁP ĐÚNG CÔNG THỨC TRÊN:\n"
-        f"Viết đúng cú pháp của chế độ {mode_label} (không markdown **, mọi con số trong lời đọc viết bằng chữ)."
+        f"Viết đúng cú pháp của chế độ {mode_label} (nếu là mat_cat có nhân vật/vật thể lặp lại thì khai báo BỘ PHẬN: và DÙNG: ... | doi_sang: ..., không markdown **, mọi con số trong lời đọc viết bằng chữ)."
     )
 
 
 def analyze_video(mp4_path, out_dir, target_mode='auto', new_topic='', source_url='', title=''):
-    """Phân tích toàn diện 1 file video .mp4 và ghi info.json + contact_sheet.jpg + phan_tich.txt."""
+    """Phân tích toàn diện 1 file video .mp4 và ghi info.json + 1-3 tờ contact_sheet*.jpg + phan_tich.txt."""
     os.makedirs(out_dir, exist_ok=True)
     meta = probe_video(mp4_path)
     frames, times = _sample_frames_rgb(mp4_path, meta['duration'])
     cuts, scene_count, avg_shot_sec, motion_score = detect_scene_cuts(frames, times, meta['duration'])
-    key_times = pick_keyframe_times(cuts, meta['duration'], count=12)
-    sheet_path = os.path.join(out_dir, 'contact_sheet.jpg')
-    key_imgs, has_sheet = make_contact_sheet(mp4_path, key_times, sheet_path)
-    palette = extract_palette(key_imgs, k=5)
 
     with tempfile.TemporaryDirectory() as work_tr:
         tr = transcribe_video(mp4_path, work_tr)
 
+    scene_breakdown, dense_entries = build_dense_scene_plan(cuts, meta['duration'], frames, times, tr, max_scenes=12)
+    key_imgs, sheet_files = make_dense_contact_sheets(mp4_path, dense_entries, out_dir, cols=3, rows=4)
+    has_sheet = bool(sheet_files)
+    frame_count = len(key_imgs)
+    if not key_imgs:
+        key_times = pick_keyframe_times(cuts, meta['duration'], count=12)
+        sheet_path = os.path.join(out_dir, 'contact_sheet.jpg')
+        key_imgs, has_sheet = make_contact_sheet(mp4_path, key_times, sheet_path)
+        sheet_files = ['contact_sheet.jpg'] if has_sheet else []
+        frame_count = len(key_imgs)
+    sheet_count = len(sheet_files)
+
+    palette = extract_palette(key_imgs, k=5)
     dur = max(0.5, float(meta['duration']))
     wps = round(tr['word_count'] / dur, 2) if tr['word_count'] else 0.0
     awps = round(tr['word_count'] / max(1, scene_count), 1) if tr['word_count'] else 0.0
@@ -706,26 +857,33 @@ def analyze_video(mp4_path, out_dir, target_mode='auto', new_topic='', source_ur
     }
     rec_mode = recommend_mode(target_mode, tr['full_text'], avg_shot_sec)
     render_dna = extract_render_dna(frames, key_imgs, palette, stats, tr, meta)
-    analysis_prompt = build_analysis_prompt(meta, stats, tr, palette, rec_mode, new_topic=new_topic, source_url=source_url, render_dna=render_dna)
+    analysis_prompt = build_analysis_prompt(
+        meta, stats, tr, palette, rec_mode,
+        new_topic=new_topic, source_url=source_url, render_dna=render_dna,
+        scene_breakdown=scene_breakdown, sheet_count=max(1, sheet_count),
+    )
 
     txt_path = os.path.join(out_dir, 'phan_tich.txt')
     report_lines = [
         f"BÁO CÁO GIẢI PHẪU VIDEO ĐỐI THỦ: {title or 'Video đối thủ'}",
         f"Nguồn: {source_url or 'file nội bộ'}",
         f"Thời lượng: {meta['duration']}s | Khung: {meta['aspect']} ({meta['width']}x{meta['height']}) | FPS: {meta['fps']}",
-        f"Số cảnh ước tính: {scene_count} | TB {avg_shot_sec}s/cảnh | Chuyển động: {motion_score}/100",
+        f"Số cảnh ước tính: {scene_count} | TB {avg_shot_sec}s/cảnh | Chuyển động: {motion_score}/100 | Lưới soi dày: {frame_count} khung ({sheet_count} tờ)",
         f"Lời thoại: {tr['word_count']} từ ({wps} chữ/giây, TB {awps} chữ/cảnh) | Ngôn ngữ: {tr['language'] or 'chưa rõ'}",
         f"Bảng 5 màu: {', '.join(palette)}",
         f"Khuôn DNA tự động: layout={render_dna['layout']} | ground_y={render_dna['ground_y_ratio']} | sub_y={render_dna['sub_y_ratio']} | tts_rate={render_dna['tts_rate']} | accent={render_dna['sub_active_color']} | trans={render_dna['transition_default']}",
         f"Gợi ý chế độ xưởng: {rec_mode}",
         '',
-        '--- LỜI THOẠI THEO MỐC GIÂY ---',
+        '--- DIỄN BIẾN TỪNG CẢNH (ĐẦU -> GIỮA -> CUỐI) ---',
     ]
+    sb_txt = _format_scene_breakdown(scene_breakdown)
+    report_lines.append(sb_txt if sb_txt else '(Chưa có bảng diễn biến cảnh.)')
+    report_lines.extend(['', '--- LỜI THOẠI THEO MỐC GIÂY ---'])
     for s in tr['segments']:
         report_lines.append(f"[{s['start']:05.1f}s - {s['end']:05.1f}s] {s['text']}")
     if not tr['segments']:
         report_lines.append('(Không phát hiện lời thoại rõ.)')
-    report_lines.extend(['', '--- LỆNH GIẢI PHẪU & VIẾT LẠI PROMPT ---', analysis_prompt])
+    report_lines.extend(['', '--- LỆNH GIẢI PHẪU & SKILL BLUEPRINT ---', analysis_prompt])
     with open(txt_path, 'w', encoding='utf-8') as f:
         f.write('\n'.join(report_lines))
 
@@ -749,16 +907,19 @@ def analyze_video(mp4_path, out_dir, target_mode='auto', new_topic='', source_ur
         'avg_words_per_shot': awps,
         'hook_3s': tr['hook_3s'],
         'segments': tr['segments'][:80],
+        'scene_breakdown': scene_breakdown,
         'palette': palette,
         'render_dna': render_dna,
         'recommended_mode': rec_mode,
         'has_sheet': bool(has_sheet),
+        'sheet_count': sheet_count,
+        'frame_count': frame_count,
         'has_txt': True,
         'analysis_prompt': analysis_prompt,
     }
     with open(os.path.join(out_dir, 'info.json'), 'w', encoding='utf-8') as f:
         json.dump(info, f, ensure_ascii=False, indent=1)
-    log(f'HOÀN TẤT PHÂN TÍCH: {scene_count} cảnh | {avg_shot_sec}s/cảnh | {wps} chữ/s | mode={rec_mode} | sheet={has_sheet}')
+    log(f'HOÀN TẤT PHÂN TÍCH: {scene_count} cảnh | {frame_count} khung ({sheet_count} tờ) | {avg_shot_sec}s/cảnh | {wps} chữ/s | mode={rec_mode}')
     return info
 
 

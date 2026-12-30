@@ -129,8 +129,12 @@
 
     <div class="card">
       <h2>Bước 2. Kịch bản Mặt cắt Comic 2D &amp; xuất video</h2>
-      <p class="muted">Hỗ trợ <code>ĐÁY: dat|bien|co_the|ky_thuat|hoc_duong</code>, <code>TIÊU ĐỀ:</code>, <code>CỠ: toan_canh|can_canh|cat_ngang</code>, <code>MÀU TĐ: do|vang|xanh|trang</code>, <code>MÔ HÌNH: muse</code> + <code>ẢNH:</code>, <code>NHÂN VẬT: nong_dan|hoc_sinh|ky_su|bac_si|dan_thuong | hanh_dong: ... | bieu_cam: ... | vi_tri: trai|giua|phai</code>, <code>NHÂN VẬT MUSE: &lt;mô tả nền trắng&gt; | DONG: vay_tay|di_bo|nhay_mua|chay|giai_thich</code>, <code>VẬT LÝ: hat_roi|tuong_do|bap_benh|con_lac|bong_nay</code>, <code>BIẾN HÌNH: A -&gt; B</code>, <code>STICKER: bong_den|trai_tim|canh_bao|ngoi_sao|tich_xanh|dong_ho @ x,y</code>, <code>SỐ ĐẾM: 0 -&gt; 600 đơn vị</code>, <code>CHUYỂN: cat|mo_dan|truot_ngang|zoom_xuyen</code>, <code>CHỦ THỂ: &lt;mô tả&gt; | DONG: &lt;19 kiểu&gt;</code>, <code>HIỆU ỨNG: &lt;16 kiểu gồm net_tay, hat_chay, bot_khi, lua...&gt;</code>, <code>CHÚ THÍCH: Nhãn @ x,y -&gt; tx,ty | tu: &lt;từ khóa&gt;</code> và <code>KỂ:</code>.</p>
-      <textarea id="script" oninput="onScript()" placeholder="TÊN: ...&#10;ĐÁY: ky_thuat&#10;BẢNG MÀU: khoa_hoc&#10;&#10;TIÊU ĐỀ: KHÔNG BỐC MÙI?&#10;CỠ: cat_ngang&#10;MÔ HÌNH: muse&#10;ẢNH: ...&#10;CHỦ THỂ: ... | DONG: noi_nuoc&#10;CHÚ THÍCH: nút nước chặn @ 0.50,0.45 -> 0.50,0.60&#10;KỂ: ..."></textarea>
+      <p class="muted">Hỗ trợ <code>BỘ PHẬN: &lt;tên&gt; = &lt;mô tả nền trắng&gt;</code> (vẽ 1 lần, tái dùng xuyên suốt), <code>DÙNG: &lt;tên&gt; @ x,y | DONG: ... | co: ... | doi_sang: &lt;tên2&gt; | luc: 0.5</code> (đổi trạng thái giữa cảnh), <code>ĐÁY: dat|bien|co_the|ky_thuat|hoc_duong</code>, <code>TIÊU ĐỀ:</code>, <code>CỠ: toan_canh|can_canh|cat_ngang</code>, <code>MÀU TĐ: do|vang|xanh|trang</code>, <code>MÔ HÌNH: muse</code> + <code>ẢNH:</code>, <code>NHÂN VẬT:</code>, <code>NHÂN VẬT MUSE:</code>, <code>VẬT LÝ:</code>, <code>BIẾN HÌNH: A -&gt; B</code>, <code>STICKER:</code>, <code>SỐ ĐẾM:</code>, <code>CHUYỂN:</code>, <code>CHỦ THỂ:</code>, <code>HIỆU ỨNG:</code>, <code>CHÚ THÍCH: Nhãn @ x,y -&gt; tx,ty | tu: &lt;từ khóa&gt;</code> và <code>KỂ:</code>.</p>
+      <div id="reuseBar" class="ok hide" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+        <span>Đang sửa từ video <b id="reuseIdTxt"></b> — tự động <b>giữ nguyên ảnh Muse đẹp cũ</b> của các cảnh không đổi (tiết kiệm thời gian &amp; lượt vẽ).</span>
+        <button class="btn ghost sm" type="button" onclick="clearReuse()">Bỏ giữ ảnh cũ</button>
+      </div>
+      <textarea id="script" oninput="onScript()" placeholder="TÊN: ...&#10;ĐÁY: ky_thuat&#10;BẢNG MÀU: khoa_hoc&#10;BỘ PHẬN: nhan_vat_vui = cute cartoon dog smiling on pure white background&#10;&#10;TIÊU ĐỀ: KHÔNG BỐC MÙI?&#10;CỠ: cat_ngang&#10;MÔ HÌNH: muse&#10;ẢNH: ...&#10;DÙNG: nhan_vat_vui @ 0.50,0.56 | DONG: bat_nay&#10;CHÚ THÍCH: nút nước chặn @ 0.50,0.45 -> 0.50,0.60&#10;KỂ: ..."></textarea>
       <p class="muted" id="stats" style="margin:6px 0 0"></p>
 
       <label>Khung hình</label>
@@ -383,7 +387,8 @@ KỂ: Đủ năm công nghệ hoạt hình chạy mượt ngay trên web! Bạn 
 
 let KHUNG = localStorage.getItem('mc_khung') || 'doc';
 let SUB_MODE = localStorage.getItem('mc_sub') || 'viral';
-let NHAC = [], DONE_TITLES = [], STYLE_PRESETS = [], POLL = null;
+let NHAC = [], DONE_TITLES = [], STYLE_PRESETS = [], POLL = null, REUSE_FROM = '';
+window._mcItems = {};
 
 function curTopic() { return TOPICS[$('topic').value] || TOPICS.tu_do; }
 function onTopic() {
@@ -455,6 +460,8 @@ QUY TẮC HÌNH ẢNH COMIC 2D & 6 NHỊP BẮT BUỘC:
   · BIẾN HÌNH: giot_nuoc|may|tia_set|ngoi_nha|trai_tim|rang|cay|banh_rang|mat_troi|ca|ngon_lua|bong_den -> <hình đích> [@ 0.80,0.34]
   · STICKER: bong_den|trai_tim|canh_bao|ngoi_sao|tich_xanh|dong_ho @ x,y
   · SỐ ĐẾM: 0 -> 600 <đơn vị> và CHUYỂN: cat|mo_dan|truot_ngang|zoom_xuyen
+  · BỘ PHẬN tái dùng (vẽ 1 lần đầu kịch bản, tối đa 8 bộ phận): BỘ PHẬN: <ten_khong_dau> = <mô tả tiếng Anh 1 vật/biểu cảm trên nền trắng>
+  · DÙNG bộ phận trong cảnh (tối đa 3): DÙNG: <ten> @ x,y | DONG: tinh|<19 kiểu động> | co: 0.4..1.8 | doi_sang: <ten_2> | luc: 0.50 (đổi biểu cảm/trạng thái mượt giữa cảnh!)
   · CHỦ THỂ: <1 vật nền trắng> | DONG: noi_nuoc|chay_ngang|bom_nhip|bay_luon|roi_xuong|xoay_tron|lac_lu|rung_lac|bat_nay|truot_doc|phong_to|cat_mo|nen_gian|quy_dao|song_luon|do_nghieng|keo_day|moc_len|tach_doi
 4) Cấu trúc 6 nhịp: Hook nghịch lý 3s (<= 14 chữ) -> Bối cảnh -> Cách cũ/Biến cố -> Tư duy đảo ngược -> Giải thích cơ chế 2 bước -> Số liệu quy mô + câu hỏi mở kéo bình luận.
 
@@ -462,6 +469,7 @@ QUY TẮC HÌNH ẢNH COMIC 2D & 6 NHỊP BẮT BUỘC:
 TÊN: <Tiêu đề dưới 58 ký tự>
 ĐÁY: ${day}
 BẢNG MÀU: ${pal}
+BỘ PHẬN: <tùy chọn: ten_1 = isolated comic object/character on pure white background>
 
 TIÊU ĐỀ: <Chữ in hoa ngắn <= 20 ký tự trên bầu trời>
 CỠ: <toan_canh | can_canh | cat_ngang>
@@ -469,6 +477,7 @@ MÀU TĐ: <do | vang | xanh | trang>
 CHUYỂN: <tùy chọn: cat | mo_dan | truot_ngang | zoom_xuyen>
 MÔ HÌNH: muse
 ẢNH: <English 2D comic cutaway description without text>
+DÙNG: <tùy chọn: ten_1 @ 0.50,0.56 | DONG: bat_nay | doi_sang: ten_2 | luc: 0.5>
 NHÂN VẬT: <tùy chọn>
 NHÂN VẬT MUSE: <tùy chọn>
 VẬT LÝ: <tùy chọn>
@@ -498,11 +507,12 @@ CHƯA viết kịch bản. Tôi sẽ chọn số rồi nhắn tiếp.`;
 }
 
 function copyPolish(btn) {
-  const prompt = `Hãy nâng cấp kịch bản Mặt cắt Comic 2D ở trên (giữ đúng định dạng ĐÁY / TIÊU ĐỀ / CỠ / MÀU TĐ / CHUYỂN / MÔ HÌNH / ẢNH / NHÂN VẬT / NHÂN VẬT MUSE / VẬT LÝ / BIẾN HÌNH / STICKER / SỐ ĐẾM / CHỦ THỂ / NƯỚC / HIỆU ỨNG / CHÚ THÍCH / MŨI TÊN / KỂ):
+  const prompt = `Hãy nâng cấp kịch bản Mặt cắt Comic 2D ở trên (giữ đúng định dạng ĐÁY / BỘ PHẬN / TIÊU ĐỀ / CỠ / MÀU TĐ / CHUYỂN / MÔ HÌNH / ẢNH / DÙNG / NHÂN VẬT / NHÂN VẬT MUSE / VẬT LÝ / BIẾN HÌNH / STICKER / SỐ ĐẾM / CHỦ THỂ / NƯỚC / HIỆU ỨNG / CHÚ THÍCH / MŨI TÊN / KỂ):
 1) Hook cảnh 1 gọn dưới 14 chữ, tạo nghịch lý ngay.
 2) Cắt gọn mỗi dòng KỂ còn 15–25 chữ tự nhiên, con số viết bằng chữ.
-3) Luân phiên CỠ: toan_canh/can_canh/cat_ngang; rút gọn ẢNH: (không lặp style boilerplate vì hệ thống tự gắn sẵn), giữ vùng trời trống 24% phía trên cho tiêu đề.
-4) Gỡ NHÂN VẬT: vector trên cảnh MÔ HÌNH: muse (dùng NHÂN VẬT MUSE: hoặc để Muse tự vẽ người); gỡ NƯỚC: phẳng trên cảnh ống/bình khép kín; dùng CAM: rung thay vì HIỆU ỨNG: rung_lac; mỗi cảnh tối đa 1 điểm nhấn phụ sạch mắt (BIẾN HÌNH góc @ 0.80,0.34, hoặc 1 STICKER, hoặc SỐ ĐẾM, hoặc 1 CHỦ THỂ) và đảm bảo cảnh cuối có câu hỏi mở.${presetBlock(curStylePreset())}`;
+3) Nếu có nhân vật/đạo cụ lặp lại >= 2 cảnh, tách ra BỘ PHẬN: <ten> = <mô tả nền trắng> ở đầu kịch bản và gắn DÙNG: ... | doi_sang: ... | luc: 0.5 ở cảnh biến đổi.
+4) Luân phiên CỠ: toan_canh/can_canh/cat_ngang; rút gọn ẢNH: (không lặp style boilerplate vì hệ thống tự gắn sẵn), giữ vùng trời trống 24% phía trên cho tiêu đề.
+5) Gỡ NHÂN VẬT: vector trên cảnh MÔ HÌNH: muse (dùng NHÂN VẬT MUSE: hoặc DÙNG:); gỡ NƯỚC: phẳng trên cảnh ống/bình khép kín; dùng CAM: rung thay vì HIỆU ỨNG: rung_lac; mỗi cảnh tối đa 1 điểm nhấn phụ sạch mắt và đảm bảo cảnh cuối có câu hỏi mở.${presetBlock(curStylePreset())}`;
   copyTxt(prompt, btn, 'Đã chép lệnh siết nhịp!');
 }
 
@@ -520,7 +530,45 @@ function setSub(m) {
   $('sPop').classList.toggle('on', SUB_MODE === 'pop');
   $('sOff').classList.toggle('on', SUB_MODE === 'off');
 }
+function setReuse(id) {
+  REUSE_FROM = String(id || '').replace(/[^a-z0-9]/g, '');
+  if (REUSE_FROM) {
+    $('reuseIdTxt').textContent = REUSE_FROM;
+    $('reuseBar').classList.remove('hide');
+  } else {
+    $('reuseBar').classList.add('hide');
+  }
+}
+function clearReuse() { setReuse(''); }
+async function editReuse(id) {
+  let it = window._mcItems[id] || null;
+  let sc = (it && it.script) ? it.script : '';
+  if (!sc) {
+    try {
+      const s = await api('/api/mc/trangthai/' + id);
+      if (s && s.info && s.info.script) sc = s.info.script;
+    } catch (e) {}
+  }
+  if (!sc) return alert('Video này không có sẵn kịch bản gốc để sửa lại.');
+  $('script').value = sc;
+  onScript();
+  setReuse(id);
+  $('script').scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+async function copyAuditPrompt(id, btn) {
+  let it = window._mcItems[id] || null;
+  let sc = (it && it.script) ? it.script : '';
+  if (!sc) {
+    try {
+      const s = await api('/api/mc/trangthai/' + id);
+      if (s && s.info && s.info.script) sc = s.info.script;
+    } catch (e) {}
+  }
+  const prompt = `Tôi đính kèm ảnh qa_scenes.jpg (mỗi ô = 1 cảnh rõ nét của video vừa dựng mã ${id}). Hãy đóng vai đạo diễn QA soi kỹ từng cảnh:\n1) Phát hiện lỗi chồng chữ, che mặt nhân vật, mũi tên chỉ sai, chú thích lệch, bộ phận quá to/nhỏ hoặc cảnh thừa.\n2) Liệt kê ngắn gọn lỗi theo từng số cảnh (Cảnh 1, Cảnh 2...).\n3) Trả lại TOÀN BỘ kịch bản Mặt cắt Comic 2D đã sửa lỗi. QUAN TRỌNG: với những cảnh đã đẹp, HÃY GIỮ NGUYÊN NGUYÊN VĂN dòng ẢNH: và BỘ PHẬN: (không đổi dù chỉ 1 chữ) để máy chủ tái dùng 100% ảnh cũ, chỉ vẽ lại đúng cảnh cần sửa.\n\nKỊCH BẢN HIỆN TẠI:\n${sc || '(chưa có kịch bản — hãy dán kịch bản vào đây)'}`;
+  copyTxt(prompt, btn, 'Đã chép lệnh soi lỗi!');
+}
 function loadSample(k) {
+  clearReuse();
   $('script').value = SAMPLES[k] || SAMPLES.ong_nuoc;
   if (k === 'sau_rang') { $('dayType').value = 'co_the'; $('palette').value = 'khoa_hoc'; }
   else if (k === 'nha_phao') { $('dayType').value = 'dat'; $('palette').value = 'tan_hoa'; }
@@ -535,10 +583,11 @@ function onScript() {
   const scs = (t.match(/^(?:TIÊU ĐỀ|TIEU DE|TĐ|TD)\s*:/gim) || []).length;
   const muses = (t.match(/^(?:MÔ HÌNH|MO HINH)\s*:\s*muse/gim) || []).length;
   const subs = (t.match(/^(?:CHỦ THỂ|CHU THE|SUBJECT)\s*:/gim) || []).length;
+  const parts = (t.match(/^(?:BỘ PHẬN|BO PHAN|PART|KIT)\s*:/gim) || []).length;
   const chars = (t.match(/^(?:NHÂN VẬT|NHAN VAT|CHAR)\s*:/gim) || []).length;
   const pups = (t.match(/^(?:NHÂN VẬT MUSE|NHAN VAT MUSE|PUPPET)\s*:/gim) || []).length;
   const words = (t.match(/^(?:KỂ|KE|SAY|LỜI|LOI)\s*:.*/gim) || []).join(' ').split(/\s+/).filter(Boolean).length;
-  $('stats').textContent = scs ? `Ước tính: ${Math.min(14, scs)} cảnh (${muses} Muse · ${subs} chủ thể · ${chars} nhân vật · ${pups} rối Muse) · ~${Math.max(10, Math.round(words / 3.4))} giây` : 'Chưa có cảnh nào.';
+  $('stats').textContent = scs ? `Ước tính: ${Math.min(14, scs)} cảnh (${muses} Muse · ${parts} bộ phận · ${subs} chủ thể · ${chars} nhân vật · ${pups} rối Muse) · ~${Math.max(10, Math.round(words / 3.4))} giây` : 'Chưa có cảnh nào.';
 }
 
 function nhacKey(x) { return x && typeof x === 'object' ? (x.key || x.id || x.name || '') : String(x || ''); }
@@ -604,15 +653,20 @@ function qaBadge(qa) {
     : `<span class="badge wb" title="${escH((qa.warnings || []).join(' | '))}">QA cảnh báo</span>`;
 }
 function renderResult(id, info) {
+  window._mcItems[id] = info;
   const hasDoc = !!(info.file || info.khung === 'doc' || info.khung === 'ca_hai');
   const hasNgang = !!(info.file_ngang || info.khung === 'ngang' || info.khung === 'ca_hai');
   const extras = [];
   if (info.muse_ok) extras.push(`${info.muse_ok} Muse`);
+  if (info.parts_ok) extras.push(`${info.parts_ok} bộ phận`);
   if (info.subjects_ok) extras.push(`${info.subjects_ok} chủ thể`);
   if (info.puppets_ok) extras.push(`${info.puppets_ok} rối Muse`);
+  if (info.reused_ok) extras.push(`${info.reused_ok} giữ ảnh cũ`);
   let html = `<div class="ok">Xong: <b>${escH(info.title || 'Mặt cắt Comic 2D')}</b> · ${info.scenes || 0} cảnh${extras.length ? ` (${extras.join(', ')})` : ''} · ${Math.round(info.seconds || 0)}s ${qaBadge(info.qa)}</div>`;
-  if (hasDoc) html += `<p style="margin:8px 0 4px"><b>Bản dọc 9:16</b></p><video controls playsinline src="/mc/v/${id}"></video><p class="row"><a class="btn" href="/mc/v/${id}/tai">Lưu video dọc</a> <a class="btn or" href="/mc/v/${id}/bia">Thumbnail 9:16</a>${info.has_sheet ? ` <a class="btn ghost" href="/mc/v/${id}/sheet">Soi lưới cảnh</a>` : ''}</p>`;
-  if (hasNgang) html += `<p style="margin:12px 0 4px"><b>Bản ngang 16:9</b></p><video controls playsinline src="/mc/v/${id}/ngang"></video><p class="row"><a class="btn" href="/mc/v/${id}/ngang_tai">Lưu video ngang</a> <a class="btn or" href="/mc/v/${id}/bia_ngang">Thumbnail 16:9</a>${info.has_sheet && !hasDoc ? ` <a class="btn ghost" href="/mc/v/${id}/sheet">Soi lưới cảnh</a>` : ''}</p>`;
+  if (hasDoc) html += `<p style="margin:8px 0 4px"><b>Bản dọc 9:16</b></p><video controls playsinline src="/mc/v/${id}"></video><p class="row"><a class="btn" href="/mc/v/${id}/tai">Lưu video dọc</a> <a class="btn or" href="/mc/v/${id}/bia">Thumbnail 9:16</a>${info.has_qa_scenes ? ` <a class="btn ghost" href="/mc/v/${id}/qa_scenes" target="_blank">Soi từng cảnh (lớn)</a>` : ''}${info.has_sheet ? ` <a class="btn ghost" href="/mc/v/${id}/sheet">Lưới nhỏ</a>` : ''}</p>`;
+  if (hasNgang) html += `<p style="margin:12px 0 4px"><b>Bản ngang 16:9</b></p><video controls playsinline src="/mc/v/${id}/ngang"></video><p class="row"><a class="btn" href="/mc/v/${id}/ngang_tai">Lưu video ngang</a> <a class="btn or" href="/mc/v/${id}/bia_ngang">Thumbnail 16:9</a>${info.has_qa_scenes && !hasDoc ? ` <a class="btn ghost" href="/mc/v/${id}/qa_scenes" target="_blank">Soi từng cảnh (lớn)</a>` : ''}${info.has_sheet && !hasDoc ? ` <a class="btn ghost" href="/mc/v/${id}/sheet">Lưới nhỏ</a>` : ''}</p>`;
+  if (info.has_qa_scenes) html += `<div style="margin:10px 0"><small class="muted"><b>Bảng QA từng cảnh</b> (bấm để phóng to kiểm tra chữ, mũi tên, bộ phận):</small><img src="/mc/v/${id}/qa_scenes" alt="Soi từng cảnh" style="width:100%;border-radius:12px;border:1px solid var(--line);margin-top:4px;cursor:pointer" onclick="window.xemTo&&window.xemTo('/mc/v/${id}/qa_scenes')"></div>`;
+  html += `<p class="row" style="margin:8px 0"><button class="btn or sm" type="button" onclick="editReuse('${escH(id)}')">Sửa &amp; Dựng lại (giữ ảnh đẹp)</button><button class="btn ghost sm" type="button" onclick="copyAuditPrompt('${escH(id)}', this)">Chép lệnh AI soi lỗi</button></p>`;
   if (info.dang_kenh) html += `<label>Gói đăng kênh</label><textarea style="min-height:150px;font-family:inherit" readonly>${escH(info.dang_kenh)}</textarea><p class="row" style="margin-top:6px"><a class="btn ghost sm" href="/mc/v/${id}/kenh">Tải dang_kenh.txt</a></p>`;
   return html;
 }
@@ -639,8 +693,10 @@ async function make() {
         foley: $('foley').checked,
         render_dna: (sp && sp.render_dna) ? sp.render_dna : null,
         style_override: (sp && sp.visual_style) ? sp.visual_style : '',
+        reuse_from: REUSE_FROM || '',
       }),
     });
+    clearReuse();
     localStorage.setItem('mc_job', j.id);
     watch(j.id);
   } catch (e) {
@@ -670,15 +726,22 @@ async function loadList() {
   try {
     const d = await api(window.dsUrl ? window.dsUrl('/api/mc/ds') : '/api/mc/ds');
     const items = d.items || [];
+    items.forEach(it => { window._mcItems[it.id] = it; });
     DONE_TITLES = items.map(it => it.title).filter(Boolean);
     $('list').innerHTML = items.length ? items.map(it => {
       const k = it.khung || (it.ngang ? 'ca_hai' : 'doc');
       const hasDoc = k === 'doc' || k === 'ca_hai', hasNgang = k === 'ngang' || k === 'ca_hai' || !!it.ngang;
+      const badges = [];
+      if (it.parts_ok) badges.push(`<span class="badge">${it.parts_ok} bộ phận</span>`);
+      if (it.reused_ok) badges.push(`<span class="badge okb">${it.reused_ok} giữ ảnh cũ</span>`);
       return `<div class="item"><div><b>${escH(it.title || it.id)}</b></div>
-        <div class="muted" style="margin:4px 0 8px"><span class="badge">${it.scenes || 0} cảnh</span>${qaBadge(it.qa)}${Math.round(it.seconds || 0)}s · ${new Date(it.at).toLocaleString('vi-VN')}</div>
+        <div class="muted" style="margin:4px 0 8px"><span class="badge">${it.scenes || 0} cảnh</span>${badges.join('')}${qaBadge(it.qa)}${Math.round(it.seconds || 0)}s · ${new Date(it.at).toLocaleString('vi-VN')}</div>
         <div class="row">${hasDoc ? `<a class="btn sm" href="/mc/v/${it.id}">Xem dọc</a><a class="btn ghost sm" href="/mc/v/${it.id}/tai">Tải dọc</a><a class="btn ghost sm" href="/mc/v/${it.id}/bia">Bìa dọc</a>` : ''}
         ${hasNgang ? `<a class="btn sm" href="/mc/v/${it.id}/ngang">Xem ngang</a><a class="btn ghost sm" href="/mc/v/${it.id}/ngang_tai">Tải ngang</a><a class="btn ghost sm" href="/mc/v/${it.id}/bia_ngang">Bìa ngang</a>` : ''}
-        ${it.has_sheet ? `<a class="btn ghost sm" href="/mc/v/${it.id}/sheet">Soi lưới cảnh</a>` : ''}
+        ${it.has_qa_scenes ? `<a class="btn ghost sm" href="/mc/v/${it.id}/qa_scenes" target="_blank">Soi từng cảnh</a>` : ''}
+        ${it.has_sheet ? `<a class="btn ghost sm" href="/mc/v/${it.id}/sheet">Lưới nhỏ</a>` : ''}
+        <button class="btn or sm" type="button" onclick="editReuse('${it.id}')">Sửa &amp; Dựng lại</button>
+        <button class="btn ghost sm" type="button" onclick="copyAuditPrompt('${it.id}', this)">Lệnh soi lỗi</button>
         ${it.has_kenh ? `<a class="btn ghost sm" href="/mc/v/${it.id}/kenh">Gói đăng kênh</a>` : ''}
         <button class="btn red sm" type="button" onclick="delVid('${it.id}')">Xóa</button></div></div>`;
     }).join('') : '<p class="muted">Chưa có video Mặt cắt 2D nào.</p>';
