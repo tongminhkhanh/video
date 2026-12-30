@@ -37,6 +37,7 @@ jobs:
           MUSE_URL: ${{ secrets.MUSE_URL }}
           MUSE_KEY: ${{ secrets.MUSE_KEY }}
           MUSE_MODEL: ${{ secrets.MUSE_MODEL }}
+          MUSE_ENDPOINTS: ${{ secrets.MUSE_ENDPOINTS }}
           MUSE_ITEMS: ${{ inputs.items }}
           MUSE_STYLE: ${{ inputs.style }}
         run: python engine/muse.py --batch-env MUSE_ITEMS

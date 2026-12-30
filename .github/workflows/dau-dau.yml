@@ -68,6 +68,7 @@ jobs:
           MUSE_URL: ${{ secrets.MUSE_URL }}
           MUSE_KEY: ${{ secrets.MUSE_KEY }}
           MUSE_MODEL: ${{ secrets.MUSE_MODEL }}
+          MUSE_ENDPOINTS: ${{ secrets.MUSE_ENDPOINTS }}
         run: |
           ~/venv/bin/python -c "import edge_tts" 2>/dev/null || ~/venv/bin/pip install -q edge-tts
           ~/venv/bin/python -c "import faster_whisper" 2>/dev/null || ~/venv/bin/pip install -q faster-whisper tokenizers==0.22.2 huggingface-hub==1.33.0

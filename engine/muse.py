@@ -1,12 +1,14 @@
 # -*- coding: utf-8 -*-
 """Gọi API Muse (chuẩn OpenAI /v1/images/generations) để tạo hình minh họa
 cho mục Vẽ tay, tự tách nền và lưu vào engine/assets/kho/.
-Đọc cấu hình từ biến môi trường: MUSE_URL, MUSE_KEY, MUSE_MODEL.
+Hỗ trợ nhiều endpoint dự phòng qua MUSE_ENDPOINTS (JSON array) hoặc
+MUSE_URL, MUSE_KEY, MUSE_MODEL (cách nhau dấu phẩy).
 """
 import base64
 import io
 import json
 import os
+import re
 import sys
 import urllib.error
 import urllib.request
@@ -18,6 +20,9 @@ import xu_ly_kho as XK
 HERE = os.path.dirname(os.path.abspath(__file__))
 KHO = os.path.join(HERE, 'assets', 'kho')
 META_PATH = os.path.join(KHO, '_tu_khoa.json')
+DEFAULT_MODEL = 'muse-web/muse-image'
+_DEAD_ENDPOINTS = set()
+_PERMANENT_ERR_RE = re.compile(r'quota|limit|exhaust|credit|balance|unauthorized|forbidden|disabled', re.I)
 
 STYLE_PROMPT = (
     'Draw ONE simple, clean, flat 2D hand-drawn marker doodle illustration for an educational whiteboard explainer video. '
@@ -35,17 +40,58 @@ SCENE_STYLE_DEFAULT = (
 )
 
 
-def _cfg():
-    return (
-        os.environ.get('MUSE_URL', '').strip(),
-        os.environ.get('MUSE_KEY', '').strip(),
-        os.environ.get('MUSE_MODEL', '').strip() or 'muse-web/muse-image',
-    )
+class _EndpointError(RuntimeError):
+    def __init__(self, msg, permanent=False):
+        super().__init__(msg)
+        self.permanent = bool(permanent)
+
+
+def _split_csv(raw):
+    return [x.strip() for x in str(raw or '').split(',') if x.strip()]
+
+
+def endpoints():
+    """Trả danh sách (url, key, model) đã khử trùng theo thứ tự ưu tiên."""
+    out = []
+    seen = set()
+
+    def _add(url, key, model):
+        u = str(url or '').strip()
+        k = str(key or '').strip()
+        m = str(model or '').strip() or DEFAULT_MODEL
+        if not u or not k:
+            return
+        ep = (u, k, m)
+        if ep not in seen:
+            seen.add(ep)
+            out.append(ep)
+
+    raw_json = os.environ.get('MUSE_ENDPOINTS', '').strip()
+    if raw_json:
+        try:
+            items = json.loads(raw_json)
+            if isinstance(items, list):
+                for it in items:
+                    if isinstance(it, dict):
+                        _add(it.get('url'), it.get('key'), it.get('model'))
+        except Exception:
+            pass
+
+    urls = _split_csv(os.environ.get('MUSE_URL', ''))
+    keys = _split_csv(os.environ.get('MUSE_KEY', ''))
+    models = _split_csv(os.environ.get('MUSE_MODEL', '')) or [DEFAULT_MODEL]
+    if urls and keys:
+        n = max(len(urls), len(keys), len(models))
+        for i in range(n):
+            u = urls[i] if i < len(urls) else urls[-1]
+            k = keys[i] if i < len(keys) else keys[-1]
+            m = models[i] if i < len(models) else models[-1]
+            _add(u, k, m)
+    return out
 
 
 def available():
-    url, key, _ = _cfg()
-    return bool(url and key)
+    return bool(endpoints())
 
 
 def build_prompt(desc, context='', style=''):
@@ -76,11 +122,7 @@ def _post_json(url, key, payload, timeout=120):
         return json.loads(resp.read().decode('utf-8'))
 
 
-def call_muse(prompt, size='1024x1024', timeout=120, background='white'):
-    """Trả về PIL Image đã tải từ API Muse. Không bao giờ đưa URL/KEY vào thông báo lỗi."""
-    url, key, model = _cfg()
-    if not url or not key:
-        raise RuntimeError('Thiếu biến môi trường MUSE_URL hoặc MUSE_KEY.')
+def _call_single(url, key, model, prompt, size='1024x1024', timeout=120, background='white'):
     payload = {
         'model': model,
         'prompt': prompt,
@@ -99,31 +141,86 @@ def call_muse(prompt, size='1024x1024', timeout=120, background='white'):
             body = e.read().decode('utf-8', errors='replace')[:300]
         except Exception:
             pass
-        if e.code == 400 and 'size' in body.lower() and size != 'auto':
+        if e.code in (400, 422) and (size != 'auto' or background != 'auto'):
             payload['size'] = 'auto'
-            res = _post_json(url, key, payload, timeout=timeout)
+            payload['background'] = 'auto'
+            try:
+                res = _post_json(url, key, payload, timeout=timeout)
+            except urllib.error.HTTPError as e2:
+                body2 = ''
+                try:
+                    body2 = e2.read().decode('utf-8', errors='replace')[:300]
+                except Exception:
+                    pass
+                perm = e2.code in (401, 402, 403, 429) or bool(_PERMANENT_ERR_RE.search(body2))
+                raise _EndpointError(f'Muse HTTP {e2.code}', permanent=perm) from None
+            except urllib.error.URLError as e2:
+                raise _EndpointError(f'Không kết nối được Muse ({type(e2.reason).__name__})') from None
+            except Exception as e2:
+                raise _EndpointError(f'Lỗi gọi Muse ({type(e2).__name__})') from None
         else:
-            raise RuntimeError(f'Muse HTTP {e.code}') from None
+            perm = e.code in (401, 402, 403, 429) or bool(_PERMANENT_ERR_RE.search(body))
+            raise _EndpointError(f'Muse HTTP {e.code}', permanent=perm) from None
     except urllib.error.URLError as e:
-        raise RuntimeError(f'Không kết nối được Muse ({type(e.reason).__name__})') from None
+        raise _EndpointError(f'Không kết nối được Muse ({type(e.reason).__name__})') from None
     except Exception as e:
-        raise RuntimeError(f'Lỗi gọi Muse ({type(e).__name__})') from None
+        raise _EndpointError(f'Lỗi gọi Muse ({type(e).__name__})') from None
 
     items = res.get('data') if isinstance(res, dict) else None
     if not items or not isinstance(items[0], dict):
-        raise RuntimeError('Phản hồi Muse không có trường data[0].')
+        raise _EndpointError('Phản hồi Muse không có trường data[0].')
     first = items[0]
     if first.get('b64_json'):
-        raw = base64.b64decode(first['b64_json'])
+        try:
+            raw = base64.b64decode(first['b64_json'])
+        except Exception as e:
+            raise _EndpointError(f'Lỗi giải mã ảnh Muse ({type(e).__name__})') from None
     elif first.get('url'):
         try:
             with urllib.request.urlopen(first['url'], timeout=timeout) as resp:
                 raw = resp.read()
         except Exception as e:
-            raise RuntimeError(f'Không tải được ảnh trả về từ Muse ({type(e).__name__})') from None
+            raise _EndpointError(f'Không tải được ảnh trả về từ Muse ({type(e).__name__})') from None
     else:
-        raise RuntimeError('Phản hồi Muse thiếu b64_json và url.')
-    return Image.open(io.BytesIO(raw))
+        raise _EndpointError('Phản hồi Muse thiếu b64_json và url.')
+    try:
+        im = Image.open(io.BytesIO(raw))
+        im.load()
+        return im
+    except Exception as e:
+        raise _EndpointError(f'Ảnh Muse bị hỏng ({type(e).__name__})') from None
+
+
+def call_muse(prompt, size='1024x1024', timeout=120, background='white'):
+    """Gọi lần lượt các endpoint Muse/Gemini/ChatGPT dự phòng. Không bao giờ đưa URL/KEY vào log hay lỗi."""
+    eps = endpoints()
+    if not eps:
+        raise RuntimeError('Thiếu cấu hình MUSE_ENDPOINTS hoặc MUSE_URL / MUSE_KEY.')
+
+    candidates = [ep for ep in eps if ep not in _DEAD_ENDPOINTS]
+    if not candidates:
+        _DEAD_ENDPOINTS.clear()
+        candidates = list(eps)
+
+    total = len(eps)
+    errs = []
+    for pos, ep in enumerate(candidates):
+        url, key, model = ep
+        idx = eps.index(ep) + 1
+        try:
+            im = _call_single(url, key, model, prompt, size=size, timeout=timeout, background=background)
+            if idx > 1:
+                print(f'Muse dự phòng #{idx}/{total} ({model}): OK', flush=True)
+            return im
+        except _EndpointError as e:
+            errs.append(f'#{idx}({model}): {e}')
+            if e.permanent:
+                _DEAD_ENDPOINTS.add(ep)
+            if pos + 1 < len(candidates):
+                nxt_ep = candidates[pos + 1]
+                nxt_idx = eps.index(nxt_ep) + 1
+                print(f'Muse #{idx}/{total} ({model}) lỗi ({e}) -> chuyển sang #{nxt_idx}/{total} ({nxt_ep[2]})...', flush=True)
+    raise RuntimeError('Tất cả endpoint Muse đều lỗi: ' + ' | '.join(errs))
 
 
 def call_muse_scene(desc, style='', aspect='doc', timeout=120):
@@ -171,7 +268,7 @@ def generate_to_kho(desc, name=None, extra_kws=(), context='', style='', timeout
 
 def main():
     if not available():
-        print('Thiếu MUSE_URL hoặc MUSE_KEY', file=sys.stderr)
+        print('Thiếu cấu hình MUSE_ENDPOINTS hoặc MUSE_URL / MUSE_KEY', file=sys.stderr)
         sys.exit(1)
     if len(sys.argv) >= 3 and sys.argv[1] == '--batch-env':
         raw = os.environ.get(sys.argv[2], '').strip()

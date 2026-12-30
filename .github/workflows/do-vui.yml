@@ -62,6 +62,7 @@ jobs:
           MUSE_URL: ${{ secrets.MUSE_URL }}
           MUSE_KEY: ${{ secrets.MUSE_KEY }}
           MUSE_MODEL: ${{ secrets.MUSE_MODEL }}
+          MUSE_ENDPOINTS: ${{ secrets.MUSE_ENDPOINTS }}
         run: |
           ~/venv/bin/python -c "import edge_tts" 2>/dev/null || ~/venv/bin/pip install -q edge-tts
           printf '%s' "$JOB" > job.json
