@@ -756,7 +756,7 @@ export default {
           nhac_vol: Math.max(0, Math.min(100, Number(nhac_vol ?? 35) || 0)),
           read_opts: read_opts !== false,
           bilingual: bilingual !== false,
-          en_voice: String(en_voice || 'en-US-AriaNeural').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40) || 'en-US-AriaNeural',
+          en_voice: String(en_voice || 'auto').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40) || 'auto',
           use_muse: use_muse !== false,
           foley: foley !== false,
           tighten: tighten !== false,

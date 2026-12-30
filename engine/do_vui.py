@@ -188,26 +188,63 @@ def synth_ding(sr=44100):
     return (sig / peak).astype(np.float32)
 
 
-def build_quiz_audio(parsed, voice, nhac, nhac_vol, read_opts, want_foley, work, sr=44100, bilingual=True, en_voice='en-US-AriaNeural', want_tighten=True):
+def _resolve_en_voice(vi_voice, en_voice):
+    ev = str(en_voice or '').strip().replace('edge:', '', 1)
+    if ev and ev.lower() != 'auto':
+        return ev
+    low = str(vi_voice or '').lower()
+    if 'namminh' in low or low == 'auto:nam' or ' nam ' in f' {low} ' or 'male' in low:
+        return 'en-US-GuyNeural'
+    return 'en-US-AriaNeural'
+
+
+def _fill_blank_sentence(q_raw, ans_text):
+    """Nếu câu hỏi có chỗ trống ___ điền từ tiếng Anh, trả về câu hoàn chỉnh đã điền đáp án."""
+    ans_clean = VT.strip_display_tags(ans_text or '').strip()
+    if not ans_clean or not re.search(r'_{2,}', q_raw or ''):
+        return ''
+    for m in VT.EN_TAG_RE.finditer(q_raw or ''):
+        seg = m.group(1).strip()
+        if re.search(r'_{2,}', seg):
+            return re.sub(r'_{2,}', ans_clean, seg, count=1).strip()
+    # Nếu câu không bọc [en] nhưng phần sau dấu ':' chứa chỗ trống tiếng Anh
+    tail = (q_raw or '').split(':', 1)[-1].split('(', 1)[0].strip()
+    if re.search(r'_{2,}', tail) and VT.looks_english_phrase(re.sub(r'_{2,}', ' ', tail)):
+        return re.sub(r'_{2,}', ans_clean, tail, count=1).strip()
+    return ''
+
+
+def build_quiz_audio(parsed, voice, nhac, nhac_vol, read_opts, want_foley, work, sr=44100, bilingual=True, en_voice='auto', want_tighten=True):
     """Tổng hợp giọng đọc (hỗ trợ song ngữ Anh–Việt bản xứ), ghép dòng thời gian và trộn nhạc + Foley."""
     qs = parsed['questions']
     countdown = int(parsed['countdown'])
     hook_txt = parsed['hook'] or f'Thử thách {len(qs)} câu hỏi nhanh! Bạn trả lời đúng được mấy câu?'
     outro_txt = parsed['outro'] or f'Hết giờ rồi! Bạn đúng mấy trên {len(qs)} câu? Bình luận điểm số ngay nhé!'
+    picked_en_voice = _resolve_en_voice(voice, en_voice)
 
     texts = [LV.clean_say(hook_txt)]
     q_idx_map = []
     for q in qs:
         q_raw = q['q']
-        opts_are_en = bilingual and all(VT.looks_english_phrase(v) for _k, v in q['opts'])
+        ans_raw = dict(q['opts']).get(q['ans'], '')
+        ans_plain = VT.strip_display_tags(ans_raw).strip()
+        opts_are_en = bilingual and all(VT.looks_english_phrase(VT.strip_display_tags(v)) for _k, v in q['opts'])
         if bilingual and opts_are_en:
-            opts_say = '. '.join(f'{k}: [en]{v}[/en]' for k, v in q['opts'])
+            opts_say = ' [nghỉ 0.26s] '.join(
+                f'[en]{k}, {VT.strip_display_tags(v).strip()}.[/en]' for k, v in q['opts']
+            )
+            ans_spoken = f'[en]{ans_plain}[/en]'
+            filled_en = _fill_blank_sentence(q_raw, ans_plain)
         else:
-            opts_say = '. '.join(f'{k}: {v}' for k, v in q['opts'])
-        q_say = f'{q_raw}. {opts_say}' if read_opts else q_raw
-        ans_text = dict(q['opts']).get(q['ans'], '')
-        ans_spoken = f'[en]{ans_text}[/en]' if (bilingual and opts_are_en) else ans_text
+            opts_say = ' [nghỉ 0.22s] '.join(
+                f'Phương án {k}: {VT.strip_display_tags(v).strip()}.' for k, v in q['opts']
+            )
+            ans_spoken = ans_plain
+            filled_en = ''
+        q_say = f'{q_raw} [nghỉ 0.28s] {opts_say}' if read_opts else q_raw
         rev_say = f'Đáp án đúng là {q["ans"]}, {ans_spoken}.'
+        if filled_en:
+            rev_say += f' [nghỉ 0.22s] [en]{filled_en.rstrip(".")}.[/en]'
         if q['explain']:
             rev_say += ' ' + q['explain']
         q_idx_map.append((len(texts), len(texts) + 1))
@@ -216,7 +253,10 @@ def build_quiz_audio(parsed, voice, nhac, nhac_vol, read_opts, want_foley, work,
     outro_idx = len(texts)
     texts.append(LV.clean_say(outro_txt))
 
-    wavs = LV.tts_all(texts, voice, work, en_voice=en_voice, auto_en=bilingual)
+    if not bilingual:
+        texts = [VT.strip_en_tags(t) for t in texts]
+
+    wavs = LV.tts_all(texts, voice, work, en_voice=picked_en_voice, auto_en=bilingual)
     used_voice = LV.USED_VOICE[0] or voice
     clips = [LV.trim(LV.read_wav(w)) for w in wavs]
     if want_tighten:
@@ -307,7 +347,7 @@ def build_quiz_audio(parsed, voice, nhac, nhac_vol, read_opts, want_foley, work,
             fi, fo = min(len(bgm), sr), min(len(bgm), sr * 2)
             bgm[:fi] *= np.linspace(0, 1, fi, dtype=np.float32)
             bgm[-fo:] *= np.linspace(1, 0, fo, dtype=np.float32)
-            gain = 0.11 * (max(0.0, min(100.0, float(nhac_vol))) / 50.0)
+            gain = 0.065 * (max(0.0, min(100.0, float(nhac_vol))) / 50.0)
             mix = voice_sig + bgm * gain
         else:
             mix = voice_sig
@@ -321,13 +361,13 @@ def build_quiz_audio(parsed, voice, nhac, nhac_vol, read_opts, want_foley, work,
         tick_b = synth_tick(sr=sr, accent=True)
         ding = synth_ding(sr=sr)
         for wt in whoosh_times:
-            KP.overlay_sfx(mix, whoosh, wt, 0.15, sr=sr)
+            KP.overlay_sfx(mix, whoosh, wt, 0.06, sr=sr)
         for pt in pop_times:
-            KP.overlay_sfx(mix, pop, pt, 0.16, sr=sr)
+            KP.overlay_sfx(mix, pop, pt, 0.055, sr=sr)
         for tt, is_last in tick_times:
-            KP.overlay_sfx(mix, tick_b if is_last else tick_a, tt, 0.34 if is_last else 0.24, sr=sr)
+            KP.overlay_sfx(mix, tick_b if is_last else tick_a, tt, 0.11 if is_last else 0.08, sr=sr)
         for dt in ding_times:
-            KP.overlay_sfx(mix, ding, dt, 0.32, sr=sr)
+            KP.overlay_sfx(mix, ding, dt, 0.12, sr=sr)
 
     peak = float(np.abs(mix).max()) if len(mix) else 1.0
     if peak > 0.96:
@@ -844,7 +884,7 @@ def run(job, out_dir):
     want_muse = job.get('use_muse', True)
     bilingual = job.get('bilingual', True)
     want_tighten = job.get('tighten', True)
-    en_voice = str(job.get('en_voice') or 'en-US-AriaNeural').replace('edge:', '', 1)
+    en_voice = _resolve_en_voice(voice, job.get('en_voice') or 'auto')
     if job.get('countdown'):
         parsed['countdown'] = max(2, min(8, int(job['countdown'])))
 

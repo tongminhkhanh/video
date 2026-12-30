@@ -70,6 +70,14 @@ def strip_emotion_tags(text):
     return re.sub(r'\s+', ' ', EMOTION_RE.sub(' ', text)).strip()
 
 
+def strip_en_tags(text):
+    """Mở ngoặc [en]...[/en] về chữ thường, giữ nguyên thẻ [nghỉ ...] và cảm xúc (khi tắt song ngữ)."""
+    if not text:
+        return ''
+    t = EN_TAG_RE.sub(lambda m: m.group(1), text)
+    return re.sub(r'\[/?en\]', '', t, flags=re.I)
+
+
 def strip_display_tags(text):
     """Xóa thẻ [nghỉ ...] và cảm xúc, mở ngoặc [en]...[/en] để hiện chữ sạch trên màn hình/phụ đề."""
     if not text:
@@ -179,8 +187,15 @@ def clean_preserving_tags(text, clean_vi_fn):
     return ' '.join(out).strip()
 
 
+_BLANK_RE = re.compile(r'_{2,}')
+
+
 def has_control_tags(text):
-    return bool(text) and (PAUSE_RE.search(text) is not None or EN_TAG_RE.search(text) is not None)
+    return bool(text) and (
+        PAUSE_RE.search(text) is not None
+        or EN_TAG_RE.search(text) is not None
+        or _BLANK_RE.search(text) is not None
+    )
 
 
 def needs_segmented_tts(texts, auto_en=False):
@@ -206,7 +221,6 @@ def parse_speech_plan(text, auto_en=False):
         s = re.sub(r'\s+', ' ', s or '').strip()
         if not s:
             return
-        # Bỏ các đoạn chỉ có dấu câu để tránh TTS đọc lỗi
         if not any(c.isalnum() for c in s):
             return
         if plan and plan[-1][0] == lang:
@@ -214,11 +228,18 @@ def parse_speech_plan(text, auto_en=False):
         else:
             plan.append((lang, s))
 
+    def push_with_blanks(lang, s, blank_sec=0.45):
+        parts = _BLANK_RE.split(s or '')
+        for idx, part in enumerate(parts):
+            push_text(lang, part)
+            if idx < len(parts) - 1:
+                push_pause(blank_sec)
+
     vi_buf = []
 
     def flush_vi():
         if vi_buf:
-            push_text('vi', ' '.join(vi_buf))
+            push_with_blanks('vi', ' '.join(vi_buf))
             vi_buf.clear()
 
     for tok in TOKEN_RE.split(src):
@@ -227,7 +248,7 @@ def parse_speech_plan(text, auto_en=False):
         m_en = EN_TAG_RE.fullmatch(tok)
         if m_en:
             flush_vi()
-            push_text('en', m_en.group(1))
+            push_with_blanks('en', m_en.group(1))
             continue
         m_p = PAUSE_RE.fullmatch(tok)
         if m_p:

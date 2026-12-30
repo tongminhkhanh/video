@@ -249,14 +249,25 @@ def tts_all(texts, voice, work, en_voice='en-US-AriaNeural', auto_en=False, rate
         seg_wav[(i, j)] = en_wavs[idx]
 
     sr = 44100
+    # Cân bằng âm lượng giữa mảnh tiếng Việt (VieNeu) và mảnh tiếng Anh (Edge-TTS)
+    raw_seg_keys = [(i, j) for i, plan in enumerate(plans) for j, (kind, _val) in enumerate(plan) if kind != 'pause']
+    seg_clips = [trim(read_wav(seg_wav[k]), sr=sr) for k in raw_seg_keys]
+    if en_wavs and vi_wavs and seg_clips:
+        seg_clips = SK.level_clips(seg_clips, sr=sr)
+    seg_clip_map = dict(zip(raw_seg_keys, seg_clips))
+
     outs = []
     for i, plan in enumerate(plans):
         chunks = []
+        prev_kind = ''
         for j, (kind, val) in enumerate(plan):
             if kind == 'pause':
                 chunks.append(np.zeros(int(round(val * sr)), np.float32))
             else:
-                chunks.append(trim(read_wav(seg_wav[(i, j)]), sr=sr))
+                if prev_kind and prev_kind != 'pause' and prev_kind != kind:
+                    chunks.append(np.zeros(int(round(0.10 * sr)), np.float32))
+                chunks.append(seg_clip_map[(i, j)])
+            prev_kind = kind
         sig = np.concatenate(chunks) if chunks else np.zeros(int(0.3 * sr), np.float32)
         if len(sig) == 0:
             sig = np.zeros(int(0.3 * sr), np.float32)

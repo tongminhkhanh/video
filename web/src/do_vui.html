@@ -164,6 +164,7 @@
       <div class="row" style="margin-top:6px">
         <span class="muted">Giọng tiếng Anh bản xứ:</span>
         <select id="enVoice" style="flex:1;max-width:300px" onchange="localStorage.setItem('dv_en_voice', this.value)">
+          <option value="auto" selected>Tự khớp giới tính theo giọng Việt (khuyên dùng)</option>
           <option value="en-US-AriaNeural">Aria (Mỹ · Nữ, rõ nét)</option>
           <option value="en-US-GuyNeural">Guy (Mỹ · Nam)</option>
           <option value="en-GB-SoniaNeural">Sonia (Anh · Nữ)</option>
@@ -331,9 +332,12 @@ async function loadStylePresets() {
 }
 
 function copyWrite(btn) {
-  const pr = curPreset(), sp = curStylePreset(), nq = $('nQ').value, gr = $('grade').value, idea = $('idea').value.trim();
+  const pr = curPreset(), sp = curStylePreset(), pk = $('preset').value, nq = $('nQ').value, gr = $('grade').value, idea = $('idea').value.trim();
   const styleOut = (sp && sp.visual_style) ? sp.visual_style : 'bright cheerful educational flat illustration, crisp outlines, vibrant colors, no text, no numbers, no watermark';
   const optGuide = pr.opts === 2 ? 'A: <Lựa chọn 1>\nB: <Lựa chọn 2>' : 'A: <Đáp án A>\nB: <Đáp án B>\nC: <Đáp án C>\nD: <Đáp án D>';
+  const ioeRule = pk === 'ioe'
+    ? '\nQUY TẮC RIÊNG CHO IOE TIẾNG ANH:\n- TUYỆT ĐỐI KHÔNG dịch nghĩa tiếng Việt trong câu hỏi nếu làm lộ đáp án (chỉ giải nghĩa ở dòng GIẢI THÍCH: sau khi lộ đáp án).\n- Dẫn câu hỏi thật ngắn gọn (VD: "Điền từ còn thiếu:" hoặc "Chọn câu đúng:").\n- Chỗ trống viết đúng 3 dấu gạch dưới "___" (hệ thống tự ngừng nghỉ im lặng, không đọc "underscore").\n- Không bọc vụn từng đuôi từ kiểu [en]ing[/en] — viết "đuôi -ing" hoặc bọc trọn cụm [en]be good at drawing[/en].\n- Đáp án A/B/C/D để tiếng Anh gọn sạch (hệ thống tự cho giọng bản xứ đọc liền mạch "A, ... B, ... C, ... D, ...").'
+    : '';
   const prompt = `Bạn là biên kịch video Đố vui Shorts kéo bình luận cực mạnh cho cổng luyện thi Tiểu học miễn phí thitong.io.vn.
 Mảng: ${pr.name}.
 Đối tượng: ${gr}.
@@ -345,7 +349,7 @@ YÊU CẦU CHÍNH XÁC:
 - Câu hỏi ngắn gọn dễ đọc lướt trên màn hình dọc; phương án nhiễu hợp lý nhưng không có 2 đáp án cùng đúng.
 - GIẢI THÍCH ngắn đúng 1 câu súc tích.
 - Dòng ẢNH: mô tả tiếng Anh đơn giản để vẽ minh họa bằng Muse, tuyệt đối KHÔNG có chữ/số/logo.
-- Có thể dùng thẻ [nghỉ 1s] để tạo nhịp dừng kịch tính và [en]...[/en] bọc từ/câu tiếng Anh để đọc giọng bản xứ (tự động ẩn trên màn hình).
+- Có thể dùng thẻ [nghỉ 1s] để tạo nhịp dừng kịch tính và [en]...[/en] bọc trọn câu/cụm tiếng Anh để đọc giọng bản xứ (tự động ẩn trên màn hình).${ioeRule}
 - Không dùng markdown, không **, giữ ĐÚNG định dạng sau:
 
 TÊN: <Tiêu đề kích thích click dưới 55 ký tự>
@@ -381,7 +385,7 @@ function copyPolish(btn) {
   const prompt = `Hãy rà soát lại bộ câu đố ở trên và nâng cấp thật chặt chẽ (giữ đúng định dạng TÊN / NHÃN / CÂU / ẢNH / A–D / ĐÁP ÁN / GIẢI THÍCH):
 1) Kiểm tra 100% đáp án đúng duy nhất, không mơ hồ.
 2) Sắp xếp độ khó tăng dần: câu 1 dễ lấy tự tin, câu cuối là bẫy hay nhất.
-3) Rút gọn câu hỏi và phương án cho vừa màn hình dọc TikTok.
+3) Rút gọn câu hỏi và phương án cho vừa màn hình dọc TikTok; nếu là IOE Tiếng Anh thì xóa phần dịch nghĩa làm lộ đáp án trong câu hỏi (chỉ để ở GIẢI THÍCH:), không bọc vụn [en]ing[/en], viết chỗ trống đúng "___".
 4) Đảm bảo mọi dòng ẢNH: đều bằng tiếng Anh và cấm chữ/số/watermark.${presetBlock(curStylePreset())}`;
   copyTxt(prompt, btn, 'Đã chép lệnh siết độ khó!');
 }
@@ -574,7 +578,7 @@ async function start() {
   onPreset(); setKhung(KHUNG);
   $('readOpts').checked = localStorage.getItem('dv_read_opts') !== '0';
   $('bilingual').checked = localStorage.getItem('dv_bilingual') !== '0';
-  $('enVoice').value = localStorage.getItem('dv_en_voice') || 'en-US-AriaNeural';
+  $('enVoice').value = localStorage.getItem('dv_en_voice') || 'auto';
   $('useMuse').checked = localStorage.getItem('dv_muse') !== '0';
   $('tighten').checked = localStorage.getItem('dv_tighten') !== '0';
   $('foley').checked = localStorage.getItem('dv_foley') !== '0';
