@@ -1,6 +1,54 @@
 {
   "items": [
     {
+      "id": "nghich_canh_thich_nghi_trac_nghiem",
+      "name": "Nghịch Cảnh Thích Nghi - Trắc Nghiệm",
+      "mode": "mat_cat",
+      "source": "Học từ đối thủ",
+      "hook_rule": "Đối lập phi lý trong 3 giây đầu: nêu hiện tượng cực đoan (ngập/hạn/địa hình hiểm trở) đi kèm hành động đời thường tưởng như bất khả thi để ép người xem dừng lại kiểm chứng.",
+      "pacing_rule": "10 cảnh/52.68s (TB 5.27s/cảnh, động lượng 61.4/100, tốc độ đọc 3.36 chữ/giây, TB 17.7 chữ/cảnh). Mở nhanh 1.1s-2.4s để chốt hook và địa danh, giãn nhịp 5.3s-15.5s ở các cảnh biến đổi mạnh (C6, C7, C8) cho cơ chế thích nghi, rồi khóa CTA ở 6.5s.",
+      "visual_style": "editorial documentary 3D cutaway illustration, tactile clay and timber textures, muted sage green and earthy brown tones, soft natural daylight, no text, no numbers, no watermark",
+      "camera_rule": "Luân phiên toàn cảnh nghịch lý -> cận cảnh nút thắt địa lý -> mặt cắt dọc (cutaway_3tier) giải thích cơ chế vận hành -> trung cảnh quy mô -> cận cảnh chuyển động lên xuống.",
+      "caption_rule": "Phụ đề viral đặt tại vùng sub_y_ratio 0.74, nhấn từ khóa bằng màu #9f916f; tiêu đề ngắn gọn ở 0.10; hạn chế nhồi số liệu chữ số, ưu tiên chữ viết liền mạch.",
+      "palette": [
+        "#88bba8",
+        "#7f5a40",
+        "#648e7b",
+        "#9f916f",
+        "#5d4a34"
+      ],
+      "part_list": [
+        "nha_noi_cot = isolated floating stilt house on vertical guide poles, cutaway architectural model, clean white background",
+        "thung_phao = isolated sealed buoyancy barrels under wooden floor, cutaway prop, clean white background",
+        "thung_lung_nuoc = isolated karst valley flooded up to rooftops with tiny escape cave, clean white background"
+      ],
+      "beat_formula": "C1-C2 (0-3.5s, biến đổi giữa cảnh): Hook nghịch lý đời thường; C3-C5 (3.5-9.9s, C3 & C5 biến đổi giữa cảnh): Giải mã địa hình/nút thắt; C6 (9.9-15.2s, biến đổi giữa cảnh): Cách chống chịu cũ; C7-C8 (15.2-43.7s, biến đổi giữa cảnh): Cú sốc giới hạn & bước ngoặt cơ chế mới; C9 (43.7-46.1s): Quy mô/dẫn chứng; C10 (46.1-52.7s, biến đổi giữa cảnh): Vòng lặp quy luật + câu hỏi mồi bình luận.",
+      "prompt_addon": "Giữ cú twist chuyển từ 'chống trả cứng nhắc' sang 'nổi theo biến động'; kết thúc bằng câu hỏi đố/mồi bình luận gắn với trải nghiệm vùng miền của người xem.",
+      "render_dna": {
+        "layout": "cutaway_3tier",
+        "ground_y_ratio": 0.72,
+        "title_y_ratio": 0.1,
+        "show_title": true,
+        "sub_y_ratio": 0.74,
+        "sub_active_color": "#9f916f",
+        "sub_mode": "viral",
+        "tts_rate": "+3%",
+        "transition_default": "mo_dan",
+        "palette_custom": {
+          "skyTop": "#9f916f",
+          "skyBot": "#88bba8",
+          "soil": "#7f5a40",
+          "soilDeep": "#5d4a34",
+          "accent": "#9f916f"
+        },
+        "grade": {
+          "contrast": 0.92,
+          "saturation": 1.1,
+          "warmth": 0
+        }
+      }
+    },
+    {
       "id": "lapghepcokhi_3dmatcat_70s",
       "name": "LapGhepCoKhi_3DMatCat_70s",
       "mode": "mat_cat",
