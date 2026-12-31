@@ -145,5 +145,61 @@
    "nằm im để thắng"
   ],
   "muse": true
+ },
+ "ngoi_chung_phong": {
+  "ten": "NGỒI CHUNG PHÒNG",
+  "tu_khoa": [
+   "ngồi chung phòng"
+  ],
+  "muse": true
+ },
+ "mau_khong_ngot": {
+  "ten": "MÁU KHÔNG NGỌT",
+  "tu_khoa": [
+   "máu không ngọt"
+  ],
+  "muse": true
+ },
+ "radar_khi_tho": {
+  "ten": "RADAR KHÍ THỞ",
+  "tu_khoa": [
+   "radar khí thở"
+  ],
+  "muse": true
+ },
+ "ban_do_nhiet": {
+  "ten": "BẢN ĐỒ NHIỆT",
+  "tu_khoa": [
+   "bản đồ nhiệt"
+  ],
+  "muse": true
+ },
+ "nuoc_hoa_vi_khuan": {
+  "ten": "NƯỚC HOA VI KHUẨN",
+  "tu_khoa": [
+   "nước hoa vi khuẩn"
+  ],
+  "muse": true
+ },
+ "chi_muoi_cai_dot": {
+  "ten": "CHỈ MUỖI CÁI ĐỐT",
+  "tu_khoa": [
+   "chỉ muỗi cái đốt"
+  ],
+  "muse": true
+ },
+ "do_uong_co_con": {
+  "ten": "ĐỒ UỐNG CÓ CỒN",
+  "tu_khoa": [
+   "đồ uống có cồn"
+  ],
+  "muse": true
+ },
+ "het_lam_tiec_muoi": {
+  "ten": "HẾT LÀM TIỆC MUỖI",
+  "tu_khoa": [
+   "hết làm tiệc muỗi"
+  ],
+  "muse": true
  }
 }
